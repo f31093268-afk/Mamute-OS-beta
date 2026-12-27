@@ -1,0 +1,12 @@
+# saídas de build
+app/build/
+dist/
+*.part
+
+# material de origem usado só para gerar assets (as versões finais já estão em app/src/main/assets)
+art/
+tools/fonts/
+tools/preview/
+tools/shots/
+tools/__pycache__/
+NOTES.md

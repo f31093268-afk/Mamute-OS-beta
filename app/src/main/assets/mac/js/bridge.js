@@ -1,0 +1,184 @@
+/* ==========================================================================
+   ABC macOS — bridge.js
+   Talks to the Android side (window.Native) with a browser fallback so the
+   whole UI can be previewed and tested on a desktop browser.
+   ========================================================================== */
+
+function makeMockNative() {
+  const KEY = 'abcmock:fs';
+  let root = null;
+  const load = () => {
+    if (root) return;
+    try { root = JSON.parse(localStorage.getItem(KEY)); } catch (e) { root = null; }
+    if (!root || root.t !== 'd') { root = { t: 'd', c: {}, m: Date.now() }; save(); }
+  };
+  const save = () => { try { localStorage.setItem(KEY, JSON.stringify(root)); } catch (e) {} };
+  const parts = (p) => String(p || '/').split('/').filter((x) => x && x !== '.');
+  const node = (p) => { load(); let n = root; for (const k of parts(p)) { if (!n || n.t !== 'd' || !n.c[k]) return null; n = n.c[k]; } return n; };
+  const parentOf = (p) => { const ps = parts(p); const name = ps.pop(); let n = root; for (const k of ps) { if (!n.c[k]) n.c[k] = { t: 'd', c: {}, m: Date.now() }; n = n.c[k]; } return { parent: n, name }; };
+  const ok = (o = {}) => JSON.stringify(Object.assign({ ok: true }, o));
+  const err = (e) => JSON.stringify({ ok: false, error: e });
+  const size = (n) => n.t === 'd' ? Object.values(n.c).reduce((s, k) => s + size(k), 0) : (n.d || '').length;
+  const clone = (n) => JSON.parse(JSON.stringify(n));
+
+  const M = {
+    prefGet(k, d) { const v = localStorage.getItem('abcmock:pref:' + k); return v == null ? d : v; },
+    prefSet(k, v) { localStorage.setItem('abcmock:pref:' + k, v); },
+    prefClear() { Object.keys(localStorage).filter((k) => k.startsWith('abcmock:pref:')).forEach((k) => localStorage.removeItem(k)); },
+    fsList(p) {
+      const n = node(p); if (!n) return err('Não existe: ' + p); if (n.t !== 'd') return err('Não é uma pasta');
+      return ok({ path: '/' + parts(p).join('/'), entries: Object.entries(n.c).map(([name, k]) => ({ name, dir: k.t === 'd', size: k.t === 'd' ? 0 : size(k), mtime: k.m || Date.now(), hidden: name.startsWith('.') })) });
+    },
+    fsStat(p) { const n = node(p); return ok({ exists: !!n, dir: n ? n.t === 'd' : false, size: n ? size(n) : 0, mtime: n ? (n.m || Date.now()) : 0, name: parts(p).pop() || '/' }); },
+    fsRead(p) { const n = node(p); if (!n) return err('Arquivo não encontrado: ' + p); if (n.t === 'd') return err('É uma pasta'); return ok({ data: n.d || '', size: (n.d || '').length }); },
+    fsWrite(p, c) { const { parent, name } = parentOf(p); const old = parent.c[name]; parent.c[name] = { t: 'f', d: String(c == null ? '' : c), m: Date.now() }; if (old && old.t === 'd') { /* replaced */ } save(); return ok(); },
+    fsMkdir(p) { const n = node(p); if (n) return n.t === 'd' ? ok() : err('Já existe um arquivo com esse nome'); parentOf(p); save(); return ok(); },
+    fsDelete(p) { const { parent, name } = parentOf(p); if (!parent.c[name]) return err('Não existe'); delete parent.c[name]; save(); return ok(); },
+    fsMove(a, b) { const na = node(a); if (!na) return err('Não existe'); const { parent, name } = parentOf(b); parent.c[name] = na; const pa = parentOf(a); delete pa.parent.c[pa.name]; save(); return ok(); },
+    fsCopy(a, b) { const na = node(a); if (!na) return err('Não existe'); const { parent, name } = parentOf(b); parent.c[name] = clone(na); save(); return ok(); },
+    fsUsage(p) { const n = node(p); return ok({ size: n ? size(n) : 0 }); },
+    deviceInfo() {
+      return JSON.stringify({ model: 'Pixel 8 (pré-visualização)', android: '15', sdk: 35, ramTotal: 8 * 1024 ** 3, ramAvail: 4 * 1024 ** 3, cores: 8, abi: 'arm64-v8a', screenW: 1080, screenH: 2400, density: 2.75, webview: 'Chrome/130', deviceTotal: 128 * 1024 ** 3, deviceFree: 64 * 1024 ** 3, appData: 148 * 1024 ** 2, sandbox: 24 * 1024 ** 2 });
+    },
+    appInfo() { return JSON.stringify({ versionName: '1.0.0', versionCode: 1, package: 'br.com.abc.macsim', repo: 'f31093268-afk/ABC', canInstall: true, installed: Date.now() - 86400000 }); },
+    canInstallPackages() { return true; },
+    updateCheck() {
+      setTimeout(() => {
+        const has = localStorage.getItem('abcmock:hasUpdate') === '1';
+        M._emit({ event: 'check', ok: true, hasUpdate: has, latestVersion: has ? '1.1.0' : '1.0.0', latestTag: has ? 'v1.1.0' : 'v1.0.0', currentVersion: '1.0.0', notes: has ? 'Novidades desta versão:\n• Novo papel de parede dinâmico\n• Melhorias no Terminal\n• Correções de estabilidade' : '', apkUrl: 'mock://update.apk', apkName: 'ABC-MacSim-v1.1.0.apk', apkSize: 18300000, htmlUrl: 'https://github.com/f31093268-afk/ABC/releases' });
+      }, 700);
+    },
+    updateDownload(url, name, digest) {
+      let d = 0; const total = 18300000;
+      const t = setInterval(() => {
+        d += total / 14;
+        if (d >= total) { clearInterval(t); M._emit({ event: 'downloaded', ok: true, name: name || 'update.apk', size: total }); }
+        else M._emit({ event: 'progress', downloaded: d, total });
+      }, 220);
+    },
+    updateInstall(name) { setTimeout(() => M._emit({ event: 'install', ok: true }), 250); },
+    openInstallSettings() {},
+    openUrl(u) { window.open(u, '_blank'); },
+    setBackIntercept() {},
+    _emit(o) { if (window.__nativeEvent) window.__nativeEvent(JSON.stringify(o)); },
+  };
+  return M;
+}
+
+if (!window.Native) window.Native = makeMockNative();
+
+window.__nativeEvent = function (json) {
+  try { Bus.emit('native', JSON.parse(json)); } catch (e) { console.error('nativeEvent', e); }
+};
+window.__onResume = function () { Bus.emit('resume'); };
+
+const Native = {
+  raw: window.Native,
+  _json(v, fallback) {
+    try { return typeof v === 'string' ? JSON.parse(v) : v; } catch (e) { return fallback; }
+  },
+  prefGet(k, d) { try { const v = window.Native.prefGet(k, d == null ? '' : String(d)); return v == null || v === '' ? d : v; } catch (e) { return d; } },
+  prefSet(k, v) { try { window.Native.prefSet(k, String(v)); } catch (e) {} },
+  prefClear() { try { window.Native.prefClear(); } catch (e) {} },
+
+  fsList(path) { return this._json(window.Native.fsList(path), { ok: false, error: 'ponte indisponível' }); },
+  fsStat(path) { return this._json(window.Native.fsStat(path), { ok: false, error: 'ponte indisponível' }); },
+  fsRead(path) { return this._json(window.Native.fsRead(path), { ok: false, error: 'ponte indisponível' }); },
+  fsWrite(path, c) { return this._json(window.Native.fsWrite(path, c), { ok: false, error: 'ponte indisponível' }); },
+  fsMkdir(path) { return this._json(window.Native.fsMkdir(path), { ok: false, error: 'ponte indisponível' }); },
+  fsDelete(path) { return this._json(window.Native.fsDelete(path), { ok: false, error: 'ponte indisponível' }); },
+  fsMove(a, b) { return this._json(window.Native.fsMove(a, b), { ok: false, error: 'ponte indisponível' }); },
+  fsCopy(a, b) { return this._json(window.Native.fsCopy(a, b), { ok: false, error: 'ponte indisponível' }); },
+  fsUsage(path) { return this._json(window.Native.fsUsage(path), { ok: false, error: 'ponte indisponível' }); },
+
+  deviceInfo() { return this._json(window.Native.deviceInfo(), {}); },
+  appInfo() { return this._json(window.Native.appInfo(), { versionName: '1.0.0', versionCode: 1, repo: 'f31093268-afk/ABC' }); },
+  canInstallPackages() { try { return !!window.Native.canInstallPackages(); } catch (e) { return true; } },
+
+  updateCheck() { try { window.Native.updateCheck(); } catch (e) { Bus.emit('native', { event: 'check', ok: false, error: 'Não foi possível iniciar a verificação.' }); } },
+  updateDownload(url, name, digest) { try { window.Native.updateDownload(url, name, digest || ''); } catch (e) { Bus.emit('native', { event: 'downloaded', ok: false, error: 'Não foi possível iniciar o download.' }); } },
+  updateInstall(name) { try { window.Native.updateInstall(name); } catch (e) { Bus.emit('native', { event: 'install', ok: false, error: 'Não foi possível abrir o instalador.' }); } },
+  openInstallSettings() { try { window.Native.openInstallSettings(); } catch (e) {} },
+  openUrl(u) { try { window.Native.openUrl(u); } catch (e) {} },
+  setBackIntercept(on) { try { window.Native.setBackIntercept(!!on); } catch (e) {} },
+};
+
+/* ------------------------------------------------------------------ Store */
+
+const ACCENTS = {
+  blue: { name: 'Azul', hex: '#0A84FF', hi: '#409CFF' },
+  purple: { name: 'Roxo', hex: '#BF5AF2', hi: '#D48BFA' },
+  pink: { name: 'Rosa', hex: '#FF375F', hi: '#FF6482' },
+  red: { name: 'Vermelho', hex: '#FF453A', hi: '#FF6961' },
+  orange: { name: 'Laranja', hex: '#FF9F0A', hi: '#FFB340' },
+  yellow: { name: 'Amarelo', hex: '#FFD60A', hi: '#FFE14D' },
+  green: { name: 'Verde', hex: '#30D158', hi: '#5CDC7B' },
+  graphite: { name: 'Grafite', hex: '#8E8E93', hi: '#AEAEB2' },
+};
+
+const Store = {
+  defaults: {
+    username: 'usuario',
+    fullName: 'Usuário',
+    password: '1234',
+    avatar: 0,
+    wallpaper: 'sequoia',
+    dark: true,
+    accent: 'blue',
+    dockSize: 50,
+    dockMag: true,
+    updateAuto: true,
+    macName: 'MacBook Pro',
+    macModel: '14 polegadas, 2024',
+    chip: 'Apple M4',
+    memory: '16 GB',
+    storage: '512 GB',
+    serial: '',
+    brightness: 85,
+    volume: 65,
+    wifi: true,
+    bluetooth: true,
+    airdrop: true,
+    firstBoot: true,
+    lastUpdateCheck: 0,
+    terminalHistory: '[]',
+  },
+  data: {},
+  _saveTimer: null,
+  load() {
+    let saved = {};
+    try { saved = JSON.parse(Native.prefGet('store', '{}')) || {}; } catch (e) { saved = {}; }
+    this.data = Object.assign({}, this.defaults, saved);
+    if (!this.data.serial) {
+      const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ0123456789';
+      let s = 'C02';
+      for (let i = 0; i < 9; i++) s += chars[Math.floor(Math.random() * chars.length)];
+      this.data.serial = s;
+      this.save();
+    }
+  },
+  get(k) { return this.data[k]; },
+  set(k, v) {
+    this.data[k] = v;
+    this._scheduleSave();
+    Bus.emit('store', { key: k, value: v });
+  },
+  setMany(obj) {
+    Object.assign(this.data, obj);
+    this._scheduleSave();
+    Object.keys(obj).forEach((k) => Bus.emit('store', { key: k, value: obj[k] }));
+  },
+  _scheduleSave() {
+    clearTimeout(this._saveTimer);
+    this._saveTimer = setTimeout(() => this.save(), 120);
+  },
+  save() {
+    clearTimeout(this._saveTimer);
+    try { Native.prefSet('store', JSON.stringify(this.data)); } catch (e) {}
+  },
+  reset() {
+    Native.prefClear();
+    try { localStorage.removeItem('abcmock:pref:store'); } catch (e) {}
+    this.data = Object.assign({}, this.defaults);
+  },
+};

@@ -1,0 +1,184 @@
+package br.com.abc.macsim;
+
+import android.app.ActivityManager;
+import android.content.Context;
+import android.content.Intent;
+import android.content.SharedPreferences;
+import android.content.pm.PackageInfo;
+import android.net.Uri;
+import android.os.Build;
+import android.util.DisplayMetrics;
+import android.webkit.JavascriptInterface;
+import android.webkit.WebSettings;
+import android.webkit.WebView;
+
+import org.json.JSONObject;
+
+/**
+ * Everything the simulated macOS UI can ask from the phone. Exposed to the
+ * WebView as window.Native. There is no analytics, no account and no remote
+ * storage: files stay in the app's private sandbox, preferences stay in
+ * SharedPreferences, and the network is used only for the update check.
+ */
+public class Bridge {
+    private final MainActivity act;
+    private final WebView web;
+    private final SharedPreferences prefs;
+    private volatile boolean interceptBack = false;
+
+    Bridge(MainActivity act, WebView web) {
+        this.act = act;
+        this.web = web;
+        this.prefs = act.getSharedPreferences("macsim", Context.MODE_PRIVATE);
+    }
+
+    // ---------------------------------------------------------------- events
+
+    private void emit(JSONObject o) {
+        final String js = "window.__nativeEvent && window.__nativeEvent(" + JSONObject.quote(o.toString()) + ");";
+        act.runOnUiThread(() -> {
+            if (web != null) web.evaluateJavascript(js, null);
+        });
+    }
+
+    // ---------------------------------------------------------------- prefs
+
+    @JavascriptInterface
+    public String prefGet(String key, String def) {
+        try { return prefs.getString(key, def); } catch (Exception e) { return def; }
+    }
+
+    @JavascriptInterface
+    public void prefSet(String key, String value) {
+        prefs.edit().putString(key, value).apply();
+    }
+
+    @JavascriptInterface
+    public void prefClear() {
+        prefs.edit().clear().apply();
+    }
+
+    // ---------------------------------------------------------------- filesystem
+
+    @JavascriptInterface public String fsList(String path) { return Fs.list(act, path); }
+    @JavascriptInterface public String fsStat(String path) { return Fs.stat(act, path); }
+    @JavascriptInterface public String fsRead(String path) { return Fs.read(act, path); }
+    @JavascriptInterface public String fsWrite(String path, String content) { return Fs.write(act, path, content); }
+    @JavascriptInterface public String fsMkdir(String path) { return Fs.mkdir(act, path); }
+    @JavascriptInterface public String fsDelete(String path) { return Fs.delete(act, path); }
+    @JavascriptInterface public String fsMove(String from, String to) { return Fs.move(act, from, to); }
+    @JavascriptInterface public String fsCopy(String from, String to) { return Fs.copy(act, from, to); }
+    @JavascriptInterface public String fsUsage(String path) { return Fs.usage(act, path); }
+
+    // ---------------------------------------------------------------- device / app info
+
+    @JavascriptInterface
+    public String deviceInfo() {
+        JSONObject o = new JSONObject();
+        try {
+            ActivityManager am = (ActivityManager) act.getSystemService(Context.ACTIVITY_SERVICE);
+            ActivityManager.MemoryInfo mi = new ActivityManager.MemoryInfo();
+            if (am != null) am.getMemoryInfo(mi);
+            DisplayMetrics dm = act.getResources().getDisplayMetrics();
+            String maker = Build.MANUFACTURER == null ? "" : Build.MANUFACTURER;
+            if (!maker.isEmpty()) maker = Character.toUpperCase(maker.charAt(0)) + maker.substring(1);
+            o.put("model", (maker + " " + Build.MODEL).trim());
+            o.put("android", Build.VERSION.RELEASE);
+            o.put("sdk", Build.VERSION.SDK_INT);
+            o.put("ramTotal", mi.totalMem);
+            o.put("ramAvail", mi.availMem);
+            o.put("cores", Runtime.getRuntime().availableProcessors());
+            o.put("abi", Build.SUPPORTED_ABIS != null && Build.SUPPORTED_ABIS.length > 0 ? Build.SUPPORTED_ABIS[0] : "");
+            o.put("screenW", dm.widthPixels);
+            o.put("screenH", dm.heightPixels);
+            o.put("density", dm.density);
+            try { o.put("webview", WebSettings.getDefaultUserAgent(act)); } catch (Exception ignored) {}
+            JSONObject st = Fs.storage(act);
+            o.put("deviceTotal", st.optLong("deviceTotal", 0));
+            o.put("deviceFree", st.optLong("deviceFree", 0));
+            o.put("appData", st.optLong("appData", 0));
+            o.put("sandbox", st.optLong("sandbox", 0));
+        } catch (Exception ignored) {}
+        return o.toString();
+    }
+
+    @JavascriptInterface
+    public String appInfo() {
+        JSONObject o = new JSONObject();
+        try {
+            PackageInfo pi = act.getPackageManager().getPackageInfo(act.getPackageName(), 0);
+            o.put("versionName", BuildConfig.VERSION_NAME);
+            o.put("versionCode", BuildConfig.VERSION_CODE);
+            o.put("package", act.getPackageName());
+            o.put("installed", pi.lastUpdateTime);
+            o.put("repo", BuildConfig.GITHUB_REPO);
+            o.put("canInstall", Updater.canInstall(act));
+        } catch (Exception e) {
+            try {
+                o.put("versionName", BuildConfig.VERSION_NAME);
+                o.put("versionCode", BuildConfig.VERSION_CODE);
+                o.put("repo", BuildConfig.GITHUB_REPO);
+            } catch (Exception ignored) {}
+        }
+        return o.toString();
+    }
+
+    @JavascriptInterface
+    public boolean canInstallPackages() {
+        return Updater.canInstall(act);
+    }
+
+    // ---------------------------------------------------------------- updater
+
+    @JavascriptInterface
+    public void updateCheck() {
+        new Thread(() -> emit(Updater.check()), "update-check").start();
+    }
+
+    @JavascriptInterface
+    public void updateDownload(final String url, final String name, final String digest) {
+        new Thread(() -> Updater.download(act, url, name, digest, this::emit), "update-download").start();
+    }
+
+    @JavascriptInterface
+    public void updateInstall(final String name) {
+        act.runOnUiThread(() -> emit(Updater.install(act, name)));
+    }
+
+    @JavascriptInterface
+    public void openInstallSettings() {
+        act.runOnUiThread(() -> {
+            try {
+                Intent i = new Intent(android.provider.Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:" + act.getPackageName()));
+                i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                act.startActivity(i);
+            } catch (Exception ignored) {}
+        });
+    }
+
+    @JavascriptInterface
+    public void openUrl(String url) {
+        try {
+            if (url == null || !(url.startsWith("https://") || url.startsWith("http://"))) return;
+            Intent i = new Intent(Intent.ACTION_VIEW, Uri.parse(url));
+            i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+            act.startActivity(i);
+        } catch (Exception ignored) {}
+    }
+
+    // ---------------------------------------------------------------- navigation
+
+    @JavascriptInterface
+    public void setBackIntercept(boolean on) {
+        interceptBack = on;
+    }
+
+    boolean isBackIntercepted() {
+        return interceptBack;
+    }
+
+    @JavascriptInterface
+    public void backHandled() {
+        // Called by the web UI right before it consumes a back press; nothing to do.
+    }
+}

@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="pt-BR" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="color-scheme" content="dark light">
+<meta name="format-detection" content="telephone=no">
+<title>ABC macOS</title>
+<link rel="stylesheet" href="css/base.css">
+<link rel="stylesheet" href="css/desktop.css">
+<link rel="stylesheet" href="css/windows.css">
+<link rel="stylesheet" href="css/apps.css">
+<link rel="stylesheet" href="css/terminal.css">
+</head>
+<body>
+<div id="screen">
+  <div id="wall"></div>
+  <div id="wall-shade"></div>
+
+  <!-- ======================= DESKTOP ======================= -->
+  <div id="desktop" class="hidden">
+    <div id="desktop-icons"></div>
+    <div id="windows"></div>
+
+    <header id="menubar">
+      <div class="mb-left">
+        <button id="mb-apple" class="mb-item mb-logo" aria-label="Menu Apple"></button>
+        <button id="mb-appname" class="mb-item mb-appname">Finder</button>
+        <nav id="mb-menus" class="mb-menus"></nav>
+      </div>
+      <div class="mb-right">
+        <button id="mb-update" class="mb-item mb-update" aria-label="Atualizar aplicativo">
+          <span class="mb-upd-ico"></span><span class="mb-upd-label">Atualizar</span><i class="mb-badge"></i>
+        </button>
+        <button id="mb-search" class="mb-item" aria-label="Spotlight"></button>
+        <button id="mb-cc" class="mb-item" aria-label="Central de Controle"></button>
+        <button id="mb-wifi" class="mb-item" aria-label="Wi-Fi"></button>
+        <button id="mb-battery" class="mb-item mb-battery" aria-label="Bateria"></button>
+        <button id="mb-clock" class="mb-item mb-clock"></button>
+      </div>
+    </header>
+
+    <div id="dock-area">
+      <div id="dock"></div>
+    </div>
+  </div>
+
+  <!-- ======================= OVERLAYS ======================= -->
+  <div id="launchpad" class="overlay hidden"></div>
+  <div id="spotlight" class="overlay hidden"></div>
+  <div id="control-center" class="hidden"></div>
+  <div id="menu-layer" class="hidden"></div>
+  <div id="sheet-layer" class="hidden"></div>
+  <div id="notif-stack"></div>
+  <div id="toast-layer"></div>
+
+  <!-- ======================= LOCK SCREEN ======================= -->
+  <div id="lock" class="hidden">
+    <div class="lock-top">
+      <div class="lock-date" id="lock-date"></div>
+      <div class="lock-time" id="lock-time"></div>
+    </div>
+    <div class="lock-user">
+      <div class="lock-avatar" id="lock-avatar"></div>
+      <div class="lock-name" id="lock-name"></div>
+      <form class="lock-form" id="lock-form" autocomplete="off">
+        <div class="lock-field">
+          <input id="lock-pass" type="password" inputmode="text" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Digite a senha">
+          <button type="submit" class="lock-go" id="lock-go" aria-label="Entrar"></button>
+        </div>
+        <div class="lock-hint" id="lock-hint"></div>
+      </form>
+    </div>
+    <div class="lock-bottom">
+      <button class="lock-sleep" id="lock-sleep" aria-label="Suspender"></button>
+    </div>
+  </div>
+
+  <!-- ======================= BOOT ======================= -->
+  <div id="boot">
+    <div class="boot-inner">
+      <div class="boot-logo" id="boot-logo"></div>
+      <div class="boot-bar"><i id="boot-fill"></i></div>
+      <div class="boot-caption" id="boot-caption">ABC macOS</div>
+    </div>
+  </div>
+
+  <!-- ======================= POWER OFF ======================= -->
+  <div id="poweroff" class="hidden">
+    <div class="po-inner">
+      <div class="po-logo" id="po-logo"></div>
+      <div class="po-text">Clique para ligar</div>
+    </div>
+  </div>
+</div>
+
+<script src="js/util.js"></script>
+<script src="js/icons.js"></script>
+<script src="js/bridge.js"></script>
+<script src="js/fs.js"></script>
+<script src="js/shell.js"></script>
+<script src="js/wm.js"></script>
+<script src="js/apps/finder.js"></script>
+<script src="js/apps/terminal.js"></script>
+<script src="js/apps/textedit.js"></script>
+<script src="js/apps/notes.js"></script>
+<script src="js/apps/calculator.js"></script>
+<script src="js/apps/calendar.js"></script>
+<script src="js/apps/music.js"></script>
+<script src="js/apps/photos.js"></script>
+<script src="js/apps/settings.js"></script>
+<script src="js/apps/about.js"></script>
+<script src="js/apps/update.js"></script>
+<script src="js/desktop.js"></script>
+<script src="js/main.js"></script>
+</body>
+</html>

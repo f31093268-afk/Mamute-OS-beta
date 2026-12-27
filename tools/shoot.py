@@ -1,0 +1,88 @@
+#!/usr/bin/env python3
+"""Screenshot harness for the ABC macOS web UI (headless Chromium via Playwright).
+
+Usage: shoot.py [name ...]
+Each scenario: (name, query, wait_ms, js, width, height, dsf)
+"""
+import json
+import os
+import sys
+import time
+from playwright.sync_api import sync_playwright
+
+BASE = "http://127.0.0.1:8765/index.html"
+OUT = "/workspace/abc/tools/shots"
+os.makedirs(OUT, exist_ok=True)
+
+# js runs after the page has loaded and the query-driven preview hooks fired.
+SCENARIOS = [
+    # (name, query, wait_ms, js, w, h, dsf)
+    ("01-boot", "", 900, "", 390, 844, 2),
+    ("02-lock", "?skipboot=1&nofirst=1", 1200, "", 390, 844, 2),
+    ("03-desktop", "?skipboot=1&unlock=1&nofirst=1", 1400, "", 390, 844, 2),
+    ("04-desktop-light", "?skipboot=1&unlock=1&nofirst=1&theme=light&wall=sonoma", 1400, "", 390, 844, 2),
+    ("05-terminal", "?skipboot=1&unlock=1&nofirst=1&open=terminal&run=neofetch;ls -la", 1600, "", 390, 844, 2),
+    ("06-finder", "?skipboot=1&unlock=1&nofirst=1&open=finder", 1400, "", 390, 844, 2),
+    ("07-notes", "?skipboot=1&unlock=1&nofirst=1&open=notes", 1400, "", 390, 844, 2),
+    ("07b-notes-edit", "?skipboot=1&unlock=1&nofirst=1&open=notes", 1400, "document.querySelector('.nt-item').click();", 390, 844, 2),
+    ("08-calculator", "?skipboot=1&unlock=1&nofirst=1&open=calculator", 1400, "", 390, 844, 2),
+    ("09-calendar", "?skipboot=1&unlock=1&nofirst=1&open=calendar", 1400, "", 390, 844, 2),
+    ("10-music", "?skipboot=1&unlock=1&nofirst=1&open=music", 1400, "", 390, 844, 2),
+    ("11-photos", "?skipboot=1&unlock=1&nofirst=1&open=photos", 1400, "", 390, 844, 2),
+    ("12-about", "?skipboot=1&unlock=1&nofirst=1&open=about", 1500, "", 390, 844, 2),
+    ("13-settings-appearance", "?skipboot=1&unlock=1&nofirst=1&open=settings", 1400, "", 390, 844, 2),
+    ("14-settings-wallpaper", "?skipboot=1&unlock=1&nofirst=1&open=settings&pane=wallpaper", 1500, "", 390, 844, 2),
+    ("15-settings-user", "?skipboot=1&unlock=1&nofirst=1&open=settings&pane=user", 1400, "", 390, 844, 2),
+    ("16-settings-about", "?skipboot=1&unlock=1&nofirst=1&open=settings&pane=about", 1600, "", 390, 844, 2),
+    ("17-settings-storage", "?skipboot=1&unlock=1&nofirst=1&open=settings&pane=storage", 1500, "", 390, 844, 2),
+    ("18-settings-privacy", "?skipboot=1&unlock=1&nofirst=1&open=settings&pane=privacy", 1400, "", 390, 844, 2),
+    ("19-update-idle", "?skipboot=1&unlock=1&nofirst=1&open=update", 1400, "", 390, 844, 2),
+    ("20-update-available", "?skipboot=1&unlock=1&nofirst=1&open=update&hasupdate=1&update=1", 2600, "", 390, 844, 2),
+    ("21-launchpad", "?skipboot=1&unlock=1&nofirst=1&launchpad=1", 1300, "", 390, 844, 2),
+    ("22-spotlight", "?skipboot=1&unlock=1&nofirst=1&spotlight=1", 1300, "const i=document.getElementById('sp-input'); i.value='term'; i.dispatchEvent(new Event('input'));", 390, 844, 2),
+    ("23-control-center", "?skipboot=1&unlock=1&nofirst=1&cc=1", 1300, "", 390, 844, 2),
+    ("24-textedit", "?skipboot=1&unlock=1&nofirst=1&open=textedit", 1400, "", 390, 844, 2),
+]
+
+
+def run(selected=None, width=None, height=None, dsf=None):
+    results = []
+    with sync_playwright() as p:
+        browser = p.chromium.launch(executable_path="/usr/bin/chromium", args=["--no-sandbox", "--disable-dev-shm-usage", "--autoplay-policy=no-user-gesture-required"])
+        for (name, query, wait_ms, js, w, h, d) in SCENARIOS:
+            if selected and name not in selected and not any(name.startswith(s) for s in selected):
+                continue
+            ctx = browser.new_context(viewport={"width": width or w, "height": height or h}, device_scale_factor=dsf or d, is_mobile=True, has_touch=True, locale="pt-BR")
+            page = ctx.new_page()
+            logs = []
+            page.on("console", lambda m: logs.append(f"[{m.type}] {m.text}"))
+            page.on("pageerror", lambda e: logs.append(f"[pageerror] {e}"))
+            page.goto(BASE + query, wait_until="load")
+            page.wait_for_timeout(wait_ms)
+            if js:
+                try:
+                    page.evaluate(js)
+                    page.wait_for_timeout(500)
+                except Exception as e:
+                    logs.append(f"[harness-js] {e}")
+            path = os.path.join(OUT, name + ".png")
+            page.screenshot(path=path)
+            errs = [l for l in logs if l.startswith("[pageerror]") or l.startswith("[error]") or l.startswith("[harness-js]")]
+            results.append({"name": name, "path": path, "errors": errs, "logs": logs[:30]})
+            ctx.close()
+        browser.close()
+    for r in results:
+        print(f"== {r['name']}: {r['path']}")
+        for l in r["logs"]:
+            print("   ", l)
+    return results
+
+
+if __name__ == "__main__":
+    args = [a for a in sys.argv[1:] if not a.startswith("--")]
+    w = h = d = None
+    for a in sys.argv[1:]:
+        if a.startswith("--w="): w = int(a[4:])
+        if a.startswith("--h="): h = int(a[4:])
+        if a.startswith("--d="): d = float(a[4:])
+    run(args or None, w, h, d)

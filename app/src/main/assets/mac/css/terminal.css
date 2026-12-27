@@ -1,0 +1,96 @@
+/* ==========================================================================
+   ABC macOS — terminal.css
+   Terminal.app look: dark translucent glass, monospace grid, ANSI colors.
+   ========================================================================== */
+
+.term {
+  flex-direction: column; position: relative;
+  background: rgba(22, 22, 25, .97);
+  color: #e6e6ea;
+}
+html[data-theme="light"] .term { background: rgba(24, 24, 27, .97); }
+
+.term .term-scroll {
+  flex: 1; min-height: 0; overflow-y: auto; overflow-x: hidden;
+  padding: 10px 12px 14px;
+  font-family: var(--mono); font-size: 12.5px; line-height: 1.5;
+  -webkit-user-select: text; user-select: text; -webkit-touch-callout: default;
+  scrollbar-width: thin;
+  -webkit-overflow-scrolling: touch;
+  cursor: text;
+}
+.term .term-out { white-space: pre-wrap; word-break: break-word; overflow-wrap: anywhere; }
+.term .term-out .tline { display: block; min-height: 1.5em; }
+
+.term .term-input-line { display: flex; align-items: baseline; white-space: pre-wrap; word-break: break-word; flex-wrap: wrap; }
+.term .term-prompt { flex: none; white-space: pre; font-weight: 700; }
+.term .term-prompt .p-user { color: #5ee07a; }
+.term .term-prompt .p-host { color: #5ee07a; }
+.term .term-prompt .p-path { color: #6fb8ff; }
+.term .term-prompt .p-sign { color: #e6e6ea; font-weight: 600; }
+.term .term-typed { white-space: pre-wrap; word-break: break-all; }
+.term .term-caret { display: inline-block; width: 8px; height: 1.15em; margin-left: 1px; vertical-align: text-bottom; background: #e6e6ea; border-radius: 1px; animation: caretBlink 1.05s steps(1) infinite; opacity: .9; }
+.term.focused .term-caret { background: #6fb8ff; }
+@keyframes caretBlink { 0%, 49% { opacity: .95; } 50%, 100% { opacity: 0; } }
+
+.term .term-hidden-input { position: absolute; left: 0; top: 0; width: 1px; height: 1px; opacity: 0; pointer-events: none; border: 0; padding: 0; resize: none; font-size: 16px; }
+
+/* ANSI colors (macOS Terminal palette) */
+.term .a-black { color: #3b3b40; }
+.term .a-red { color: #ff5f56; }
+.term .a-green { color: #4cd964; }
+.term .a-yellow { color: #ffd60a; }
+.term .a-blue { color: #4da3ff; }
+.term .a-magenta { color: #d18cff; }
+.term .a-cyan { color: #5cd6e8; }
+.term .a-white { color: #e6e6ea; }
+.term .a-bright-black { color: #8e8e96; }
+.term .a-bright-red { color: #ff7b72; }
+.term .a-bright-green { color: #7ee787; }
+.term .a-bright-yellow { color: #ffe66d; }
+.term .a-bright-blue { color: #79c0ff; }
+.term .a-bright-magenta { color: #e2b3ff; }
+.term .a-bright-cyan { color: #9be9f5; }
+.term .a-bright-white { color: #ffffff; }
+.term .a-bold { font-weight: 700; }
+.term .a-dim { opacity: .62; }
+.term .a-italic { font-style: italic; }
+.term .a-underline { text-decoration: underline; }
+.term .a-strike { text-decoration: line-through; }
+.term .a-bg-black { background: #3b3b40; }
+.term .a-bg-red { background: #ff5f56; color: #1a1a1c; }
+.term .a-bg-green { background: #4cd964; color: #1a1a1c; }
+.term .a-bg-yellow { background: #ffd60a; color: #1a1a1c; }
+.term .a-bg-blue { background: #4da3ff; color: #1a1a1c; }
+.term .a-bg-magenta { background: #d18cff; color: #1a1a1c; }
+.term .a-bg-cyan { background: #5cd6e8; color: #1a1a1c; }
+.term .a-bg-white { background: #e6e6ea; color: #1a1a1c; }
+
+/* Inline key toolbar (touch friendly) */
+.term .term-keys {
+  flex: none; display: flex; align-items: center; gap: 4px;
+  padding: 6px 8px calc(6px + env(safe-area-inset-bottom, 0px));
+  background: rgba(34, 34, 38, .92);
+  border-top: .5px solid rgba(255, 255, 255, .1);
+  overflow-x: auto; scrollbar-width: none;
+}
+.term .term-keys::-webkit-scrollbar { display: none; }
+.term .term-keys button {
+  flex: none; height: 30px; padding: 0 10px; border-radius: 7px;
+  background: rgba(255, 255, 255, .08); border: .5px solid rgba(255, 255, 255, .12);
+  color: #d8d8de; font-family: var(--mono); font-size: 11.5px; font-weight: 600;
+  display: inline-flex; align-items: center; justify-content: center; gap: 4px;
+  transition: background .12s ease, transform .1s ease;
+}
+.term .term-keys button svg { width: 15px; height: 15px; }
+.term .term-keys button:active { background: rgba(255, 255, 255, .22); transform: scale(.95); }
+.term .term-keys .k-grow { flex: 1 1 0; min-width: 4px; }
+.term .term-keys button.k-accent { background: rgba(77, 163, 255, .2); border-color: rgba(77, 163, 255, .4); color: #9fd0ff; }
+
+/* Small scrollbars inside terminal */
+.term .term-scroll::-webkit-scrollbar { width: 5px; }
+.term .term-scroll::-webkit-scrollbar-thumb { background: rgba(255, 255, 255, .22); border: 0; }
+
+/* Selection highlight */
+.term ::selection { background: rgba(77, 163, 255, .38); }
+.term .a-inv { background: #e6e6ea; color: #1a1a1c; }

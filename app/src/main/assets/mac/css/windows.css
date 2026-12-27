@@ -1,0 +1,91 @@
+/* ==========================================================================
+   ABC macOS — windows.css
+   Floating windows, title bars, traffic lights, resize handle
+   ========================================================================== */
+
+#windows { position: absolute; inset: 0; z-index: 100; pointer-events: none; }
+
+.win {
+  position: absolute; pointer-events: auto;
+  display: flex; flex-direction: column;
+  background: var(--win-bg); color: var(--text);
+  border-radius: var(--radius-win);
+  border: .5px solid var(--win-border);
+  box-shadow: var(--win-shadow);
+  overflow: hidden;
+  animation: winOpen .3s var(--spring);
+  transition: box-shadow .25s ease;
+  will-change: transform;
+}
+@keyframes winOpen { from { opacity: 0; transform: scale(.9) translateY(8px); } to { opacity: 1; transform: none; } }
+.win.closing { animation: winClose .18s ease forwards; pointer-events: none; }
+@keyframes winClose { to { opacity: 0; transform: scale(.93); } }
+.win.inactive { box-shadow: var(--win-shadow-inactive); }
+.win.maximized { border-radius: 0; border-left: 0; border-right: 0; }
+.win.dragging, .win.resizing { transition: none; }
+.win.dragging .win-titlebar { cursor: grabbing; }
+
+.win-titlebar {
+  flex: none; position: relative; z-index: 3;
+  height: 40px; display: flex; align-items: center; gap: 8px;
+  padding: 0 8px 0 12px;
+  background: var(--win-toolbar);
+  border-bottom: .5px solid var(--win-inner-border);
+  touch-action: none;
+  -webkit-user-select: none; user-select: none;
+}
+.traffic { display: flex; align-items: center; gap: 8px; flex: none; padding: 6px 2px; }
+.tl {
+  width: 13px; height: 13px; border-radius: 50%; flex: none;
+  display: flex; align-items: center; justify-content: center;
+  box-shadow: inset 0 0 0 .5px rgba(0, 0, 0, .2), inset 0 1px 1px rgba(255, 255, 255, .25);
+  transition: transform .1s ease, filter .1s ease;
+}
+.tl:active { filter: brightness(.82); transform: scale(.92); }
+.tl svg { width: 8px; height: 8px; opacity: 0; transition: opacity .12s ease; color: rgba(0, 0, 0, .58); }
+.traffic:hover .tl svg { opacity: 1; }
+.tl.close { background: #ff5f57; }
+.tl.min { background: #febc2e; }
+.tl.zoom { background: #28c840; }
+.win.inactive .tl { background: rgba(140, 140, 146, .42); box-shadow: none; }
+.win.inactive .tl svg { display: none; }
+
+.win-title {
+  position: absolute; left: 50%; transform: translateX(-50%);
+  max-width: calc(100% - 176px);
+  font-size: 13.5px; font-weight: 600; letter-spacing: -.01em; color: var(--text);
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis; pointer-events: none;
+  display: flex; align-items: center; gap: 5px;
+}
+.win-title .wt-sub { font-weight: 400; color: var(--text-3); font-size: 12px; }
+.win.inactive .win-title { color: var(--text-2); }
+.win-tools { flex: none; margin-left: auto; display: flex; align-items: center; gap: 1px; }
+.win-tools .icon-btn { width: 28px; height: 28px; border-radius: 7px; }
+.win-tools .icon-btn svg { width: 16px; height: 16px; }
+
+.win-body { flex: 1; min-height: 0; display: flex; flex-direction: column; position: relative; overflow: hidden; background: var(--win-bg); }
+
+.win-resize {
+  position: absolute; right: 0; bottom: 0; width: 30px; height: 30px; z-index: 6;
+  touch-action: none; cursor: nwse-resize; display: none;
+  background: linear-gradient(135deg, transparent 52%, rgba(128, 128, 135, .55) 52%, rgba(128, 128, 135, .55) 60%, transparent 60%, transparent 68%, rgba(128, 128, 135, .55) 68%, rgba(128, 128, 135, .55) 76%, transparent 76%);
+  opacity: .8;
+}
+.win:not(.maximized) .win-resize { display: block; }
+.win.inactive .win-resize { opacity: .4; }
+
+/* minimize (genie-like) animation target set from JS via CSS variables */
+.win.minimizing {
+  transition: transform .32s var(--ease), opacity .32s ease;
+  transform: translate(var(--mx, 0px), var(--my, 0px)) scale(.08);
+  opacity: 0; pointer-events: none;
+}
+.win.restoring { animation: winOpen .28s var(--spring); }
+
+/* A small dot shown on the title bar when the app has a toolbar below it */
+.win-toolbar { flex: none; display: flex; align-items: center; gap: 8px; padding: 7px 10px; border-bottom: .5px solid var(--win-inner-border); background: var(--win-bg-2); }
+.win-toolbar .icon-btn { width: 30px; height: 30px; }
+.win-toolbar .grow { min-width: 0; }
+
+/* Resize helper handles for edges (optional, invisible on small screens) */
+.win-edge { position: absolute; z-index: 5; display: none; }
