@@ -177,12 +177,14 @@ const Icons = (() => {
     <defs>
       <linearGradient id="bg" ${dir}>${stops.map(([off, c]) => `<stop offset="${off}" stop-color="${c}"/>`).join('')}</linearGradient>
       <radialGradient id="gl" cx=".5" cy="-.12" r="1.15"><stop offset="0" stop-color="#fff" stop-opacity="${g}"/><stop offset=".58" stop-color="#fff" stop-opacity="0"/></radialGradient>
+      <linearGradient id="btm" x1="0" y1="0" x2="0" y2="1"><stop offset=".55" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".17"/></linearGradient>
       <linearGradient id="rim" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".62"/><stop offset=".42" stop-color="#fff" stop-opacity=".05"/><stop offset="1" stop-color="#000" stop-opacity=".26"/></linearGradient>
       <clipPath id="cp"><rect width="100" height="100" rx="${r}"/></clipPath>
     </defs>
     <g clip-path="url(#cp)">
       <rect width="100" height="100" fill="url(#bg)"/>
       ${content}
+      <rect width="100" height="100" fill="url(#btm)"/>
       <rect width="100" height="100" fill="url(#gl)"/>
       ${o.border ? `<rect x=".5" y=".5" width="99" height="99" rx="${r - .5}" fill="none" stroke="rgba(60,60,67,.2)" stroke-width="1"/>` : ''}
       <rect x=".8" y=".8" width="98.4" height="98.4" rx="${r - .8}" fill="none" stroke="url(#rim)" stroke-width="1.5"/>

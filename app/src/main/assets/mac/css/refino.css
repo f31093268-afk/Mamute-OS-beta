@@ -1,0 +1,454 @@
+/* ==========================================================================
+   Mamute — refino.css (v1.0.2)
+   Passe de acabamento: tudo um pouco menor, mais leve e mais delicado no
+   celular deitado, com tipografia mais fina, sombras em camadas, cantos
+   consistentes e transições suaves. Carregado depois de todos os outros CSS.
+   ========================================================================== */
+
+/* ---------------------------------------------------------------- base global */
+::selection { background: rgba(10, 132, 255, .34); }
+button, .btn, .icon-btn, .mb-item, .dock-item, .lp-app, .st-nav, .fd-side-item, .fd-item,
+.nt-item, .cal-cell, .swatch, .wp-card, .cc-mini button, .cc-toggle, .segmented button {
+  -webkit-tap-highlight-color: transparent;
+}
+::-webkit-scrollbar { width: 6px; height: 6px; }
+::-webkit-scrollbar-thumb { background: rgba(140, 140, 150, .38); border-radius: 8px; border: 1.5px solid transparent; background-clip: padding-box; }
+::-webkit-scrollbar-thumb:hover { background: rgba(140, 140, 150, .6); background-clip: padding-box; border: 1.5px solid transparent; }
+* { scrollbar-width: thin; }
+
+@media (orientation: landscape) and (max-height: 520px) {
+
+  /* ------------------------------------------------------------ tokens */
+  :root {
+    --menubar-h: 26px;
+    --radius-win: 12px;
+    --radius-card: 9px;
+  }
+  html[data-theme="dark"] {
+    --win-shadow: 0 0 0 .5px rgba(0, 0, 0, .62), 0 5px 14px rgba(0, 0, 0, .30), 0 18px 40px rgba(0, 0, 0, .36);
+    --win-shadow-inactive: 0 0 0 .5px rgba(0, 0, 0, .5), 0 4px 12px rgba(0, 0, 0, .24);
+    --menu-shadow: 0 0 0 .5px rgba(0, 0, 0, .5), 0 8px 22px rgba(0, 0, 0, .42), 0 20px 44px rgba(0, 0, 0, .34);
+    --dock-bg: rgba(54, 54, 62, .34);
+    --dock-border: rgba(255, 255, 255, .15);
+    --menubar-bg: rgba(22, 22, 26, .50);
+    --card: #303036;
+    --card-2: #38383f;
+    --card-3: #42424a;
+  }
+  html[data-theme="light"] {
+    --win-shadow: 0 0 0 .5px rgba(0, 0, 0, .18), 0 5px 14px rgba(0, 0, 0, .14), 0 18px 40px rgba(0, 0, 0, .18);
+    --menu-shadow: 0 0 0 .5px rgba(0, 0, 0, .14), 0 8px 22px rgba(0, 0, 0, .18), 0 20px 44px rgba(0, 0, 0, .14);
+  }
+
+  /* ------------------------------------------------------------ barra de menus */
+  #menubar {
+    font-size: 11.5px; letter-spacing: -.005em;
+    padding: var(--safe-top) 4px 0 4px;
+    box-shadow: 0 .5px 0 rgba(255, 255, 255, .08), 0 1px 8px rgba(0, 0, 0, .12);
+  }
+  .mb-item { height: 20px; padding: 0 7px; border-radius: 5px; gap: 4px; }
+  .mb-logo { padding: 0 7px; }
+  .mb-logo svg { width: 15px; height: 15px; margin-top: -1.5px; }
+  .mb-appname { font-size: 12px; padding: 0 6px; line-height: 20px; letter-spacing: -.01em; }
+  .mb-menus .mb-item { padding: 0 7px; }
+  .mb-item svg { width: 14.5px; height: 14.5px; }
+  .mb-clock { font-size: 11.5px; padding: 0 5px 0 3px; letter-spacing: -.01em; }
+  .mb-battery { font-size: 11px; gap: 3px; padding: 0 3px; }
+  .mb-battery .bat { width: 22px; height: 11.5px; }
+  .mb-update { padding: 0 8px 0 6px; gap: 4px; }
+  .mb-update .mb-upd-label { font-size: 11.5px; }
+  .mb-update .mb-badge { top: 1px; right: 1px; width: 7px; height: 7px; }
+
+  /* ------------------------------------------------------------ menus e painéis */
+  .menu-panel { min-width: 200px; padding: 4px; border-radius: 10px; }
+  .menu-item { height: 25px; font-size: 12px; border-radius: 6px; }
+  .menu-sep { margin: 3px 6px; }
+
+  /* ------------------------------------------------------------ Dock */
+  #dock { padding: 4px 8px 5px; border-radius: 18px; box-shadow: 0 8px 22px rgba(0, 0, 0, .26), inset 0 .5px 0 rgba(255, 255, 255, .22); }
+  .dock-item svg.icon { filter: drop-shadow(0 2px 4px rgba(0, 0, 0, .3)); }
+  .dock-item:active { transform: scale(.94); }
+  .dock-item.running .dot { box-shadow: 0 0 4px rgba(255, 255, 255, .35); }
+  .dock-item .dot { width: 3.5px; height: 3.5px; bottom: -4px; margin-left: -1.75px; }
+  .dock-item .dock-tip { font-size: 10.5px; padding: 3px 8px; border-radius: 7px; bottom: calc(100% + 9px); }
+  #dock-area { padding: 0 calc(6px + var(--safe-right)) calc(3px + var(--safe-bottom)) calc(6px + var(--safe-left)); }
+
+  /* ------------------------------------------------------------ ícones da Área de Trabalho */
+  #desktop-icons { gap: 7px; }
+  .dicon { width: 74px; gap: 3px; }
+  .dicon .dicon-img { width: 40px; height: 40px; }
+  .dicon span { font-size: 10px; max-width: 74px; padding: 0 4px; line-height: 1.22; text-shadow: 0 1px 3px rgba(0, 0, 0, .6); }
+
+  /* ------------------------------------------------------------ inicialização / desligar */
+  .boot-logo svg { width: 46px; height: 46px; filter: drop-shadow(0 4px 12px rgba(0, 0, 0, .4)); }
+  .boot-bar { margin-top: 30px; width: 168px; height: 4px; }
+  .boot-caption { margin-top: 12px; font-size: 11.5px; }
+  .po-logo svg { width: 40px; height: 40px; }
+  .po-inner { gap: 13px; }
+
+  /* ------------------------------------------------------------ tela de bloqueio */
+  #lock { gap: 16px; padding: calc(9px + var(--safe-top)) calc(38px + var(--safe-right)) calc(9px + var(--safe-bottom)) calc(38px + var(--safe-left)); }
+  .lock-logo { margin-bottom: 2px; }
+  .lock-logo svg { width: 24px; height: 24px; opacity: .92; }
+  .lock-date { font-size: 13.5px; font-weight: 500; letter-spacing: -.005em; }
+  .lock-time { font-size: clamp(50px, 20vh, 90px); font-weight: 300; letter-spacing: -.035em; }
+  .lock-user { gap: 5px; max-width: 310px; }
+  .lock-avatar { width: 50px; height: 50px; font-size: 19px; box-shadow: 0 4px 14px rgba(0, 0, 0, .35); }
+  .lock-name { font-size: 13.5px; font-weight: 500; }
+  .lock-field { width: min(236px, 40vw); padding: 3px 3px 3px 13px; }
+  #lock-pass { height: 29px; font-size: 13px; }
+  .lock-go { width: 27px; height: 27px; }
+  .lock-go svg { width: 13px; height: 13px; }
+  .lock-hint { font-size: 10.5px; min-height: 13px; }
+  .lock-sleep { width: 28px; height: 28px; }
+  .lock-sleep svg { width: 15px; height: 15px; }
+  .lock-bottom { height: 28px; }
+
+  /* ------------------------------------------------------------ Launchpad */
+  #launchpad { padding-top: calc(var(--menubar-h) + var(--safe-top) + 7px); }
+  .lp-search { height: 27px; width: min(250px, 50vw); margin-bottom: 10px; padding: 0 10px; gap: 6px; background: rgba(255, 255, 255, .13); border-color: rgba(255, 255, 255, .2); }
+  .lp-search svg { width: 13px; height: 13px; }
+  .lp-search input { font-size: 12px; }
+  .lp-grid { grid-template-columns: repeat(auto-fill, minmax(72px, 1fr)); gap: 10px 5px; width: min(800px, 96vw); padding: 0 8px 10px; }
+  .lp-app { gap: 4px; font-size: 10.5px; }
+  .lp-app svg.icon { width: 44px; height: 44px; filter: drop-shadow(0 4px 9px rgba(0, 0, 0, .34)); }
+  .lp-app span { max-width: 74px; font-size: 10.5px; font-weight: 500; }
+  .lp-app:nth-child(1) { animation-delay: .01s; }
+  .lp-app:nth-child(2) { animation-delay: .03s; }
+  .lp-app:nth-child(3) { animation-delay: .05s; }
+  .lp-app:nth-child(4) { animation-delay: .07s; }
+  .lp-app:nth-child(5) { animation-delay: .09s; }
+  .lp-app:nth-child(6) { animation-delay: .11s; }
+  .lp-app:nth-child(7) { animation-delay: .13s; }
+  .lp-app:nth-child(8) { animation-delay: .15s; }
+  .lp-app:nth-child(9) { animation-delay: .17s; }
+  .lp-app:nth-child(n+10) { animation-delay: .19s; }
+
+  /* ------------------------------------------------------------ Spotlight */
+  #spotlight { padding: calc(var(--menubar-h) + var(--safe-top) + 2.4vh) 14px 9px; }
+  .sp-box { width: min(480px, 78vw); border-radius: 13px; }
+  .sp-input-row { height: 39px; padding: 0 11px; gap: 8px; }
+  .sp-input-row svg { width: 15px; height: 15px; }
+  #sp-input { font-size: 14.5px; }
+  .sp-results { max-height: 46vh; padding: 4px; }
+  .sp-item { padding: 4px 6px; border-radius: 7px; gap: 8px; }
+  .sp-ico { width: 22px; height: 22px; }
+  .sp-item .sp-t { font-size: 12px; }
+  .sp-item .sp-s { font-size: 10.5px; }
+
+  /* ------------------------------------------------------------ Central de Controle */
+  #control-center {
+    width: min(350px, calc(100vw - 12px)); padding: 7px; gap: 6px; border-radius: 15px;
+    top: calc(var(--menubar-h) + var(--safe-top) + 3px);
+  }
+  .cc-card { padding: 6px 8px; border-radius: 12px; }
+  .cc-connect { gap: 4px; }
+  .cc-row { gap: 6px; }
+  .cc-toggle { width: 25px; height: 25px; border-radius: 50%; }
+  .cc-toggle svg { width: 12.5px; height: 12.5px; }
+  .cc-label { font-size: 11px; letter-spacing: -.005em; }
+  .cc-sub { font-size: 9.5px; }
+  .cc-title { margin-bottom: 3px; font-size: 10px; letter-spacing: .02em; }
+  .cc-slider { height: 17px; border-radius: 9px; }
+  .cc-slider::-webkit-slider-thumb { width: 15px; height: 15px; }
+  .cc-mini { gap: 5px; }
+  .cc-mini button { height: 32px; padding: 0 3px; gap: 1px; font-size: 9px; border-radius: 9px; }
+  .cc-mini button svg { width: 13.5px; height: 13.5px; }
+  .cc-upd { gap: 7px; padding: 6px 8px; }
+  .cc-upd-ico { width: 23px; height: 23px; border-radius: 6.5px; }
+  .cc-upd-ico svg { width: 13px; height: 13px; }
+  .cc-upd .chev svg { width: 11px; height: 11px; }
+
+  /* ------------------------------------------------------------ notificações e avisos */
+  #notif-stack { top: calc(var(--menubar-h) + var(--safe-top) + 5px); width: min(300px, 46vw); gap: 5px; }
+  .notif { padding: 7px 9px; border-radius: 12px; gap: 8px; animation: notifIn .3s var(--spring) both; }
+  @keyframes notifIn { from { opacity: 0; transform: translateX(14px) scale(.97); } to { opacity: 1; transform: none; } }
+  .notif-ico { width: 27px; height: 27px; border-radius: 7px; }
+  .notif-title { font-size: 11.5px; }
+  .notif-text { font-size: 10.5px; line-height: 1.35; }
+  .notif-actions { margin-top: 5px; }
+  .toast { padding: 6px 12px; font-size: 11.5px; border-radius: 999px; }
+  #toast-layer { bottom: calc(70px + var(--safe-bottom)); }
+
+  /* ------------------------------------------------------------ folhas (renomear, senha, etc.) */
+  #sheet-layer { padding: 9px calc(14px + var(--safe-right)) 9px calc(14px + var(--safe-left)); }
+  .sheet { width: min(372px, 74vw); max-height: 93vh; padding: 12px 14px; border-radius: 13px; }
+  .sheet h3 { font-size: 14px; letter-spacing: -.01em; }
+  .sheet p { font-size: 11.5px; }
+  .sheet .sheet-actions { margin-top: 11px; gap: 6px; }
+  .sheet .sheet-input { margin-top: 9px; }
+  .sheet .sheet-field { margin-top: 8px; }
+  .sheet .sheet-field .field-input, .sheet .sheet-input .field-input { height: 32px; font-size: 13px; border-radius: 8px; }
+  .sheet .sheet-actions .btn { height: 28px; font-size: 12px; padding: 0 12px; border-radius: 7px; }
+  .sheet .sheet-html { margin-top: 7px; }
+
+  /* ------------------------------------------------------------ janelas */
+  .win { animation: winOpen .26s var(--spring); }
+  @keyframes winOpen { from { opacity: 0; transform: scale(.94) translateY(6px); } to { opacity: 1; transform: none; } }
+  .win-titlebar {
+    height: 30px; padding: 0 6px 0 9px; gap: 6px;
+    background: linear-gradient(180deg, rgba(255, 255, 255, .045), rgba(255, 255, 255, 0) 70%), var(--win-toolbar);
+    box-shadow: inset 0 .5px 0 rgba(255, 255, 255, .07);
+  }
+  html[data-theme="light"] .win-titlebar { background: linear-gradient(180deg, rgba(255, 255, 255, .6), rgba(255, 255, 255, 0) 70%), var(--win-toolbar); box-shadow: inset 0 .5px 0 rgba(255, 255, 255, .8); }
+  .traffic { gap: 6px; padding: 5px 2px; }
+  .tl { width: 11px; height: 11px; }
+  .tl svg { width: 7px; height: 7px; }
+  .win-title { font-size: 12px; max-width: calc(100% - 148px); letter-spacing: -.01em; }
+  .win-title .wt-sub { font-size: 10.5px; }
+  .win-tools { gap: 1px; }
+  .win-tools .icon-btn { width: 24px; height: 24px; border-radius: 6px; }
+  .win-tools .icon-btn svg { width: 14px; height: 14px; }
+  .win-toolbar { padding: 4px 7px; gap: 6px; }
+  .win-resize { width: 22px; height: 22px; }
+  html.kbd .win-titlebar { height: 27px; }
+
+  /* ------------------------------------------------------------ controles comuns */
+  .btn { height: 28px; padding: 0 12px; font-size: 12px; border-radius: 7px; gap: 5px; }
+  .btn svg { width: 13.5px; height: 13.5px; }
+  .btn.small { height: 24px; padding: 0 9px; font-size: 11px; }
+  .btn.big { height: 32px; font-size: 12.5px; border-radius: 9px; }
+  .icon-btn { width: 28px; height: 28px; border-radius: 7px; }
+  .icon-btn svg { width: 16px; height: 16px; }
+  .pencil-btn { width: 28px; height: 28px; }
+  .pencil-btn svg { width: 15.5px; height: 15.5px; }
+  .chip { height: 19px; font-size: 10.5px; padding: 0 7px; }
+  .switch { width: 36px; height: 22px; border-radius: 11px; }
+  .switch::after { width: 18px; height: 18px; }
+  .switch[aria-checked="true"]::after { transform: translateX(14px); }
+  .segmented { border-radius: 8px; padding: 2px; }
+  .segmented button { height: 23px; font-size: 11.5px; padding: 0 10px; border-radius: 6px; }
+  .field-input, input.field, select.field { height: 30px; font-size: 12.5px; border-radius: 7px; }
+
+  /* ------------------------------------------------------------ barra de ferramentas dos apps */
+  .app-toolbar { height: 33px; padding: 0 7px; gap: 3px; }
+  .app-toolbar .tb-title { font-size: 12px; letter-spacing: -.01em; }
+  .app-toolbar .tb-sub { font-size: 10px; }
+  .app-toolbar .tb-sep { height: 14px; margin: 0 2px; }
+  .app-toolbar .icon-btn { width: 27px; height: 27px; }
+  .app-toolbar .icon-btn svg { width: 15px; height: 15px; }
+  .app-toolbar .btn { height: 25px; font-size: 11px; padding: 0 9px; border-radius: 7px; }
+  .app-toolbar .chip { height: 18px; font-size: 10px; padding: 0 7px; }
+  .app-toolbar .pencil-btn { width: 27px; height: 27px; }
+  .app-toolbar .pencil-btn svg { width: 15px; height: 15px; }
+
+  /* ------------------------------------------------------------ Terminal */
+  .term .term-scroll { padding: 7px 10px 8px; font-size: 11.5px; line-height: 1.45; }
+  .term .term-out .tline { min-height: 1.45em; }
+  .term .term-keys { padding: 4px 7px calc(4px + var(--safe-bottom, 0px)); gap: 4px; }
+  .term .term-keys button { height: 25px; padding: 0 8px; font-size: 10.5px; border-radius: 6px; }
+  .term .term-keys button svg { width: 13px; height: 13px; }
+
+  /* ------------------------------------------------------------ Finder */
+  .finder .fd-side { width: 174px; padding: 5px 5px 8px; }
+  .finder .fd-side-sec { padding: 6px 7px 2px; font-size: 9.5px; letter-spacing: .04em; }
+  .finder .fd-side-item { height: 26px; font-size: 11.5px; gap: 7px; border-radius: 7px; }
+  .finder .fd-side-item svg { width: 14px; height: 14px; }
+  .finder .fd-crumb .fd-cr-name { font-size: 12px; }
+  .finder .fd-crumb .fd-cr-sub { font-size: 10px; }
+  .finder .fd-content { padding: 7px 7px 9px; }
+  .finder .fd-grid { grid-template-columns: repeat(auto-fill, minmax(70px, 1fr)); gap: 2px; }
+  .finder .fd-item { padding: 5px 3px 4px; gap: 3px; border-radius: 7px; }
+  .finder .fd-item .fd-ico, .finder .fd-item .fd-ico svg { width: 42px; height: 42px; }
+  .finder .fd-item .fd-ico img { width: 40px; height: 40px; }
+  .finder .fd-item .fd-ico .g-ico { width: 38px; height: 38px; border-radius: 9px; }
+  .finder .fd-name { font-size: 10px; }
+  .finder .fd-row { height: 30px; }
+  .finder .fd-row .fd-rname { font-size: 11.5px; }
+  .finder .fd-head { top: -7px; height: 21px; font-size: 9.5px; }
+  .finder .fd-foot { height: 21px; font-size: 10px; }
+  .finder .fd-action { bottom: 24px; padding: 4px 4px 4px 9px; border-radius: 10px; }
+  .finder .fd-action .icon-btn, .finder .fd-action .pencil-btn { width: 27px; height: 27px; }
+  .finder .fd-action .fd-a-name { font-size: 11.5px; }
+
+  /* ------------------------------------------------------------ TextEdit */
+  .te .te-name { font-size: 11.5px; }
+  .te .te-paper { padding: 9px 13px 20px; }
+  .te .te-area { font-size: 13px; line-height: 1.55; }
+  .te .te-foot { height: 21px; font-size: 10px; }
+
+  /* ------------------------------------------------------------ Notas */
+  .notes .nt-list-pane { width: 212px; }
+  .notes .nt-list-head { padding: 6px 7px 5px; gap: 5px; }
+  .notes .nt-search { height: 26px; padding: 0 7px; gap: 5px; border-radius: 8px; }
+  .notes .nt-search svg { width: 13px; height: 13px; }
+  .notes .nt-search input { font-size: 11.5px; }
+  .notes .nt-new { width: 26px; height: 26px; border-radius: 7px; }
+  .notes .nt-new svg { width: 14px; height: 14px; }
+  .notes .nt-list { padding: 2px 5px 7px; }
+  .notes .nt-item { padding: 6px 8px; border-radius: 8px; }
+  .notes .nt-item .nt-i-title { font-size: 11.5px; }
+  .notes .nt-item .nt-i-sub { font-size: 10.5px; }
+  .notes .nt-item .nt-i-date { font-size: 9.5px; margin-top: 1px; }
+  .notes .nt-list-foot { height: 21px; font-size: 9.5px; }
+  .notes .nt-bar { height: 31px; }
+  .notes .nt-bar .nt-date { font-size: 10.5px; }
+  .notes .nt-paper { padding: 9px 13px 16px; }
+  .notes .nt-title { font-size: 16.5px; margin-bottom: 4px; letter-spacing: -.015em; }
+  .notes .nt-body { font-size: 12.5px; line-height: 1.55; min-height: 100px; }
+  .notes .nt-foot { height: 21px; font-size: 10px; }
+  .notes .nt-empty { padding: 12px; gap: 5px; }
+  .notes .nt-empty svg { width: 34px; height: 34px; }
+  .notes .nt-empty .t1 { font-size: 12px; }
+  .notes .nt-empty .t2 { font-size: 11px; }
+
+  /* ------------------------------------------------------------ Calculadora */
+  .win.short .calc .calc-display, .calc .calc-display { padding: 8px 18px 10px 20px; }
+  .win.short .calc .calc-num, .calc .calc-num { font-size: 46px; }
+  .win.short .calc .calc-num.small, .calc .calc-num.small { font-size: 33px; }
+  .win.short .calc .calc-expr, .calc .calc-expr { font-size: 11.5px; height: 15px; }
+  .win.short .calc .calc-keys, .calc .calc-keys { gap: 6px; padding: 8px 10px 9px 9px; }
+  .win.short .calc .ck, .calc .ck { border-radius: 14px; font-size: 17px; }
+  .win.short .calc .ck.op, .calc .ck.op { font-size: 20px; }
+  .win.short .calc .ck.zero, .calc .ck.zero { padding-left: 16px; }
+
+  /* ------------------------------------------------------------ Calendário */
+  .cal .cal-bar { padding: 4px 8px 5px; }
+  .cal .cal-title { font-size: 13px; letter-spacing: -.015em; }
+  .cal .cal-weekdays { padding: 3px 7px 2px; font-size: 9.5px; }
+  .cal .cal-grid { gap: 1px; padding: 0 5px 5px; grid-auto-rows: 29px; }
+  .cal .cal-cell { height: 29px; border-radius: 8px; }
+  .cal .cal-cell .cal-day { width: 24px; height: 24px; font-size: 12.5px; }
+  .cal .cal-agenda { padding: 5px 9px 10px; }
+  .cal .cal-ag-head { padding: 0 2px 5px; }
+  .cal .cal-ag-head .t1 { font-size: 12.5px; letter-spacing: -.01em; }
+  .cal .cal-ag-head .t2 { font-size: 10.5px; }
+  .cal .cal-ev { padding: 5px 7px 5px 0; margin-bottom: 4px; gap: 7px; border-radius: 8px; }
+  .cal .cal-ev .cal-ev-t { font-size: 11.5px; }
+  .cal .cal-ev .cal-ev-time { font-size: 10px; }
+  .cal .cal-ev .icon-btn { width: 25px; height: 25px; }
+  .cal .cal-noev { padding: 12px 8px; font-size: 11px; }
+
+  /* ------------------------------------------------------------ Música */
+  .mus { column-gap: 18px; padding: 7px 18px 7px 16px; }
+  .mus .mus-hero { gap: 6px; }
+  .mus .mus-art { width: min(72%, 124px); }
+  .mus .mus-art img { border-radius: 10px; box-shadow: 0 10px 24px rgba(0, 0, 0, .5), 0 0 0 .5px rgba(255, 255, 255, .12); }
+  .mus .mus-title { font-size: 13.5px; }
+  .mus .mus-artist { font-size: 10.5px; }
+  .mus .mus-viz { height: 13px; margin-top: 3px; }
+  .mus .mus-controls { gap: 16px; margin-top: 3px; }
+  .mus .mus-controls button { width: 35px; height: 35px; }
+  .mus .mus-controls button svg { width: 18px; height: 18px; }
+  .mus .mus-controls .mus-play { width: 46px; height: 46px; }
+  .mus .mus-controls .mus-play svg { width: 22px; height: 22px; }
+  .mus .mus-volume { margin-top: 5px; }
+
+  /* ------------------------------------------------------------ Fotos */
+  .ph .ph-scroll { padding: 5px 5px 10px; }
+  .ph .ph-day { font-size: 12.5px; padding: 3px 6px; }
+  .ph .ph-grid { grid-template-columns: repeat(5, 1fr); gap: 3px; }
+
+  /* ------------------------------------------------------------ Ajustes do Sistema */
+  .st .st-side { width: 210px; }
+  .st .st-user { padding: 7px 9px; gap: 7px; }
+  .st .st-avatar { width: 29px; height: 29px; font-size: 12px; }
+  .st .st-uname { font-size: 12px; max-width: 124px; }
+  .st .st-usub { font-size: 9.5px; }
+  .st .st-side-scroll { padding: 3px 5px 8px; }
+  .st .st-side-group { margin-top: 5px; }
+  .st .st-side-label { padding: 3px 7px 2px; font-size: 9.5px; letter-spacing: .04em; }
+  .st .st-nav { height: 28px; font-size: 11px; gap: 6px; border-radius: 7px; padding: 0 5px; letter-spacing: -.1px; }
+  .st .st-nav .row-ico { width: 20px; height: 20px; border-radius: 5.5px; }
+  .st .st-nav .row-ico svg { width: 12px; height: 12px; }
+  .st .st-nav .st-nav-badge { min-width: 16px; height: 16px; font-size: 10px; }
+  .st .st-pane { max-width: 860px; padding: 7px 12px 14px; }
+  .st .st-pane .st-h { font-size: 16px; margin: 0 3px 6px; letter-spacing: -.015em; }
+  .st .st-pane .st-desc { font-size: 11.5px; margin: -3px 9px 7px; }
+  .st .st-pane .st-note { font-size: 10.5px; margin: 5px 9px 0; }
+  .st .group-title { margin: 8px 8px 4px; font-size: 10.5px; letter-spacing: .03em; }
+  .st .row { min-height: 33px; padding: 5px 9px; gap: 8px; }
+  .st .row .row-ico { width: 22px; height: 22px; border-radius: 6px; }
+  .st .row .row-ico svg { width: 13px; height: 13px; }
+  .st .row .row-title { font-size: 12px; }
+  .st .row .row-sub { font-size: 10.5px; }
+  .st .row .row-val { font-size: 11.5px; }
+  .st .swatches { padding: 7px 9px; gap: 8px; }
+  .st .swatch { width: 24px; height: 24px; }
+  .st .theme-preview { gap: 7px; padding: 7px; }
+  .st .theme-preview .tprev { height: 50px; }
+  .st .theme-preview .tlab { padding: 4px 0 5px; font-size: 11px; }
+  .st .wp-grid { grid-template-columns: repeat(auto-fill, minmax(84px, 1fr)); gap: 8px; padding: 2px 0; }
+  .st .wp-card { border-radius: 10px; }
+  .st .wp-card .wp-name { font-size: 10.5px; padding: 14px 8px 5px; }
+  .st .bar-list { padding: 7px 9px 9px; gap: 7px; }
+  .st .pv-item { padding: 7px 9px; gap: 8px; }
+  .st .pv-item .pv-ico { width: 24px; height: 24px; border-radius: 6.5px; }
+  .st .pv-item .pv-ico svg { width: 13px; height: 13px; }
+  .st .pv-item .pv-t { font-size: 12px; }
+  .st .pv-item .pv-d { font-size: 10.5px; }
+  .st .st-pane .btn { height: 28px; font-size: 12px; }
+
+  /* ------------------------------------------------------------ Sobre Este Mac */
+  .ab { column-gap: 14px; padding: 1px 0 7px; }
+  .ab .ab-mac { width: min(76%, 192px); filter: drop-shadow(0 8px 16px rgba(0, 0, 0, .3)); }
+  .ab .ab-name { font-size: 18px; letter-spacing: -.03em; }
+  .ab .ab-sub { font-size: 11.5px; }
+  .ab .ab-chips { margin-top: 5px; gap: 4px; }
+  .ab .ab-card { margin-bottom: 7px; }
+  .ab .ab-card .row { min-height: 33px; padding: 5px 9px; gap: 8px; }
+  .ab .ab-card .row .row-title { font-size: 12px; }
+  .ab .ab-card .row .row-val { font-size: 11.5px; }
+  .ab .ab-card .row .row-ico { width: 22px; height: 22px; border-radius: 6px; }
+  .ab .ab-card .row .row-ico svg { width: 13px; height: 13px; }
+  .ab .ab-card .row .pencil-btn { width: 24px; height: 24px; }
+  .ab .ab-card .row .pencil-btn svg { width: 13.5px; height: 13.5px; }
+  .ab .ab-storage { padding: 7px 9px; gap: 11px; }
+  .ab .ab-donut { width: 68px; height: 68px; }
+  .ab .ab-donut-center .n { font-size: 12.5px; }
+  .ab .ab-donut-center .l { font-size: 7.5px; }
+  .ab .ab-legend { gap: 2px; }
+  .ab .ab-legend .lg { font-size: 10.5px; gap: 5px; }
+  .ab .ab-legend .lg i { width: 8px; height: 8px; border-radius: 2.5px; }
+  .ab .ab-actions { gap: 5px; }
+  .ab .ab-actions .btn { height: 28px; font-size: 11.5px; padding: 0 11px; border-radius: 7px; }
+  .ab .ab-legal { margin-top: 6px; font-size: 9.5px; }
+  .ab-report { max-height: 50vh; font-size: 10.5px; padding: 8px; border-radius: 8px; }
+
+  /* ------------------------------------------------------------ Atualização de Software */
+  .win[data-app="update"] .app-root { padding: 7px 11px 12px !important; }
+  .up { max-width: 560px; }
+  .up .up-head { padding: 2px 4px 7px; gap: 9px; }
+  .up .up-head .up-ico, .up .up-head .up-ico svg { width: 40px; height: 40px; }
+  .up .up-name { font-size: 16px; letter-spacing: -.015em; }
+  .up .up-ver { font-size: 10.5px; }
+  .up .up-card { padding: 9px 11px; border-radius: 11px; margin-bottom: 7px; }
+  .up .up-state { gap: 9px; }
+  .up .up-state .up-s-ico { width: 31px; height: 31px; }
+  .up .up-state .up-s-ico svg { width: 17px; height: 17px; }
+  .up .up-s-title { font-size: 12.5px; }
+  .up .up-s-sub { font-size: 10.5px; }
+  .up .up-notes { margin-top: 7px; padding: 7px 9px; font-size: 10.5px; max-height: 76px; border-radius: 8px; }
+  .up .up-progress { margin-top: 7px; }
+  .up .up-actions { gap: 5px; margin-bottom: 7px; }
+  .up .up-actions .btn { height: 29px; min-width: 112px; font-size: 12px; border-radius: 7px; }
+  .up .up-warn { padding: 7px 9px; font-size: 10.5px; margin-bottom: 7px; border-radius: 9px; }
+  .up .up-privacy { margin: 7px 4px 0; font-size: 10px; }
+}
+
+/* Paisagem bem estreita (640x360): um degrau a mais de compactação */
+@media (orientation: landscape) and (max-height: 380px) {
+  :root { --menubar-h: 24px; }
+  .mb-item { height: 19px; }
+  .mb-clock { font-size: 11px; }
+  #dock { padding: 3px 7px 4px; }
+  .win-titlebar { height: 28px; }
+  .app-toolbar { height: 31px; }
+  .lp-app svg.icon { width: 40px; height: 40px; }
+  .lp-grid { grid-template-columns: repeat(auto-fill, minmax(66px, 1fr)); gap: 8px 4px; }
+  .st .st-side { width: 200px; }
+  .st .st-nav { height: 26px; font-size: 10.8px; }
+  .ab .ab-mac { width: min(68%, 136px); }
+  .ab .ab-name { font-size: 15.5px; }
+  .ab .ab-sub { font-size: 10px; }
+  .ab .ab-chips .chip { height: 17px; font-size: 9.5px; padding: 0 6px; }
+  .ab .ab-donut { width: 60px; height: 60px; }
+  .notes .nt-list-pane { width: 196px; }
+  .finder .fd-side { width: 158px; }
+  .ph .ph-grid { grid-template-columns: repeat(4, 1fr); }
+  .cc-mini button { height: 29px; }
+  .mus .mus-art { width: min(66%, 108px); }
+  .cal .cal-grid { grid-auto-rows: 26px; }
+  .cal .cal-cell { height: 26px; }
+  .cal .cal-cell .cal-day { width: 22px; height: 22px; font-size: 11.5px; }
+}

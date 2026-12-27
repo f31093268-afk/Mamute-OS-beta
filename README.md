@@ -30,6 +30,20 @@ Nada é enviado para lugar nenhum. Arquivos, notas, compromissos e ajustes ficam
 | **Tela de Bloqueio** | **Central de Controle** | **Calculadora** |
 | ![Bloqueio](docs/screenshots/bloqueio.jpg) | ![Central de Controle](docs/screenshots/central-de-controle.jpg) | ![Calculadora](docs/screenshots/calculadora.jpg) |
 
+## Novidades da versão 1.0.2
+
+Passe de polimento visual: **as "coisinhas" ficaram menores, mais finas e mais caprichadas**, sem perder a usabilidade no celular deitado.
+
+- **Barra de menus e Dock mais delicados**: barra de menus de 26 px (24 px em telas com 360 px de altura), texto e ícones menores, relógio e bateria mais discretos; Dock com ícones de 38 px, menos espaçamento e indicador de app aberto mais sutil.
+- **Janelas mais leves**: barra de título de 30 px com gradiente suave e brilho na borda de cima, botões coloridos e título menores, animação de abrir mais curta e macia, cantos arredondados recalculados (12 px em janelas, 9 px em cartões) e sombras em camadas.
+- **Textos e controles na medida**: botões, ícones de ação, chips, interruptores, campos de texto, menus, lápis de editar e botões do Terminal ficaram ~15–20 % menores, com cantos e espaçamentos proporcionais.
+- **Apps repensados no detalhe**: Terminal com fonte e barra de teclas compactas; Finder com barra lateral mais estreita e grade mais densa; Notas com lista e folha de papel mais enxutas; Calculadora com visor e teclas menores; Calendário com células mais baixas e agenda mais fina; Música com capa, controles e barra de volume ajustados; Fotos com grade mais fechada; Sobre Este Mac, Ajustes e Atualização de Software com linhas, cartões, rosca de armazenamento e lápis reduzidos e mais alinhados.
+- **Overlays refinados**: tela de bloqueio (relógio em peso leve, avatar e campo de senha menores), Launchpad (busca e ícones compactos, grade com animação em cascata), Spotlight, Central de Controle (cartões e interruptores menores), notificações, folhas de renomear e avisos (toasts).
+- **Ícones com mais acabamento**: os ícones de apps ganharam uma sombra interna inferior (dão a sensação de vidro/lâmina iluminada por cima) e o ícone de app em execução no Dock ganhou um ponto de luz.
+- **Degrau extra para telas pequenas**: em telas de 640×360 (altura ≤ 380 px) tudo encolhe mais um pouco — barra de menus de 24 px, barra lateral dos Ajustes e do Finder mais estreitas, ícones do Launchpad e do Sobre Este Mac menores, Fotos em 4 colunas.
+- Tudo isso mora num arquivo só, `css/refino.css`, carregado por último — o visual anterior continua intacto como base.
+- Versão 1.0.2 (versionCode 3), pacote continua `br.com.abc.macsim`, assinada com a mesma keystore — instala por cima da 1.0.1 e da 1.0.0.
+
 ## Novidades da versão 1.0.1
 
 - **Tela travada em paisagem** (`sensorLandscape`): a interface inteira foi adaptada para o formato horizontal de celular (844×390, 640×360 e afins) — barra de menus compacta, Dock menor, janelas de largura total com área útil maior, Launchpad em grade, Central de Controle em duas colunas, tela de bloqueio em duas colunas (relógio à esquerda, usuário e senha à direita), Terminal com teclado de teclas na base, Calculadora com display à esquerda e teclado à direita, Calendário com a agenda ao lado da grade, Música com capa e controles lado a lado, Sobre Este Mac em duas colunas, Ajustes com barra lateral e conteúdo lado a lado, e Atualização de Software em cartões compactos. Em telas mais estreitas (≤ 700 px) os títulos dos menus dão lugar ao botão Atualizar.
@@ -89,7 +103,7 @@ Para que isso funcione, cada versão nova precisa ser publicada como uma **Relea
 2. Toque no arquivo e permita "instalar apps desconhecidos" para o navegador/gerenciador de arquivos, se o Android pedir.
 3. Abra o **Mamute** (segure o celular na horizontal). A senha padrão da tela de bloqueio é **1234** (dá para trocar em Ajustes → Usuário).
 
-Quem já tem a 1.0.0 instalada pode simplesmente tocar em **Atualizar** dentro do app: ele encontra a 1.0.1, baixa e abre o instalador.
+Quem já tem a 1.0.0 ou a 1.0.1 instalada pode simplesmente tocar em **Atualizar** dentro do app: ele encontra a 1.0.2, baixa e abre o instalador.
 
 Requisitos: Android 7.0 (API 24) ou mais recente, com Android System WebView atualizado.
 
@@ -100,7 +114,7 @@ O projeto não usa Gradle nem Android Studio: é um `build.sh` que chama as ferr
 ```bash
 # Requisitos: JDK 17+ (javac), Android SDK com platforms/android-36 e build-tools/36.0.0
 ANDROID_SDK=/caminho/do/android-sdk ./build.sh
-# gera dist/Mamute-v1.0.1.apk (assinado)
+# gera dist/Mamute-v1.0.2.apk (assinado)
 ```
 
 O script: gera `BuildConfig.java` → `aapt2 compile` + `aapt2 link` (recursos, ícones e assets) → `javac` (Java 8, contra `android.jar`) → `d8` → `zipalign` → `apksigner`.
@@ -150,12 +164,12 @@ Em até 6 horas (ou assim que o app abrir), o botão **Atualizar** no app já en
 
 ## O que foi testado
 
-- Interface web (o "macOS" em si) executada em Chromium headless **em paisagem**: 844×390 (celular comum, densidade 2×, toque) em todas as telas — inicialização, bloqueio, Área de Trabalho (tema escuro e claro), Terminal, Finder, Notas (lista, editor e renomear), Calculadora, Calendário, Música, Fotos, TextEdit, Sobre Este Mac, todos os painéis de Ajustes, Launchpad, Spotlight, Central de Controle e os estados da Atualização de Software (ociosa, verificando, disponível) — e também em 640×360 para conferir telas mais estreitas. Nenhuma tela cortada ou inutilizável nas capturas.
+- Interface web (o "macOS" em si) executada em Chromium headless **em paisagem**: 844×390 (celular comum, densidade 2×, toque) em todas as telas — inicialização, bloqueio, Área de Trabalho (tema escuro e claro), Terminal, Finder, Notas (lista, editor e renomear), Calculadora, Calendário, Música, Fotos, TextEdit, Sobre Este Mac, todos os painéis de Ajustes, Launchpad, Spotlight, Central de Controle e os estados da Atualização de Software (ociosa, verificando, disponível) — e também em 640×360 para conferir telas mais estreitas. As capturas da 1.0.2 foram conferidas uma a uma depois do passe de refino (inclusive os rótulos da barra lateral dos Ajustes, que foram ajustados para não cortar).
 - Testes funcionais automatizados em 844×390: fluxo completo de atualização (verificar → 1.1.0 → baixar com progresso → abrir instalador), comandos digitados no Terminal com autocompletar e acentos, renomear nota com o lápis, criar nota, 7+8=15 na Calculadora, bloqueio com senha errada/certa, botão Voltar fechando janelas em ordem, e verificação de que a interface não faz nenhuma requisição externa (só `localStorage`).
 - Ícones: folha de contato gerada com todos os ícones (de 16 px a 300 px) e o ícone do app em camadas (fundo, frente, monocromático) mais os legados quadrado e redondo.
-- APK: compilado, alinhado e assinado; assinatura e manifesto conferidos com `apksigner` e `aapt2 dump badging` (rótulo **Mamute**, versionCode 2, versionName 1.0.1, mesmo certificado da 1.0.0); download público da Release conferido byte a byte.
+- APK: compilado, alinhado e assinado; assinatura e manifesto conferidos com `apksigner` e `aapt2 dump badging` (rótulo **Mamute**, versionCode 3, versionName 1.0.2, mesmo certificado da 1.0.0 e da 1.0.1, SHA-256 `449962a7480dcdf9291ecfa6a1758680de50992f71abd508b8f934fdb60be56c`); download público da Release conferido byte a byte.
 
 ## O que não foi testado
 
 - **Execução num aparelho Android real**: o ambiente de desenvolvimento não tem emulador nem aparelho, então a camada Android (WebView, bridge `Native`, gravação de arquivos, download do APK e abertura do instalador do sistema) foi revisada no código e compilada, mas não executada. O primeiro uso real deve ser observado com atenção — principalmente a rotação travada, o download e a instalação da atualização.
-- **Atualização 1.0.0 → 1.0.1 num aparelho de verdade**: o fluxo foi validado com o GitHub simulado e a Release v1.0.1 está publicada com o APK anexado; a instalação por cima da 1.0.0 (mesma chave) ainda não foi feita em um celular.
+- **Atualização 1.0.1 → 1.0.2 num aparelho de verdade**: o fluxo foi validado com o GitHub simulado e a Release v1.0.2 está publicada com o APK anexado; a instalação por cima da versão anterior (mesma chave) ainda não foi feita em um celular.

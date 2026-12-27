@@ -517,7 +517,7 @@ const Desktop = (() => {
   function dockWant() {
     const want = Number(Store.get('dockSize')) || 50;
     const land = window.innerWidth > window.innerHeight && window.innerHeight <= 520;
-    return land ? Math.min(want, 42) : want;
+    return land ? Math.min(want, 38) : want;
   }
 
   function layoutDock() {
