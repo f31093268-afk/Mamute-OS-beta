@@ -1,5 +1,5 @@
 /* ==========================================================================
-   ABC macOS — apps/about.js
+   Mamute — apps/about.js
    "Sobre Este Mac": painel bonito com ilustração do Mac, dados editáveis
    (lápis), gráfico de armazenamento e relatório do sistema.
    Também registra o app "Sobre Este Mac" (janela própria).
@@ -21,6 +21,7 @@
       <circle cx="252" cy="46" r="30" fill="#ffe27a" opacity=".6"/>
       <path d="M38 150 L110 98 L160 132 L214 86 L302 150 V180 H38 Z" fill="#1b1035" opacity=".5"/>
       <path d="M38 168 L96 130 L150 160 L220 118 L302 168 V180 H38 Z" fill="#120b26" opacity=".78"/>
+      <g transform="translate(136.7 40) scale(3.1)" fill="#fff" opacity=".94" style="filter:drop-shadow(0 3px 6px rgba(0,0,0,.38))">${Icons.mammothShapes('#ffffff')}</g>
       <rect x="108" y="156" width="124" height="22" rx="7" fill="rgba(255,255,255,.2)"/>
       <rect x="117" y="160" width="14" height="14" rx="4" fill="#4da3ff"/>
       <rect x="136" y="160" width="14" height="14" rx="4" fill="#f4f4f7"/>
@@ -51,7 +52,7 @@
     const used = segs.reduce((a, s) => a + s.gb, 0);
     const free = Math.max(0, totalGB - used);
     let acc = 0;
-    const stops = segs.map((s) => { acc += s.p; return acc; });
+    const stops = segs.map((s) => { acc += (s.gb / totalGB) * 100; return Math.round(acc * 10) / 10; });
     return { totalGB, segs, used, free, stops, pct: Math.round(used / totalGB * 100) };
   }
 
@@ -62,7 +63,7 @@
     const a = Native.appInfo() || {};
     const s = storageNumbers();
     const lines = [
-      'ABC macOS — Relatório do Sistema',
+      'Mamute — Relatório do Sistema',
       '',
       'Mac (simulado)',
       '  Nome: ' + (Store.get('macName') || '—'),
@@ -74,7 +75,7 @@
       '  Sistema: macOS Sequoia 15.4 (simulado)',
       '',
       'Aplicativo',
-      '  ABC macOS ' + (a.versionName || '1.0.0') + ' (build ' + (a.versionCode || 1) + ')',
+      '  Mamute ' + (a.versionName || '1.0.0') + ' (build ' + (a.versionCode || 1) + ')',
       '  Pacote: ' + (a.package || 'br.com.abc.macsim'),
       '  Atualizações: ' + (a.repo || 'f31093268-afk/ABC'),
       '',
@@ -136,7 +137,7 @@
           <div class="ab-sub">${U.esc(Store.get('macModel') || '')}</div>
           <div class="ab-chips">
             <span class="chip blue">macOS Sequoia 15.4</span>
-            <span class="chip green">${U.esc(Store.get('chip') || 'Apple Silicon')}</span>
+            <span class="chip green">${U.esc(Store.get('chip') || 'Mamute Silicon')}</span>
             <span class="chip">${U.esc(Store.get('memory') || '')}</span>
           </div>
         </div>
@@ -203,7 +204,7 @@
           </div>
           <div class="row">
             <div class="row-ico purple">${Icons.sym('downloadCircle')}</div>
-            <div class="row-main"><div class="row-title">ABC macOS</div></div>
+            <div class="row-main"><div class="row-title">Mamute</div></div>
             <div class="row-val">${U.esc((a.versionName || '1.0.0') + ' (build ' + (a.versionCode || 1) + ')')}</div>
           </div>
         </div>
@@ -212,7 +213,7 @@
           <button class="btn" data-act="report">${Icons.sym('doc')}Relatório do Sistema…</button>
           <button class="btn primary" data-act="update">${Icons.sym('downloadCircle')}Atualização de Software…</button>
         </div>
-        <div class="ab-legal">Todos os dados deste Mac simulado ficam somente neste aparelho.<br>ABC macOS ${U.esc(a.versionName || '1.0.0')} · br.com.abc.macsim</div>
+        <div class="ab-legal">Todos os dados deste Mac simulado ficam somente neste aparelho.<br>Mamute ${U.esc(a.versionName || '1.0.0')} · br.com.abc.macsim</div>
       </div>`;
 
       container.querySelectorAll('[data-edit]').forEach((b) => {
@@ -221,7 +222,7 @@
           U.haptic(8);
           if (k === 'macName') editField('macName', 'Nome do Mac', { title: 'Renomear este Mac', message: 'O nome aparece no Terminal (usuário@nome), na tela de bloqueio e aqui.', placeholder: 'Ex.: MacBook de Ana' });
           else if (k === 'macModel') editField('macModel', 'Modelo', { placeholder: 'Ex.: 14 polegadas, 2024' });
-          else if (k === 'chip') editField('chip', 'Chip', { placeholder: 'Ex.: Apple M4 Pro' });
+          else if (k === 'chip') editField('chip', 'Chip', { placeholder: 'Ex.: Mamute M4 Pro' });
           else if (k === 'memory') editField('memory', 'Memória', { placeholder: 'Ex.: 16 GB' });
           else if (k === 'serial') editField('serial', 'Número de série', { placeholder: 'Ex.: C02XK7ABCD12', maxlength: 20 });
         });

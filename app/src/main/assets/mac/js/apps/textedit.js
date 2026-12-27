@@ -1,5 +1,5 @@
 /* ==========================================================================
-   ABC macOS — apps/textedit.js
+   Mamute — apps/textedit.js
    TextEdit: opens any text file from the sandboxed filesystem. Read-only
    until you tap the pencil; edits autosave to the file.
    ========================================================================== */

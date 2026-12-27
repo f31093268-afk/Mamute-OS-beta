@@ -228,7 +228,7 @@ html[data-theme="light"] .mb-update.has-update { color: #c26a00; }
 @keyframes lpIn { from { opacity: 0; transform: scale(.8); } to { opacity: 1; transform: none; } }
 .lp-app svg.icon { width: 60px; height: 60px; filter: drop-shadow(0 6px 12px rgba(0, 0, 0, .38)); transition: transform .15s ease; }
 .lp-app:active svg.icon { transform: scale(.9); }
-.lp-app span { max-width: 86px; text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.lp-app span { display: block; max-width: 86px; text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
 /* ---------------------------------------------------------------- Spotlight */
 
@@ -366,3 +366,126 @@ html[data-theme="light"] .mb-update.has-update { background: rgba(255, 159, 10, 
 /* control center mini tiles: readable contrast on glass */
 .cc-mini button { background: rgba(120, 120, 128, .34); color: var(--text); }
 html[data-theme="light"] .cc-mini button { background: rgba(120, 120, 128, .16); }
+
+/* ---------------------------------------------------------------- Marca Mamute na tela de bloqueio */
+.lock-logo { display: flex; align-items: center; justify-content: center; margin-bottom: 8px; opacity: .96; }
+.lock-logo svg { width: 34px; height: 34px; filter: drop-shadow(0 2px 10px rgba(0, 0, 0, .38)); }
+
+/* ==========================================================================
+   Paisagem de celular (tela baixa e larga): 844x390, 915x412, 740x360...
+   Mantém tudo alcançável com o polegar e sem nada cortado.
+   ========================================================================== */
+@media (orientation: landscape) and (max-height: 520px) {
+  #menubar { padding-left: calc(4px + var(--safe-left)); padding-right: calc(4px + var(--safe-right)); }
+  .mb-item { height: 22px; }
+  .mb-logo { padding: 0 8px; }
+  .mb-logo svg { width: 17px; height: 17px; }
+  .mb-appname { font-size: 13px; padding: 0 7px; line-height: 22px; }
+  .mb-menus { gap: 1px; }
+  .mb-clock { font-size: 12px; padding: 0 5px 0 3px; }
+  #dock-area { padding: 0 calc(6px + var(--safe-right)) calc(3px + var(--safe-bottom)) calc(6px + var(--safe-left)); }
+  #dock { padding: 5px 9px 6px; border-radius: 19px; }
+  .dock-sep { height: 34px; }
+  .dock-item .dot { bottom: -5px; }
+  .dock-item .dock-tip { bottom: calc(100% + 11px); font-size: 11.5px; }
+  #desktop-icons { top: calc(var(--menubar-h) + var(--safe-top) + 6px); right: calc(8px + var(--safe-right)); gap: 8px; }
+  .dicon { width: 74px; }
+  .dicon .dicon-img { width: 46px; height: 46px; }
+  .dicon span { font-size: 11.5px; max-width: 74px; }
+  .menu-panel { max-height: 76vh; }
+  .menu-item { height: 27px; font-size: 12.5px; }
+
+  /* Boot e desligar */
+  .boot-logo svg { width: 54px; height: 54px; }
+  .boot-bar { margin-top: 38px; width: 190px; }
+  .boot-caption { margin-top: 14px; }
+  .po-inner { gap: 16px; }
+  .po-logo svg { width: 46px; height: 46px; }
+
+  /* Tela de bloqueio em duas colunas: relógio à esquerda, conta à direita */
+  #lock {
+    flex-direction: row; align-items: center; justify-content: space-between; gap: 20px;
+    padding: calc(10px + var(--safe-top)) calc(40px + var(--safe-right)) calc(10px + var(--safe-bottom)) calc(40px + var(--safe-left));
+  }
+  .lock-top { flex: 1 1 50%; margin-top: 0; align-items: flex-start; min-width: 0; padding-left: 4px; }
+  .lock-logo { margin-bottom: 2px; }
+  .lock-logo svg { width: 28px; height: 28px; }
+  .lock-date { font-size: 15px; }
+  .lock-time { font-size: clamp(58px, 22vh, 100px); margin-top: 0; }
+  .lock-user { flex: 0 1 44%; margin: 0; gap: 6px; max-width: 330px; }
+  .lock-avatar { width: 56px; height: 56px; font-size: 21px; }
+  .lock-name { font-size: 15px; }
+  .lock-form { margin-top: 2px; gap: 5px; }
+  .lock-field { width: min(260px, 42vw); padding: 3px 3px 3px 14px; }
+  #lock-pass { height: 32px; font-size: 14px; }
+  .lock-go { width: 30px; height: 30px; }
+  .lock-go svg { width: 15px; height: 15px; }
+  .lock-hint { font-size: 11px; min-height: 14px; }
+  .lock-bottom { position: absolute; right: calc(14px + var(--safe-right)); bottom: calc(10px + var(--safe-bottom)); height: 32px; }
+  .lock-sleep { width: 32px; height: 32px; }
+
+  /* Launchpad */
+  #launchpad { padding-top: calc(var(--menubar-h) + var(--safe-top) + 8px); padding-left: var(--safe-left); padding-right: var(--safe-right); }
+  .lp-search { height: 30px; width: min(280px, 56vw); margin-bottom: 12px; }
+  .lp-search input { font-size: 13px; }
+  .lp-grid { grid-template-columns: repeat(auto-fill, minmax(80px, 1fr)); gap: 12px 6px; width: min(820px, 96vw); padding: 0 8px 12px; }
+  .lp-app { gap: 4px; font-size: 11.5px; }
+  .lp-app svg.icon { width: 48px; height: 48px; }
+  .lp-app span { max-width: 82px; font-size: 11px; }
+
+  /* Spotlight */
+  #spotlight { padding: calc(var(--menubar-h) + var(--safe-top) + 3vh) 16px 10px; }
+  .sp-box { width: min(520px, 80vw); border-radius: 15px; }
+  .sp-input-row { height: 44px; padding: 0 12px; }
+  #sp-input { font-size: 16px; }
+  .sp-results { max-height: 48vh; }
+  .sp-item { padding: 5px 7px; }
+  .sp-ico { width: 24px; height: 24px; }
+
+  /* Central de Controle: duas colunas, cartões compactos */
+  #control-center {
+    top: calc(var(--menubar-h) + var(--safe-top) + 3px); right: calc(6px + var(--safe-right));
+    width: min(372px, calc(100vw - 12px)); padding: 8px; gap: 7px;
+    grid-template-columns: 1.02fr .98fr; border-radius: 17px;
+    grid-template-areas: "conn tela" "conn brilho" "conn vol" "upd upd";
+  }
+  .cc-card { padding: 7px 9px; border-radius: 13px; }
+  .cc-connect { grid-area: conn; gap: 5px; justify-content: space-between; }
+  .cc-tela { grid-area: tela; }
+  .cc-brilho { grid-area: brilho; }
+  .cc-vol { grid-area: vol; }
+  .cc-upd { grid-area: upd; }
+  .cc-card.wide { grid-column: auto; }
+  .cc-row { gap: 7px; }
+  .cc-toggle { width: 28px; height: 28px; }
+  .cc-toggle svg { width: 14px; height: 14px; }
+  .cc-label { font-size: 12px; }
+  .cc-sub { font-size: 10.5px; }
+  .cc-title { margin-bottom: 4px; font-size: 11px; }
+  .cc-slider { height: 20px; border-radius: 10px; }
+  .cc-slider::-webkit-slider-thumb { width: 18px; height: 18px; }
+  .cc-mini { gap: 6px; }
+  .cc-mini button { height: 38px; padding: 0 4px; gap: 1px; font-size: 10px; border-radius: 10px; }
+  .cc-mini button svg { width: 15px; height: 15px; }
+  .cc-upd { gap: 8px; padding: 7px 9px; }
+  .cc-upd-ico { width: 26px; height: 26px; border-radius: 7px; }
+  .cc-upd-ico svg { width: 15px; height: 15px; }
+
+  /* Notificações */
+  #notif-stack { top: calc(var(--menubar-h) + var(--safe-top) + 6px); right: calc(6px + var(--safe-right)); width: min(330px, 48vw); gap: 6px; }
+  .notif { padding: 8px 10px; border-radius: 14px; }
+  .notif-ico { width: 30px; height: 30px; border-radius: 8px; }
+  .notif-title { font-size: 12.5px; }
+  .notif-text { font-size: 11.5px; }
+  .notif-actions { margin-top: 6px; }
+}
+
+/* Paisagem estreita (640x360, 568x320): a barra de menus abre espaço para o botão Atualizar */
+@media (orientation: landscape) and (max-height: 520px) and (max-width: 700px) {
+  .mb-menus { display: none; }
+  .mb-appname { max-width: 150px; }
+  .mb-clock { font-size: 11.5px; padding: 0 4px 0 2px; }
+  .mb-battery span { display: none; }
+  .mb-update .mb-upd-label { display: inline; font-size: 12px; }
+  .mb-update { padding: 0 8px 0 6px; gap: 4px; }
+}

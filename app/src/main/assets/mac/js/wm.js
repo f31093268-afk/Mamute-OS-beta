@@ -1,5 +1,5 @@
 /* ==========================================================================
-   ABC macOS — wm.js
+   Mamute — wm.js
    App registry + window manager: open, focus, drag, resize, minimize, zoom.
    ========================================================================== */
 
@@ -38,12 +38,20 @@ const WM = (() => {
     const dock = dockReserve();
     const maxW = v.w - 12;
     const maxH = v.h - top - dock - 10;
-    let w = Math.round((def.w || 0.94) * v.w);
-    let h = Math.round((def.h || 0.84) * (v.h - top - dock));
-    if (def.maxW) w = Math.min(w, def.maxW);
-    if (def.maxH) h = Math.min(h, def.maxH);
-    if (def.fixedW) w = def.fixedW;
-    if (def.fixedH) h = def.fixedH;
+    // Celular deitado (tela baixa e larga): a janela aproveita quase toda a área útil.
+    const land = v.w > v.h * 1.15 && v.h <= 560;
+    let w, h;
+    if (land) {
+      w = v.w - 12;
+      h = v.h - top - dock - 8;
+    } else {
+      w = Math.round((def.w || 0.94) * v.w);
+      h = Math.round((def.h || 0.84) * (v.h - top - dock));
+      if (def.maxW) w = Math.min(w, def.maxW);
+      if (def.maxH) h = Math.min(h, def.maxH);
+      if (def.fixedW) w = def.fixedW;
+      if (def.fixedH) h = def.fixedH;
+    }
     w = Math.max(Math.min(def.minW || 280, maxW), Math.min(w, maxW));
     h = Math.max(Math.min(def.minH || 260, maxH), Math.min(h, maxH));
     const off = (cascade++ % 4) * 14;
@@ -310,12 +318,18 @@ const WM = (() => {
   function setupNarrow(win) {
     const apply = () => {
       const w = win.el.clientWidth || win.rect.w;
+      const h = win.el.clientHeight || win.rect.h;
       const narrow = w < 560;
+      const short = h < 344;
       if (win.narrow !== narrow) {
         win.narrow = narrow;
         win.el.classList.toggle('narrow', narrow);
       }
-      if (win.inst && win.inst.onResize) { try { win.inst.onResize({ w: win.el.clientWidth, h: win.el.clientHeight, narrow }); } catch (e) {} }
+      if (win.short !== short) {
+        win.short = short;
+        win.el.classList.toggle('short', short);
+      }
+      if (win.inst && win.inst.onResize) { try { win.inst.onResize({ w, h, narrow, short }); } catch (e) {} }
     };
     win._applyNarrow = apply;
     if (window.ResizeObserver) {

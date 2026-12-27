@@ -1,10 +1,10 @@
 <p align="center">
-  <img src="docs/icon.png" width="128" alt="Ícone do ABC macOS">
+  <img src="docs/icon.png" width="128" alt="Ícone do Mamute">
 </p>
 
-<h1 align="center">ABC macOS</h1>
+<h1 align="center">Mamute</h1>
 
-<p align="center">Um simulador de macOS para Android, em português, com Terminal de verdade — e todos os seus dados guardados só no seu aparelho.</p>
+<p align="center">Um simulador de macOS para Android, em português e travado na horizontal, com Terminal de verdade — e todos os seus dados guardados só no seu aparelho.</p>
 
 <p align="center">
   <a href="../../releases/latest"><b>⬇ Baixar o APK mais recente</b></a>
@@ -14,7 +14,9 @@
 
 ## O que é
 
-O **ABC macOS** transforma o seu celular Android num "Mac" portátil: tela de bloqueio, Área de Trabalho com papel de parede, barra de menus, Dock, Launchpad, Spotlight, Central de Controle, janelas arrastáveis com os três botões coloridos e um conjunto de apps que imitam o macOS de perto — tudo desenhado para caber na tela do celular e ser usado com o dedo.
+O **Mamute** transforma o seu celular Android num "Mac" portátil: tela de bloqueio, Área de Trabalho com papel de parede, barra de menus, Dock, Launchpad, Spotlight, Central de Controle, janelas arrastáveis com os três botões coloridos e um conjunto de apps que imitam o macOS de perto — tudo desenhado para caber na tela na **posição horizontal (paisagem)** e ser usado com o dedo.
+
+O visual é de macOS, mas a marca é própria: no lugar da maçã aparece um **mamute** (barra de menus, tela de bloqueio, tela de inicialização, ícone do app, Sobre Este Mac e Ajustes). Todos os ícones de apps e da interface são vetoriais (SVG) desenhados no estilo Big Sur, sem emoji como ícone principal.
 
 Nada é enviado para lugar nenhum. Arquivos, notas, compromissos e ajustes ficam dentro do próprio app, no armazenamento privado do Android. A única coisa que o app faz na internet é perguntar ao GitHub se existe uma versão nova dele mesmo.
 
@@ -25,13 +27,24 @@ Nada é enviado para lugar nenhum. Arquivos, notas, compromissos e ajustes ficam
 | ![Notas](docs/screenshots/notas.jpg) | ![Sobre Este Mac](docs/screenshots/sobre-este-mac.jpg) | ![Atualização](docs/screenshots/atualizacao.jpg) |
 | **Música** | **Ajustes do Sistema** | **Launchpad** |
 | ![Música](docs/screenshots/musica.jpg) | ![Ajustes](docs/screenshots/ajustes.jpg) | ![Launchpad](docs/screenshots/launchpad.jpg) |
+| **Tela de Bloqueio** | **Central de Controle** | **Calculadora** |
+| ![Bloqueio](docs/screenshots/bloqueio.jpg) | ![Central de Controle](docs/screenshots/central-de-controle.jpg) | ![Calculadora](docs/screenshots/calculadora.jpg) |
+
+## Novidades da versão 1.0.1
+
+- **Tela travada em paisagem** (`sensorLandscape`): a interface inteira foi adaptada para o formato horizontal de celular (844×390, 640×360 e afins) — barra de menus compacta, Dock menor, janelas de largura total com área útil maior, Launchpad em grade, Central de Controle em duas colunas, tela de bloqueio em duas colunas (relógio à esquerda, usuário e senha à direita), Terminal com teclado de teclas na base, Calculadora com display à esquerda e teclado à direita, Calendário com a agenda ao lado da grade, Música com capa e controles lado a lado, Sobre Este Mac em duas colunas, Ajustes com barra lateral e conteúdo lado a lado, e Atualização de Software em cartões compactos. Em telas mais estreitas (≤ 700 px) os títulos dos menus dão lugar ao botão Atualizar.
+- **Ícones refeitos**: Finder, Launchpad, Terminal, Notas, Calculadora, Calendário, Música, Fotos, Ajustes, Lixeira, TextEdit, Sobre Este Mac, Atualização, pastas, documentos, imagens, disco e usuário — todos em SVG com gradientes, brilho, aro de luz e sombra, além dos ícones da barra de menus, do Dock, dos Ajustes e o lápis de editar.
+- **Marca Mamute**: novo símbolo (cabeça de mamute com topete, orelha, olho, tromba enrolada e presa) desenhado à mão em vetor, usado na barra de menus, na tela de bloqueio, na tela de inicialização, no Sobre Este Mac, nos Ajustes e no ícone do app.
+- **Ícone do app refeito**: ícone adaptativo (fundo em gradiente índigo→violeta, mamute marfim com sombra, camada monocromática para o tema do Android 13+) e ícones legados quadrado e redondo em todas as densidades.
+- **Correção**: o gráfico de rosca do Armazenamento (Sobre Este Mac) aparecia vazio por causa de um cálculo errado das fatias; agora as cores aparecem.
+- Versão 1.0.1 (versionCode 2), pacote continua `br.com.abc.macsim`, assinada com a mesma keystore — instala por cima da 1.0.0.
 
 ## O que tem dentro
 
 **Sistema**
 
-- Tela de inicialização com a maçã e barra de progresso; tela de bloqueio com data, relógio grande e senha (a padrão é **1234**).
-- Barra de menus com menu Apple (Sobre Este Mac, Ajustes, Atualização, Bloquear Tela, Reiniciar, Desligar), nome do app ativo, botão **Atualizar**, Spotlight, Central de Controle, bateria e relógio.
+- Tela de inicialização com o mamute e barra de progresso; tela de bloqueio com data, relógio grande e senha (a padrão é **1234**).
+- Barra de menus com menu Mamute (Sobre Este Mac, Ajustes, Atualização, Bloquear Tela, Reiniciar, Desligar), nome do app ativo, botão **Atualizar**, Spotlight, Central de Controle, bateria e relógio.
 - Dock com ícones, Launchpad com busca, Spotlight (busca apps, notas, arquivos e ações), Central de Controle com Wi-Fi/Bluetooth/AirDrop simulados, brilho, volume, modo escuro e atalho de atualização.
 - Janelas com semáforo (fechar, minimizar, maximizar), arrastar pela barra de título, foco, redimensionamento e botão Voltar do Android integrado (fecha menus, janelas e overlays em ordem).
 - Tema **Escuro** e **Claro**, 8 cores de destaque, 3 papéis de parede (Sequoia, Sonoma, Ventura), 6 avatares e nome de usuário/Mac editáveis.
@@ -57,8 +70,8 @@ O botão **Atualizar** fica sempre visível na barra de menus (e também aparece
 
 1. **Verifica** a Release mais recente do repositório `f31093268-afk/ABC` no GitHub (API pública de releases).
 2. Compara a versão da Release com a versão instalada. Se houver uma nova, mostra as novidades e o botão **Baixar e Instalar** (e uma notificação).
-3. **Baixa** o APK anexado à Release para o cache do app, com barra de progresso e conferência de SHA-256 quando o GitHub informa o hash.
-4. **Abre o instalador do Android** para esse APK (via `FileProvider` próprio, só leitura). O Android sempre pede uma confirmação — toque em **Instalar**. Na primeira vez o sistema pode pedir para permitir "Instalar apps desconhecidos" para o ABC macOS; o app abre essa tela para você e depois é só tocar em Instalar de novo.
+3. **Baixa** o APK anexado à Release (tem preferência pelo arquivo `Mamute-*.apk`) para o cache do app, com barra de progresso e conferência de SHA-256 quando o GitHub informa o hash.
+4. **Abre o instalador do Android** para esse APK (via `FileProvider` próprio, só leitura). O Android sempre pede uma confirmação — toque em **Instalar**. Na primeira vez o sistema pode pedir para permitir "Instalar apps desconhecidos" para o Mamute; o app abre essa tela para você e depois é só tocar em Instalar de novo.
 5. Ao abrir, o app verifica sozinho ao iniciar (no máximo uma vez a cada 6 horas, e isso pode ser desligado nos Ajustes).
 
 Para que isso funcione, cada versão nova precisa ser publicada como uma **Release** do GitHub com o APK anexado — veja [Publicando uma nova versão](#publicando-uma-nova-versão).
@@ -74,7 +87,9 @@ Para que isso funcione, cada versão nova precisa ser publicada como uma **Relea
 
 1. Baixe o APK na página de [Releases](../../releases/latest).
 2. Toque no arquivo e permita "instalar apps desconhecidos" para o navegador/gerenciador de arquivos, se o Android pedir.
-3. Abra o **ABC macOS**. A senha padrão da tela de bloqueio é **1234** (dá para trocar em Ajustes → Usuário).
+3. Abra o **Mamute** (segure o celular na horizontal). A senha padrão da tela de bloqueio é **1234** (dá para trocar em Ajustes → Usuário).
+
+Quem já tem a 1.0.0 instalada pode simplesmente tocar em **Atualizar** dentro do app: ele encontra a 1.0.1, baixa e abre o instalador.
 
 Requisitos: Android 7.0 (API 24) ou mais recente, com Android System WebView atualizado.
 
@@ -85,10 +100,12 @@ O projeto não usa Gradle nem Android Studio: é um `build.sh` que chama as ferr
 ```bash
 # Requisitos: JDK 17+ (javac), Android SDK com platforms/android-36 e build-tools/36.0.0
 ANDROID_SDK=/caminho/do/android-sdk ./build.sh
-# gera dist/ABC-MacSim-v1.0.0.apk (assinado)
+# gera dist/Mamute-v1.0.1.apk (assinado)
 ```
 
 O script: gera `BuildConfig.java` → `aapt2 compile` + `aapt2 link` (recursos, ícones e assets) → `javac` (Java 8, contra `android.jar`) → `d8` → `zipalign` → `apksigner`.
+
+Os ícones do app são gerados por `python3 tools/make_icons.py` (lê o desenho do mamute de `assets/mac/js/icons.js` e renderiza com o Chromium); as capturas deste README saem de `python3 tools/shoot.py`, e os testes funcionais de `python3 tools/functest.py`.
 
 Estrutura:
 
@@ -118,14 +135,14 @@ Para que uma versão nova possa ser instalada **por cima** da anterior, todas pr
 
 ## Publicando uma nova versão
 
-1. Edite `build.sh` e aumente `VERSION_NAME` e `VERSION_CODE` (ex.: `1.1.0` e `2`).
-2. Rode `./build.sh` → sai `dist/ABC-MacSim-v1.1.0.apk`.
+1. Edite `build.sh` e aumente `VERSION_NAME` e `VERSION_CODE` (ex.: `1.1.0` e `3`).
+2. Rode `./build.sh` → sai `dist/Mamute-v1.1.0.apk`.
 3. Faça commit e push.
 4. Publique a Release com a tag igual à versão e o APK anexado:
 
 ```bash
-gh release create v1.1.0 dist/ABC-MacSim-v1.1.0.apk \
-  --title "ABC macOS v1.1.0" \
+gh release create v1.1.0 dist/Mamute-v1.1.0.apk \
+  --title "Mamute v1.1.0" \
   --notes "O que mudou nesta versão…"
 ```
 
@@ -133,11 +150,12 @@ Em até 6 horas (ou assim que o app abrir), o botão **Atualizar** no app já en
 
 ## O que foi testado
 
-- Interface web (o "macOS" em si) executada em Chromium headless no tamanho de um celular (390×844, densidade 2×, toque), com o bridge nativo simulado: telas de boot, bloqueio, Área de Trabalho, Terminal, Finder, Notas, Calculadora, Calendário, Música, Fotos, TextEdit, Sobre Este Mac, todos os painéis de Ajustes, Launchpad, Spotlight, Central de Controle e os estados da Atualização de Software (verificando, disponível, baixando, instalado).
-- Testes funcionais automatizados: fluxo completo de atualização (verificar → baixar com progresso → abrir instalador), comandos digitados no Terminal com autocompletar e acentos, renomear nota com o lápis, criar nota, 7+8=15 na Calculadora, bloqueio com senha errada/certa, botão Voltar fechando janelas em ordem, e verificação de que a interface não faz nenhuma requisição externa.
-- APK: compilado, alinhado e assinado; assinatura e manifesto conferidos com `apksigner` e `aapt2 dump badging`; conteúdo do pacote verificado.
+- Interface web (o "macOS" em si) executada em Chromium headless **em paisagem**: 844×390 (celular comum, densidade 2×, toque) em todas as telas — inicialização, bloqueio, Área de Trabalho (tema escuro e claro), Terminal, Finder, Notas (lista, editor e renomear), Calculadora, Calendário, Música, Fotos, TextEdit, Sobre Este Mac, todos os painéis de Ajustes, Launchpad, Spotlight, Central de Controle e os estados da Atualização de Software (ociosa, verificando, disponível) — e também em 640×360 para conferir telas mais estreitas. Nenhuma tela cortada ou inutilizável nas capturas.
+- Testes funcionais automatizados em 844×390: fluxo completo de atualização (verificar → 1.1.0 → baixar com progresso → abrir instalador), comandos digitados no Terminal com autocompletar e acentos, renomear nota com o lápis, criar nota, 7+8=15 na Calculadora, bloqueio com senha errada/certa, botão Voltar fechando janelas em ordem, e verificação de que a interface não faz nenhuma requisição externa (só `localStorage`).
+- Ícones: folha de contato gerada com todos os ícones (de 16 px a 300 px) e o ícone do app em camadas (fundo, frente, monocromático) mais os legados quadrado e redondo.
+- APK: compilado, alinhado e assinado; assinatura e manifesto conferidos com `apksigner` e `aapt2 dump badging` (rótulo **Mamute**, versionCode 2, versionName 1.0.1, mesmo certificado da 1.0.0); download público da Release conferido byte a byte.
 
 ## O que não foi testado
 
-- **Execução num aparelho Android real**: o ambiente de desenvolvimento não tinha emulador nem aparelho, então a camada Android (WebView, bridge `Native`, gravação de arquivos, download do APK e abertura do instalador do sistema) foi revisada no código e compilada, mas não executada. O primeiro uso real deve ser observado com atenção — principalmente o download e a instalação da atualização.
-- **Publicação real de uma versão 1.1.0**: o fluxo de atualização foi validado com o GitHub simulado; para valer, é preciso publicar uma Release nova com um APK de `VERSION_CODE` maior.
+- **Execução num aparelho Android real**: o ambiente de desenvolvimento não tem emulador nem aparelho, então a camada Android (WebView, bridge `Native`, gravação de arquivos, download do APK e abertura do instalador do sistema) foi revisada no código e compilada, mas não executada. O primeiro uso real deve ser observado com atenção — principalmente a rotação travada, o download e a instalação da atualização.
+- **Atualização 1.0.0 → 1.0.1 num aparelho de verdade**: o fluxo foi validado com o GitHub simulado e a Release v1.0.1 está publicada com o APK anexado; a instalação por cima da 1.0.0 (mesma chave) ainda não foi feita em um celular.

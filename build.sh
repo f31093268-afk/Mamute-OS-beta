@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
 # ============================================================================
-# ABC macOS — build do APK sem Gradle (aapt2 + javac + d8 + zipalign + apksigner)
+# Mamute — build do APK sem Gradle (aapt2 + javac + d8 + zipalign + apksigner)
 #
 # Uso:  ./build.sh
-# Saída: dist/ABC-MacSim-v<VERSAO>.apk  (assinado com keystore/abc-release.jks)
+# Saída: dist/Mamute-v<VERSAO>.apk  (assinado com keystore/abc-release.jks)
 #
 # Para publicar uma atualização:
 #   1. Aumente VERSION_NAME e VERSION_CODE abaixo.
@@ -14,8 +14,8 @@
 set -euo pipefail
 cd "$(dirname "$0")"
 
-VERSION_NAME="${VERSION_NAME:-1.0.0}"
-VERSION_CODE="${VERSION_CODE:-1}"
+VERSION_NAME="${VERSION_NAME:-1.0.1}"
+VERSION_CODE="${VERSION_CODE:-2}"
 GITHUB_REPO="${GITHUB_REPO:-f31093268-afk/ABC}"
 MIN_SDK=24
 TARGET_SDK=34
@@ -30,7 +30,7 @@ KS_ALIAS="abc"
 
 APP="app/src/main"
 B="app/build"
-OUT="dist/ABC-MacSim-v${VERSION_NAME}.apk"
+OUT="dist/Mamute-v${VERSION_NAME}.apk"
 
 command -v javac >/dev/null || { echo "javac não encontrado"; exit 1; }
 [ -x "$BT/aapt2" ] || { echo "aapt2 não encontrado em $BT"; exit 1; }

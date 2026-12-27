@@ -1,10 +1,10 @@
 /* ==========================================================================
-   ABC macOS — apps/music.js
+   Mamute — apps/music.js
    Música: player com capa do álbum, visualizador animado, barra de
    progresso arrastável, volume e repetição. O áudio vem embutido no app.
    ========================================================================== */
 (() => {
-  const TRACK = { title: 'Horizonte de Vidro', artist: 'ABC Studio', album: 'Sequoia', src: 'audio/track1.mp3', art: 'img/album-cover.jpg' };
+  const TRACK = { title: 'Horizonte de Vidro', artist: 'Mamute Studio', album: 'Sequoia', src: 'audio/track1.mp3', art: 'img/album-cover.jpg' };
 
   function fmtTime(s) {
     if (!isFinite(s) || s < 0) s = 0;

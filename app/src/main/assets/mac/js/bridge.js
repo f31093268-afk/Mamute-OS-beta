@@ -1,5 +1,5 @@
 /* ==========================================================================
-   ABC macOS — bridge.js
+   Mamute — bridge.js
    Talks to the Android side (window.Native) with a browser fallback so the
    whole UI can be previewed and tested on a desktop browser.
    ========================================================================== */
@@ -40,12 +40,12 @@ function makeMockNative() {
     deviceInfo() {
       return JSON.stringify({ model: 'Pixel 8 (pré-visualização)', android: '15', sdk: 35, ramTotal: 8 * 1024 ** 3, ramAvail: 4 * 1024 ** 3, cores: 8, abi: 'arm64-v8a', screenW: 1080, screenH: 2400, density: 2.75, webview: 'Chrome/130', deviceTotal: 128 * 1024 ** 3, deviceFree: 64 * 1024 ** 3, appData: 148 * 1024 ** 2, sandbox: 24 * 1024 ** 2 });
     },
-    appInfo() { return JSON.stringify({ versionName: '1.0.0', versionCode: 1, package: 'br.com.abc.macsim', repo: 'f31093268-afk/ABC', canInstall: true, installed: Date.now() - 86400000 }); },
+    appInfo() { return JSON.stringify({ versionName: '1.0.1', versionCode: 2, package: 'br.com.abc.macsim', repo: 'f31093268-afk/ABC', canInstall: true, installed: Date.now() - 86400000 }); },
     canInstallPackages() { return true; },
     updateCheck() {
       setTimeout(() => {
         const has = localStorage.getItem('abcmock:hasUpdate') === '1';
-        M._emit({ event: 'check', ok: true, hasUpdate: has, latestVersion: has ? '1.1.0' : '1.0.0', latestTag: has ? 'v1.1.0' : 'v1.0.0', currentVersion: '1.0.0', notes: has ? 'Novidades desta versão:\n• Novo papel de parede dinâmico\n• Melhorias no Terminal\n• Correções de estabilidade' : '', apkUrl: 'mock://update.apk', apkName: 'ABC-MacSim-v1.1.0.apk', apkSize: 18300000, htmlUrl: 'https://github.com/f31093268-afk/ABC/releases' });
+        M._emit({ event: 'check', ok: true, hasUpdate: has, latestVersion: has ? '1.1.0' : '1.0.1', latestTag: has ? 'v1.1.0' : 'v1.0.1', currentVersion: '1.0.1', notes: has ? 'Novidades desta versão:\n• Novo papel de parede dinâmico\n• Melhorias no Terminal\n• Correções de estabilidade' : '', apkUrl: 'mock://update.apk', apkName: 'Mamute-v1.1.0.apk', apkSize: 18300000, htmlUrl: 'https://github.com/f31093268-afk/ABC/releases' });
       }, 700);
     },
     updateDownload(url, name, digest) {
@@ -92,7 +92,7 @@ const Native = {
   fsUsage(path) { return this._json(window.Native.fsUsage(path), { ok: false, error: 'ponte indisponível' }); },
 
   deviceInfo() { return this._json(window.Native.deviceInfo(), {}); },
-  appInfo() { return this._json(window.Native.appInfo(), { versionName: '1.0.0', versionCode: 1, repo: 'f31093268-afk/ABC' }); },
+  appInfo() { return this._json(window.Native.appInfo(), { versionName: '1.0.1', versionCode: 2, repo: 'f31093268-afk/ABC' }); },
   canInstallPackages() { try { return !!window.Native.canInstallPackages(); } catch (e) { return true; } },
 
   updateCheck() { try { window.Native.updateCheck(); } catch (e) { Bus.emit('native', { event: 'check', ok: false, error: 'Não foi possível iniciar a verificação.' }); } },
@@ -130,7 +130,7 @@ const Store = {
     updateAuto: true,
     macName: 'MacBook Pro',
     macModel: '14 polegadas, 2024',
-    chip: 'Apple M4',
+    chip: 'Mamute M4',
     memory: '16 GB',
     storage: '512 GB',
     serial: '',

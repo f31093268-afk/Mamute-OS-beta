@@ -1,5 +1,5 @@
 /* ==========================================================================
-   ABC macOS — apps/calculator.js
+   Mamute — apps/calculator.js
    Calculadora: visual da Calculadora do macOS (escura), com teclado físico
    opcional e teclas grandes para toque.
    ========================================================================== */

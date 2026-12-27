@@ -1,5 +1,5 @@
 /* ==========================================================================
-   ABC macOS — apps/update.js
+   Mamute — apps/update.js
    Atualização de Software: verifica a versão mais recente publicada no
    GitHub (repositório do app), baixa o APK e abre o instalador do Android.
    O app nunca envia dados do usuário — só faz o download do APK oficial.
@@ -55,7 +55,7 @@ const UpdateManager = (() => {
           if (notifDismiss) notifDismiss();
           notifDismiss = UI.notify({
             title: 'Atualização disponível',
-            text: `ABC macOS ${st.latestVersion} está pronta para baixar e instalar.`,
+            text: `Mamute ${st.latestVersion} está pronta para baixar e instalar.`,
             icon: Icons.app('update'),
             actionLabel: 'Ver',
             onAction: () => WM.open('update'),
@@ -110,7 +110,7 @@ const UpdateManager = (() => {
     if (!st.hasUpdate || !st.apkUrl) { UI.toast('Nenhuma atualização disponível para baixar'); return; }
     if (!Native.canInstallPackages()) {
       st.needPermission = true;
-      st.error = 'Permita "Instalar apps desconhecidos" para o ABC e tente novamente.';
+      st.error = 'Permita "Instalar apps desconhecidos" para o Mamute e tente novamente.';
       notify();
       return;
     }
@@ -176,24 +176,24 @@ window.UpdatePane = {
         card = `<div class="up-state"><div class="up-s-ico"><span class="spinner"></span></div><div><div class="up-s-title">Verificando atualizações…</div><div class="up-s-sub">Consultando a versão mais recente publicada no GitHub.</div></div></div>`;
       } else if (st.downloading) {
         const pct = Math.round((st.progress || 0) * 100);
-        card = `<div class="up-state new"><div class="up-s-ico">${Icons.sym('download')}</div><div><div class="up-s-title">Baixando ABC macOS ${U.esc(st.latestVersion)}…</div><div class="up-s-sub">${U.fmtBytes(st.downloadedBytes)} de ${U.fmtBytes(st.totalBytes || st.apkSize)}</div></div></div>
+        card = `<div class="up-state new"><div class="up-s-ico">${Icons.sym('download')}</div><div><div class="up-s-title">Baixando Mamute ${U.esc(st.latestVersion)}…</div><div class="up-s-sub">${U.fmtBytes(st.downloadedBytes)} de ${U.fmtBytes(st.totalBytes || st.apkSize)}</div></div></div>
           <div class="up-progress"><div class="pp-top"><span>Download do APK</span><span>${pct}%</span></div><div class="pp-bar"><div class="pp-fill" style="width:${pct}%"></div></div></div>`;
       } else if (st.hasUpdate && !st.downloaded) {
         card = `<div class="up-state new"><div class="up-s-ico">${Icons.sym('downloadCircle')}</div><div><div class="up-s-title">Atualização disponível: ${U.esc(st.latestVersion)}</div><div class="up-s-sub">Você tem a versão ${U.esc(cur.versionName)} (build ${U.esc(cur.versionCode)})${st.apkSize ? ' · ' + U.fmtBytes(st.apkSize) : ''}${st.publishedAt ? ' · publicada em ' + U.esc(String(st.publishedAt).slice(0, 10).split('-').reverse().join('/')) : ''}</div></div></div>
           ${st.notes ? `<div class="up-notes">${U.esc(st.notes)}</div>` : ''}`;
       } else if (st.downloaded && (st.installing || st.installerOpened)) {
         const ok = st.installerOpened;
-        card = `<div class="up-state ${ok ? 'ok' : 'new'}"><div class="up-s-ico">${ok ? Icons.sym('checkCircle') : '<span class="spinner" style="border-top-color:#fff"></span>'}</div><div><div class="up-s-title">${ok ? 'Instalador aberto' : 'Abrindo o instalador…'}</div><div class="up-s-sub">${ok ? 'Confirme tocando em <b>Instalar</b> na tela do Android. O ABC será atualizado e seus dados continuam guardados.' : 'O Android vai pedir sua confirmação para instalar a nova versão.'}</div></div></div>`;
+        card = `<div class="up-state ${ok ? 'ok' : 'new'}"><div class="up-s-ico">${ok ? Icons.sym('checkCircle') : '<span class="spinner" style="border-top-color:#fff"></span>'}</div><div><div class="up-s-title">${ok ? 'Instalador aberto' : 'Abrindo o instalador…'}</div><div class="up-s-sub">${ok ? 'Confirme tocando em <b>Instalar</b> na tela do Android. O Mamute será atualizado e seus dados continuam guardados.' : 'O Android vai pedir sua confirmação para instalar a nova versão.'}</div></div></div>`;
       } else if (st.error) {
         card = `<div class="up-state err"><div class="up-s-ico">${Icons.sym('xCircle')}</div><div><div class="up-s-title">${st.needPermission ? 'Permissão necessária' : 'Não foi possível concluir'}</div><div class="up-s-sub">${U.esc(st.error)}</div></div></div>`;
       } else if (st.checked && !st.hasUpdate) {
-        card = `<div class="up-state ok"><div class="up-s-ico">${Icons.sym('checkCircle')}</div><div><div class="up-s-title">Seu ABC está atualizado</div><div class="up-s-sub">A versão ${U.esc(cur.versionName)} (build ${U.esc(cur.versionCode)}) é a mais recente publicada.</div></div></div>`;
+        card = `<div class="up-state ok"><div class="up-s-ico">${Icons.sym('checkCircle')}</div><div><div class="up-s-title">Seu Mamute está atualizado</div><div class="up-s-sub">A versão ${U.esc(cur.versionName)} (build ${U.esc(cur.versionCode)}) é a mais recente publicada.</div></div></div>`;
       } else {
         card = `<div class="up-state"><div class="up-s-ico">${Icons.sym('downloadCircle')}</div><div><div class="up-s-title">Verifique se há uma versão nova</div><div class="up-s-sub">O app consulta a versão mais recente publicada no GitHub e, se houver, baixa o APK e abre o instalador do Android.</div></div></div>`;
       }
 
       const warn = st.needPermission
-        ? `<div class="up-warn">${Icons.sym('infoCircle')}<div>O Android precisa de permissão para instalar apps desconhecidos. Toque em <b>Permitir instalação</b>, ative a opção para o ABC e volte para tocar em <b>Abrir Instalador</b>.</div></div>`
+        ? `<div class="up-warn">${Icons.sym('infoCircle')}<div>O Android precisa de permissão para instalar apps desconhecidos. Toque em <b>Permitir instalação</b>, ative a opção para o Mamute e volte para tocar em <b>Abrir Instalador</b>.</div></div>`
         : '';
 
       container.innerHTML = `
@@ -201,7 +201,7 @@ window.UpdatePane = {
           <div class="up-head">
             <div class="up-ico">${Icons.app('update')}</div>
             <div>
-              <div class="up-name">ABC macOS</div>
+              <div class="up-name">Mamute</div>
               <div class="up-ver">Versão ${U.esc(cur.versionName)} (build ${U.esc(cur.versionCode)}) · ${U.esc(cur.repo)}</div>
             </div>
           </div>

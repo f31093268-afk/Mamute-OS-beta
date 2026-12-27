@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Functional checks for the ABC macOS web UI (mock native bridge) in headless Chromium."""
+"""Functional checks for the Mamute web UI (mock native bridge) in headless Chromium."""
 import os
 import sys
 import time
@@ -24,7 +24,7 @@ def shot(page, name):
 def main():
     with sync_playwright() as p:
         browser = p.chromium.launch(executable_path="/usr/bin/chromium", args=["--no-sandbox", "--disable-dev-shm-usage", "--autoplay-policy=no-user-gesture-required"])
-        ctx = browser.new_context(viewport={"width": 390, "height": 844}, device_scale_factor=2, is_mobile=True, has_touch=True, locale="pt-BR")
+        ctx = browser.new_context(viewport={"width": 844, "height": 390}, device_scale_factor=2, is_mobile=True, has_touch=True, locale="pt-BR")
         page = ctx.new_page()
         logs = []
         reqs = []
@@ -86,10 +86,10 @@ def main():
         typed = page.evaluate("document.querySelector('.term-input-line .term-typed').textContent")
         check("term: tab completion", typed == "cd Documentos/" or typed == "cd Documentos", typed)
         page.keyboard.press("Escape")
-        page.evaluate("window.__debug.WM.focused().inst.run('cd ~/Documentos && cat \"../Área de Trabalho/Bem-vindo ao ABC.txt\" | head -2')")
+        page.evaluate("window.__debug.WM.focused().inst.run('cd ~/Documentos && cat \"../Área de Trabalho/Bem-vindo ao Mamute.txt\" | head -2')")
         page.wait_for_timeout(400)
         txt = page.evaluate("document.querySelector('.term .term-out').innerText")
-        check("term: cat file with accents in path", "ABC" in txt.split("head -2")[-1], txt[-300:])
+        check("term: cat file with accents in path", "Mamute" in txt.split("head -2")[-1], txt[-300:])
         # back closes terminal
         hb = page.evaluate("window.__handleBack()")
         page.wait_for_timeout(300)

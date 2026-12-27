@@ -1,5 +1,5 @@
 /* ==========================================================================
-   ABC macOS — fs.js
+   Mamute — fs.js
    Path helpers + a friendly layer over the sandboxed filesystem exposed by
    the Android bridge. Everything lives inside the app's private storage.
    ========================================================================== */
@@ -146,7 +146,7 @@ const FS = (() => {
   }
 
   const SEED_FILES = {
-    'Área de Trabalho/Bem-vindo ao ABC.txt': `Bem-vindo ao ABC macOS!\n\nEste é um Mac simulado que roda inteiramente dentro do seu celular.\nTudo o que você criar aqui — arquivos, notas, ajustes — fica salvo apenas neste aparelho.\n\nDicas:\n• Abra o Terminal e digite "neofetch" ou "help".\n• Clique com o dedo pressionado na Área de Trabalho para criar pastas.\n• Use o lápis para renomear arquivos, notas e o nome do seu Mac.\n• O botão "Atualizar" na barra superior busca versões novas do app.\n`,
+    'Área de Trabalho/Bem-vindo ao Mamute.txt': `Bem-vindo ao Mamute!\n\nEste é um Mac simulado que roda inteiramente dentro do seu celular.\nTudo o que você criar aqui — arquivos, notas, ajustes — fica salvo apenas neste aparelho.\n\nDicas:\n• Abra o Terminal e digite "neofetch" ou "help".\n• Clique com o dedo pressionado na Área de Trabalho para criar pastas.\n• Use o lápis para renomear arquivos, notas e o nome do seu Mac.\n• O botão "Atualizar" na barra superior busca versões novas do app.\n`,
     'Documentos/Leia-me.txt': `Documentos\n\nColoque seus textos aqui. O Terminal enxerga esta pasta em ~/Documentos.\nExperimente:\n\n  ls ~/Documentos\n  cat ~/Documentos/Leia-me.txt\n  echo "minha nota" > ~/Documentos/nota.txt\n`,
     'Documentos/Projetos/ideias.txt': `Ideias para o projeto\n\n1. Explorar o Terminal com "ls", "cd" e "grep".\n2. Criar uma nota no app Notas.\n3. Trocar o papel de parede em Ajustes do Sistema.\n4. Renomear o Mac em "Sobre Este Mac".\n`,
     'Downloads/relatorio.txt': `Relatório mensal (exemplo)\n\nReceita: R$ 12.480,00\nDespesas: R$ 7.310,00\nSaldo: R$ 5.170,00\n\nArquivo de exemplo criado na primeira execução.\n`,
@@ -156,7 +156,7 @@ const FS = (() => {
     const h = home();
     ['Área de Trabalho', 'Documentos', 'Documentos/Projetos', 'Downloads', 'Imagens', 'Música', 'Filmes', 'Public', '.Trash', 'Library', 'Library/Notes', 'Library/Calendar', 'Library/Terminal'].forEach((d) => ensureDir(join(h, d)));
     ['System', 'Users', 'Applications'].forEach((d) => ensureDir('/' + d));
-    if (!exists(join(h, 'Área de Trabalho/Bem-vindo ao ABC.txt'))) {
+    if (!exists(join(h, 'Área de Trabalho/Bem-vindo ao Mamute.txt'))) {
       Object.entries(SEED_FILES).forEach(([rel, content]) => {
         const p = join(h, rel);
         if (!exists(p)) write(p, content);

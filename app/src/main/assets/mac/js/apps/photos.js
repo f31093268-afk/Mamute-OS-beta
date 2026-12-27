@@ -1,5 +1,5 @@
 /* ==========================================================================
-   ABC macOS — apps/photos.js
+   Mamute — apps/photos.js
    Fotos: biblioteca com miniaturas e visualizador em tela cheia (setas,
    deslizar e teclado).
    ========================================================================== */

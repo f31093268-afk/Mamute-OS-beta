@@ -1,5 +1,5 @@
 /* ==========================================================================
-   ABC macOS — apps/settings.js
+   Mamute — apps/settings.js
    Ajustes do Sistema: Aparência, Papel de Parede, Dock, Usuário, Sobre
    Este Mac, Atualizações, Armazenamento e Privacidade.
    ========================================================================== */
@@ -119,7 +119,7 @@
               <div class="st-h">Privacidade</div>
               <div class="group">
                 <div class="pv-item"><div class="pv-ico" style="background:linear-gradient(180deg,#5ee07a,#1f9d3f)">${Icons.sym('shield')}</div><div><div class="pv-t">Tudo fica neste aparelho</div><div class="pv-d">Arquivos, notas, calendário, fotos, senha e ajustes ficam no armazenamento privado do app. Nada é enviado para servidores.</div></div></div>
-                <div class="pv-item"><div class="pv-ico" style="background:linear-gradient(180deg,#bf7bff,#7d3cff)">${Icons.sym('user')}</div><div><div class="pv-t">Sem contas</div><div class="pv-d">O ABC não tem login, cadastro, nuvem nem sincronização. Você é o único dono dos seus dados.</div></div></div>
+                <div class="pv-item"><div class="pv-ico" style="background:linear-gradient(180deg,#bf7bff,#7d3cff)">${Icons.sym('user')}</div><div><div class="pv-t">Sem contas</div><div class="pv-d">O Mamute não tem login, cadastro, nuvem nem sincronização. Você é o único dono dos seus dados.</div></div></div>
                 <div class="pv-item"><div class="pv-ico" style="background:linear-gradient(180deg,#4da3ff,#0a6aef)">${Icons.sym('eye')}</div><div><div class="pv-t">Sem anúncios nem rastreamento</div><div class="pv-d">Nenhuma análise de uso, identificador de publicidade ou SDK de terceiros.</div></div></div>
                 <div class="pv-item"><div class="pv-ico" style="background:linear-gradient(180deg,#ffb340,#f07c00)">${Icons.sym('globe')}</div><div><div class="pv-t">Internet só para atualizar</div><div class="pv-d">A única conexão é a verificação de novas versões no GitHub e o download do APK oficial, quando você pede. Os comandos de rede do Terminal (curl, ping, ssh…) são bloqueados de propósito.</div></div></div>
               </div>
@@ -130,7 +130,7 @@
                   <div class="row-main"><div class="row-title" style="color:#ff5f56">Apagar todos os dados e redefinir</div><div class="row-sub">Remove arquivos, notas, eventos e ajustes deste aparelho</div></div>
                 </div>
               </div>
-              <div class="st-note">Ao redefinir, o ABC volta ao estado de fábrica: o nome, a senha (1234), o papel de parede e os arquivos de exemplo são recriados.</div>
+              <div class="st-note">Ao redefinir, o Mamute volta ao estado de fábrica: o nome, a senha (1234), o papel de parede e os arquivos de exemplo são recriados.</div>
             </section>
           </div>
         </main>
@@ -223,7 +223,7 @@
       const bar = (k, v, p, color) => `<div class="bar-row"><div class="bl-top"><span class="k">${U.esc(k)}</span><span class="v">${U.esc(v)}</span></div><div class="bl-bar"><div class="bl-fill" style="width:${U.clamp(p, 0, 100).toFixed(1)}%;${color ? 'background:' + color : ''}"></div></div></div>`;
       const dev = [];
       dev.push(bar('Aparelho inteiro', `${U.fmtBytes(used)} usados de ${U.fmtBytes(total)}`, pct, 'linear-gradient(90deg,#0a84ff,#409cff)'));
-      dev.push(bar('Dados do ABC (app)', U.fmtBytes(d.appData || 0), total ? (d.appData || 0) / total * 100 : 0, 'linear-gradient(90deg,#30d158,#5cdc7b)'));
+      dev.push(bar('Dados do Mamute (app)', U.fmtBytes(d.appData || 0), total ? (d.appData || 0) / total * 100 : 0, 'linear-gradient(90deg,#30d158,#5cdc7b)'));
       dev.push(bar('Dados do simulador', U.fmtBytes(d.sandbox || 0), total ? (d.sandbox || 0) / total * 100 : 0, 'linear-gradient(90deg,#bf5af2,#d48bfa)'));
       root.querySelector('.device-bars').innerHTML = dev.join('');
 
@@ -294,7 +294,7 @@
         } else if (a === 'lock-now') {
           if (UI.lock) UI.lock();
         } else if (a === 'wipe') {
-          UI.sheet({ title: 'Apagar todos os dados?', message: 'Todos os arquivos, notas, eventos e ajustes do ABC serão apagados deste aparelho. O app volta ao estado de fábrica.', confirmLabel: 'Apagar tudo', danger: true }).then((ok) => {
+          UI.sheet({ title: 'Apagar todos os dados?', message: 'Todos os arquivos, notas, eventos e ajustes do Mamute serão apagados deste aparelho. O app volta ao estado de fábrica.', confirmLabel: 'Apagar tudo', danger: true }).then((ok) => {
             if (!ok) return;
             try {
               const home = FS.home();

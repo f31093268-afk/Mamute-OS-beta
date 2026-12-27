@@ -1,5 +1,5 @@
 /* ==========================================================================
-   ABC macOS — shell.js
+   Mamute — shell.js
    A small zsh-like shell that operates on the sandboxed filesystem (FS).
    Supports quotes, pipes, > and >>, ; and &&, ~ expansion, history and
    tab completion. Output uses ANSI SGR colours.
@@ -634,7 +634,7 @@ const Shell = (() => {
     const info = [
       `${BGRN}${B}${sess.user}${R}@${BGRN}${B}${sess.host}${R}`,
       `${GRY}-----------------------${R}`,
-      `${BYEL}SO${R}: ABC macOS 15.4 (Sequoia) arm64`,
+      `${BYEL}SO${R}: Mamute 15.4 (Sequoia) arm64`,
       `${BYEL}Host${R}: ${Store.get('macName')} (${Store.get('macModel')})`,
       `${BYEL}Kernel${R}: Darwin 24.4.0`,
       `${BYEL}Uptime${R}: ${Math.max(1, Math.floor((Date.now() - sess.startedAt) / 60000))} min`,

@@ -1,5 +1,5 @@
 /* ==========================================================================
-   ABC macOS — desktop.js
+   Mamute — desktop.js
    UI helpers (toast, sheet, menu, notifications), wallpaper/theme, boot,
    lock screen, menu bar, dock, desktop icons, Launchpad, Spotlight and
    Control Center. Everything runs locally in the WebView.
@@ -243,7 +243,7 @@ window.openPath = openPath;
    Desktop
    ========================================================================== */
 const Desktop = (() => {
-  const ICON_CC = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><rect x="2.8" y="3.6" width="18.4" height="7.4" rx="3.7"/><circle cx="7.6" cy="7.3" r="1.7" fill="currentColor" stroke="none"/><rect x="2.8" y="13" width="18.4" height="7.4" rx="3.7"/><circle cx="16.4" cy="16.7" r="1.7" fill="currentColor" stroke="none"/></svg>';
+  const ICON_CC = Icons.sym('cc');
 
   const DOCK_APPS = ['finder', 'launchpad', 'terminal', 'notes', 'music', 'settings'];
   const LP_ORDER = ['finder', 'launchpad', 'terminal', 'notes', 'textedit', 'calculator', 'calendar', 'music', 'photos', 'settings', 'about', 'update'];
@@ -274,8 +274,8 @@ const Desktop = (() => {
   function runBoot(opts) {
     opts = opts || {};
     const boot = qs('boot'), fill = qs('boot-fill'), logo = qs('boot-logo');
-    logo.innerHTML = Icons.apple();
-    qs('po-logo').innerHTML = Icons.apple();
+    logo.innerHTML = Icons.mammoth();
+    qs('po-logo').innerHTML = Icons.mammoth();
     boot.classList.remove('hidden', 'fade');
     fill.style.width = '0%';
     state.booted = false;
@@ -334,6 +334,7 @@ const Desktop = (() => {
     qs('lock-hint').textContent = pass === '1234' ? 'Dica: a senha padrão é 1234' : 'Digite sua senha para desbloquear';
     qs('lock-go').innerHTML = Icons.sym('chevronRight', '', 2.8);
     qs('lock-sleep').innerHTML = Icons.sym('moon');
+    const ll = qs('lock-logo'); if (ll) ll.innerHTML = Icons.mammoth();
   }
 
   function lock() {
@@ -373,7 +374,7 @@ const Desktop = (() => {
     if (Store.get('firstBoot')) {
       Store.set('firstBoot', false);
       setTimeout(() => UI.notify({
-        title: 'Bem-vindo ao ABC macOS',
+        title: 'Bem-vindo ao Mamute',
         text: 'Tudo aqui fica só no seu aparelho. Use o botão Atualizar na barra superior para buscar versões novas.',
         icon: Icons.app('about'), timeout: 8000,
       }), 950);
@@ -446,7 +447,7 @@ const Desktop = (() => {
   }
 
   function confirmRestart() {
-    UI.sheet({ title: 'Reiniciar o ABC?', message: 'As janelas abertas serão fechadas. Seus arquivos e ajustes continuam salvos neste aparelho.', confirmLabel: 'Reiniciar' }).then((ok) => { if (ok) restart(); });
+    UI.sheet({ title: 'Reiniciar o Mamute?', message: 'As janelas abertas serão fechadas. Seus arquivos e ajustes continuam salvos neste aparelho.', confirmLabel: 'Reiniciar' }).then((ok) => { if (ok) restart(); });
   }
   function confirmShutdown() {
     UI.sheet({ title: 'Desligar?', message: 'O Mac simulado será desligado. Toque na tela para ligar de novo.', confirmLabel: 'Desligar', danger: true }).then((ok) => { if (ok) shutdown(); });
@@ -506,15 +507,23 @@ const Desktop = (() => {
     const dock = qs('dock');
     const n = Math.max(1, dock.children.length);
     const avail = window.innerWidth - 12 - 22;
-    const want = Number(Store.get('dockSize')) || 50;
+    const want = dockWant();
     const gap = Math.max(4, Math.round(want * 0.14));
     return Math.max(28, Math.floor((avail - gap * (n - 1)) / n));
+  }
+
+  /* Tamanho desejado do Dock; em paisagem de celular (tela baixa) fica mais enxuto
+     para sobrar altura útil às janelas. */
+  function dockWant() {
+    const want = Number(Store.get('dockSize')) || 50;
+    const land = window.innerWidth > window.innerHeight && window.innerHeight <= 520;
+    return land ? Math.min(want, 42) : want;
   }
 
   function layoutDock() {
     const dock = qs('dock');
     if (!dock || !dock.children.length) return;
-    const want = Number(Store.get('dockSize')) || 50;
+    const want = dockWant();
     const size = Math.max(26, Math.min(want, dockMaxSize()));
     const gap = Math.max(3, Math.min(Math.round(want * 0.16), Math.round(size * 0.18)));
     state.dockSize = size;
@@ -727,7 +736,7 @@ const Desktop = (() => {
     if (state.overlay === 'spotlight') { closeSpotlight(); return; }
     closeOverlays();
     state.overlay = 'spotlight';
-    el.innerHTML = `<div class="sp-box"><div class="sp-input-row">${Icons.sym('search')}<input id="sp-input" type="text" placeholder="Buscar no ABC macOS" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Buscar"></div><div class="sp-results"></div></div>`;
+    el.innerHTML = `<div class="sp-box"><div class="sp-input-row">${Icons.sym('search')}<input id="sp-input" type="text" placeholder="Buscar no Mamute" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Buscar"></div><div class="sp-results"></div></div>`;
     el.classList.remove('hidden');
     const input = el.querySelector('#sp-input');
     const res = el.querySelector('.sp-results');
@@ -764,22 +773,22 @@ const Desktop = (() => {
     const vo = Number(Store.get('volume')) || 65;
     el.innerHTML = `
       <div class="cc-card cc-connect">
-        <div class="cc-row"><button class="cc-toggle${Store.get('wifi') ? ' on' : ''}" data-t="wifi" aria-label="Wi-Fi">${Icons.sym('wifi')}</button><div><div class="cc-label">Wi-Fi</div><div class="cc-sub">${Store.get('wifi') ? 'ABC-Net (simulado)' : 'Desligado'}</div></div></div>
+        <div class="cc-row"><button class="cc-toggle${Store.get('wifi') ? ' on' : ''}" data-t="wifi" aria-label="Wi-Fi">${Icons.sym('wifi')}</button><div><div class="cc-label">Wi-Fi</div><div class="cc-sub">${Store.get('wifi') ? 'Mamute-Net (simulado)' : 'Desligado'}</div></div></div>
         <div class="cc-row"><button class="cc-toggle${Store.get('bluetooth') ? ' on' : ''}" data-t="bluetooth" aria-label="Bluetooth">${Icons.sym('bluetooth')}</button><div><div class="cc-label">Bluetooth</div><div class="cc-sub">${Store.get('bluetooth') ? 'Ligado' : 'Desligado'}</div></div></div>
         <div class="cc-row"><button class="cc-toggle${Store.get('airdrop') ? ' on' : ''}" data-t="airdrop" aria-label="AirDrop">${Icons.sym('airdrop')}</button><div><div class="cc-label">AirDrop</div><div class="cc-sub">${Store.get('airdrop') ? 'Só contatos' : 'Desligado'}</div></div></div>
       </div>
-      <div class="cc-card">
+      <div class="cc-card cc-tela">
         <div class="cc-title">${Icons.sym('sun')}Tela</div>
         <div class="cc-mini">
           <button data-a="dark" class="${Store.get('dark') ? 'on' : ''}">${Icons.sym('moon')}Escuro</button>
           <button data-a="lock">${Icons.sym('lock')}Bloquear</button>
         </div>
       </div>
-      <div class="cc-card wide">
+      <div class="cc-card wide cc-brilho">
         <div class="cc-title">${Icons.sym('sun')}Brilho</div>
         <input class="cc-slider" type="range" min="15" max="100" step="1" value="${br}" data-s="brightness" style="--p:${br}%" aria-label="Brilho">
       </div>
-      <div class="cc-card wide">
+      <div class="cc-card wide cc-vol">
         <div class="cc-title">${Icons.sym('volume')}Volume</div>
         <input class="cc-slider" type="range" min="0" max="100" step="1" value="${vo}" data-s="volume" style="--p:${vo}%" aria-label="Volume">
       </div>
@@ -980,7 +989,7 @@ const Desktop = (() => {
     applyWallpaper();
     applyBrightness();
 
-    qs('mb-apple').innerHTML = Icons.apple();
+    qs('mb-apple').innerHTML = Icons.mammoth();
     qs('mb-search').innerHTML = Icons.sym('search');
     qs('mb-cc').innerHTML = ICON_CC;
     qs('mb-wifi').innerHTML = Icons.sym('wifi');

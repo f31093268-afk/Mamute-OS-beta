@@ -1,278 +1,206 @@
 #!/usr/bin/env python3
-"""Generates the ABC macOS launcher icon (adaptive + monochrome + legacy PNGs).
+"""Gera o ícone do Mamute (adaptativo + monocromático + PNGs legados).
 
-Usage: python3 tools/make_icons.py
-Outputs into app/src/main/res/mipmap-*/ and drawable-xxxhdpi/.
+A marca (cabeça de mamute) é lida direto de assets/mac/js/icons.js, então o
+ícone do app e o símbolo do simulador são sempre o mesmo desenho.
+
+Uso: python3 tools/make_icons.py
+Saídas: app/src/main/res/{drawable-xxxhdpi,mipmap-*}/ e tools/preview/icon-*.png
 """
 import os
-import math
-import numpy as np
-from PIL import Image, ImageDraw, ImageFilter, ImageFont
+import sys
+
+from PIL import Image
+from playwright.sync_api import sync_playwright
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 RES = os.path.join(ROOT, "app", "src", "main", "res")
-FONTS = os.path.join(ROOT, "tools", "fonts")
-S = 1024  # master size
+PREVIEW = os.path.join(ROOT, "tools", "preview")
+ICONS_JS = os.path.join(ROOT, "app", "src", "main", "assets", "mac", "js", "icons.js")
+CHROMIUM = "/usr/bin/chromium"
 
-MONO_FONT = os.path.join(FONTS, "JetBrainsMono-Bold.ttf")
-
-
-def lerp(a, b, t):
-    return a + (b - a) * t
-
-
-def make_background(size=S):
-    yy, xx = np.mgrid[0:size, 0:size].astype(np.float32)
-    u = xx / (size - 1)
-    v = yy / (size - 1)
-    t = np.clip(u * 0.52 + v * 0.48, 0, 1)
-    stops = [
-        (0.00, (56, 152, 255)),
-        (0.30, (64, 118, 246)),
-        (0.56, (109, 76, 240)),
-        (0.80, (167, 72, 232)),
-        (1.00, (222, 48, 128)),
-    ]
-    rgb = np.zeros((size, size, 3), dtype=np.float32)
-    for i in range(len(stops) - 1):
-        t0, c0 = stops[i]
-        t1, c1 = stops[i + 1]
-        m = (t >= t0) & (t <= t1)
-        f = np.clip((t - t0) / max(1e-6, (t1 - t0)), 0, 1)[..., None]
-        for k in range(3):
-            seg = c0[k] + (c1[k] - c0[k]) * f[..., 0]
-            rgb[..., k] = np.where(m, seg, rgb[..., k])
-    rgb[t < 0.0] = stops[0][1]
-    # soft white glow, top-left
-    d = np.sqrt((xx - 0.18 * size) ** 2 + (yy - 0.06 * size) ** 2) / size
-    g = np.exp(-(d / 0.42) ** 2) * 0.38
-    rgb = rgb * (1 - g[..., None]) + 255.0 * g[..., None]
-    # warm glow, bottom-right
-    d2 = np.sqrt((xx - 0.92 * size) ** 2 + (yy - 0.98 * size) ** 2) / size
-    g2 = np.exp(-(d2 / 0.5) ** 2) * 0.30
-    warm = np.array([255.0, 150.0, 90.0], dtype=np.float32)
-    rgb = rgb * (1 - g2[..., None]) + warm * g2[..., None]
-    # subtle vignette bottom
-    vig = np.clip((v - 0.55) / 0.45, 0, 1) * 0.22
-    rgb = rgb * (1 - vig[..., None])
-    return Image.fromarray(np.clip(rgb, 0, 255).astype(np.uint8), "RGB").convert("RGBA")
+# caixa real do desenho dentro do viewBox 24x24 (para centralizar pela marca, não pela caixa)
+BBOX_X0, BBOX_X1 = 0.4, 21.1
+BBOX_Y0, BBOX_Y1 = 1.3, 22.0
+CX = (BBOX_X0 + BBOX_X1) / 2
+CY = (BBOX_Y0 + BBOX_Y1) / 2
+BW = BBOX_X1 - BBOX_X0
 
 
-def squircle_points(cx, cy, rx, ry=None, n=5.0, steps=240):
-    if ry is None:
-        ry = rx
-    pts = []
-    for i in range(steps):
-        a = 2 * math.pi * i / steps
-        ca, sa = math.cos(a), math.sin(a)
-        x = cx + rx * (abs(ca) ** (2.0 / n)) * (1 if ca >= 0 else -1)
-        y = cy + ry * (abs(sa) ** (2.0 / n)) * (1 if sa >= 0 else -1)
-        pts.append((x, y))
-    return pts
+def mammoth_markup():
+    src = open(ICONS_JS, encoding="utf-8").read()
+    i = src.index("const MAMMOTH = `") + len("const MAMMOTH = `")
+    j = src.index("`;", i)
+    return src[i:j]
 
 
-def squircle_mask(size, inset=0, n=5.0):
-    m = Image.new("L", (size, size), 0)
-    d = ImageDraw.Draw(m)
-    d.polygon(squircle_points(size / 2, size / 2, size / 2 - inset, n=n), fill=255)
-    return m
+MARK = mammoth_markup()
 
 
-def draw_window_layer(size=S, mono=False, ss=2):
-    """The white macOS-like window with traffic lights and a '>_' prompt."""
-    W = size * ss
-    layer = Image.new("RGBA", (W, W), (0, 0, 0, 0))
-    k = W / 1024.0
-
-    ww, wh = 588 * k, 452 * k
-    x0 = (W - ww) / 2
-    y0 = (W - wh) / 2 - 6 * k
-    rad = 74 * k
-
-    # shadow
-    sh = Image.new("RGBA", (W, W), (0, 0, 0, 0))
-    sd = ImageDraw.Draw(sh)
-    sd.rounded_rectangle([x0 + 6 * k, y0 + 26 * k, x0 + ww - 6 * k, y0 + wh + 26 * k], rad, fill=(8, 10, 40, 140))
-    sh = sh.filter(ImageFilter.GaussianBlur(34 * k))
-    layer = Image.alpha_composite(layer, sh)
-
-    # window body
-    body = Image.new("RGBA", (W, W), (0, 0, 0, 0))
-    bd = ImageDraw.Draw(body)
-    if mono:
-        bd.rounded_rectangle([x0, y0, x0 + ww, y0 + wh], rad, fill=(255, 255, 255, 255))
-    else:
-        bd.rounded_rectangle([x0, y0, x0 + ww, y0 + wh], rad, fill=(250, 251, 255, 255))
-    # clip mask for body
-    mask = Image.new("L", (W, W), 0)
-    ImageDraw.Draw(mask).rounded_rectangle([x0, y0, x0 + ww, y0 + wh], rad, fill=255)
-    layer = Image.composite(Image.alpha_composite(layer, body), layer, mask)
-
-    if not mono:
-        # soft body gradient (white -> cool light grey at the bottom)
-        grad = Image.new("RGBA", (W, W), (0, 0, 0, 0))
-        gd = ImageDraw.Draw(grad)
-        steps = 64
-        for i in range(steps):
-            yy = y0 + wh * i / steps
-            a = int(38 * (i / steps) ** 1.3)
-            gd.rectangle([x0, yy, x0 + ww, yy + wh / steps + 1], fill=(120, 132, 170, a))
-        layer = Image.composite(Image.alpha_composite(layer, grad), layer, mask)
-
-    d = ImageDraw.Draw(layer)
-
-    if mono:
-        # outline-only window so the monochrome layer stays elegant
-        layer2 = Image.new("RGBA", (W, W), (0, 0, 0, 0))
-        d2 = ImageDraw.Draw(layer2)
-        d2.rounded_rectangle([x0, y0, x0 + ww, y0 + wh], rad, outline=(255, 255, 255, 255), width=int(46 * k))
-        # prompt
-        font = ImageFont.truetype(MONO_FONT, int(196 * k))
-        tw = d2.textbbox((0, 0), ">_", font=font)
-        tx = x0 + (ww - (tw[2] - tw[0])) / 2 - tw[0]
-        ty = y0 + 150 * k + (wh - 150 * k - (tw[3] - tw[1])) / 2 - tw[1] - 8 * k
-        d2.text((tx, ty), ">_", font=font, fill=(255, 255, 255, 255))
-        return layer2.resize((size, size), Image.LANCZOS)
-
-    # title bar
-    tb_h = 96 * k
-    tb = Image.new("RGBA", (W, W), (0, 0, 0, 0))
-    tbd = ImageDraw.Draw(tb)
-    for i in range(40):
-        yy = y0 + tb_h * i / 40
-        c = int(lerp(255, 232, i / 39))
-        tbd.rectangle([x0, yy, x0 + ww, yy + tb_h / 40 + 1], fill=(c, c + 1, min(255, c + 6), 255))
-    layer = Image.composite(Image.alpha_composite(layer, tb), layer, mask)
-    d = ImageDraw.Draw(layer)
-    d.line([x0, y0 + tb_h, x0 + ww, y0 + tb_h], fill=(20, 24, 48, 34), width=max(2, int(4 * k)))
-
-    # traffic lights
-    cols = [(255, 95, 87), (254, 188, 46), (40, 200, 64)]
-    cy = y0 + tb_h / 2
-    r = 19 * k
-    for i, c in enumerate(cols):
-        cx = x0 + (72 + i * 54) * k
-        # soft shadow
-        d.ellipse([cx - r, cy - r + 3 * k, cx + r, cy + r + 3 * k], fill=(0, 0, 0, 28))
-        d.ellipse([cx - r, cy - r, cx + r, cy + r], fill=c + (255,))
-        # gloss
-        d.ellipse([cx - r * 0.55, cy - r * 0.72, cx + r * 0.25, cy - r * 0.05], fill=(255, 255, 255, 70))
-        # darker rim
-        d.ellipse([cx - r, cy - r, cx + r, cy + r], outline=(0, 0, 0, 38), width=max(2, int(3 * k)))
-
-    # faint "code lines" on the right to add depth (drawn on their own layer so alpha blends)
-    lines = Image.new("RGBA", (W, W), (0, 0, 0, 0))
-    ld = ImageDraw.Draw(lines)
-    lx = x0 + 384 * k
-    area_top = y0 + tb_h
-    area_h = wh - tb_h
-    for i, (wid, alpha) in enumerate([(118, 30), (86, 24), (102, 18)]):
-        ly = area_top + (150 + i * 54) * k
-        ld.rounded_rectangle([lx, ly, lx + wid * k, ly + 18 * k], 9 * k, fill=(120, 132, 170, alpha))
-    layer = Image.alpha_composite(layer, lines)
-
-    # prompt ">" + solid accent cursor block
-    font = ImageFont.truetype(MONO_FONT, int(232 * k))
-    tb = Image.new("RGBA", (W, W), (0, 0, 0, 0))
-    td = ImageDraw.Draw(tb)
-    bbox = td.textbbox((0, 0), ">", font=font)
-    tw, th = bbox[2] - bbox[0], bbox[3] - bbox[1]
-    tx = x0 + 96 * k - bbox[0]
-    ty = area_top + (area_h - th) / 2 - bbox[1] - 2 * k
-    td.text((tx, ty), ">", font=font, fill=(15, 23, 42, 255))
-    glyph_right = td.textbbox((tx, ty), ">", font=font)[2]
-    # cursor block, vertically centered on the prompt glyphs
-    cw, ch = 30 * k, 152 * k
-    cx0 = glyph_right + 26 * k
-    cy0 = area_top + (area_h - ch) / 2 + 4 * k
-    glow = Image.new("RGBA", (W, W), (0, 0, 0, 0))
-    ImageDraw.Draw(glow).rounded_rectangle([cx0 - 6 * k, cy0 - 6 * k, cx0 + cw + 6 * k, cy0 + ch + 6 * k], 22 * k, fill=(46, 134, 255, 110))
-    glow = glow.filter(ImageFilter.GaussianBlur(14 * k))
-    layer = Image.alpha_composite(layer, glow)
-    td.rounded_rectangle([cx0, cy0, cx0 + cw, cy0 + ch], 11 * k, fill=(46, 134, 255, 255))
-    layer = Image.alpha_composite(layer, tb)
-
-    # glass edge highlight
-    hl = Image.new("RGBA", (W, W), (0, 0, 0, 0))
-    hd = ImageDraw.Draw(hl)
-    hd.rounded_rectangle([x0 + 2 * k, y0 + 2 * k, x0 + ww - 2 * k, y0 + wh - 2 * k], rad - 2 * k, outline=(255, 255, 255, 150), width=max(2, int(5 * k)))
-    layer = Image.alpha_composite(layer, hl)
-
-    return layer.resize((size, size), Image.LANCZOS)
+def mark(size, cx, cy, fill="#fff", extra=""):
+    """Marca do mamute com largura `size` px centrada em (cx, cy)."""
+    s = size / BW
+    tx = cx - CX * s
+    ty = cy - CY * s
+    body = MARK.replace("currentColor", fill)
+    return f'<g transform="translate({tx:.2f} {ty:.2f}) scale({s:.4f})" fill="{fill}" {extra}>{body}</g>'
 
 
-def legacy_icon(size):
-    master = 1024
-    bg = make_background(master)
-    fg = draw_window_layer(master)
-    full = Image.alpha_composite(bg, fg)
-    inset = 34
-    mask = squircle_mask(master, inset=inset)
-    out = Image.new("RGBA", (master, master), (0, 0, 0, 0))
-    # soft drop shadow under the squircle
-    sh = Image.new("RGBA", (master, master), (0, 0, 0, 0))
-    sh.paste(Image.new("RGBA", (master, master), (0, 0, 0, 90)), (0, 18), mask)
-    sh = sh.filter(ImageFilter.GaussianBlur(16))
-    out = Image.alpha_composite(out, sh)
-    layer = Image.new("RGBA", (master, master), (0, 0, 0, 0))
-    layer.paste(full, (0, 0), mask)
-    out = Image.alpha_composite(out, layer)
-    return out.resize((size, size), Image.LANCZOS)
+DEFS = """
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#6D5BF5"/>
+      <stop offset=".42" stop-color="#4F46E5"/>
+      <stop offset=".78" stop-color="#6A32DC"/>
+      <stop offset="1" stop-color="#9B2FC9"/>
+    </linearGradient>
+    <radialGradient id="hl" cx=".22" cy=".06" r=".78">
+      <stop offset="0" stop-color="#ffffff" stop-opacity=".46"/>
+      <stop offset=".55" stop-color="#ffffff" stop-opacity=".08"/>
+      <stop offset="1" stop-color="#ffffff" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="warm" cx=".96" cy="1" r=".85">
+      <stop offset="0" stop-color="#ff9ad2" stop-opacity=".5"/>
+      <stop offset="1" stop-color="#ff9ad2" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="vig" cx=".5" cy=".45" r=".75">
+      <stop offset=".62" stop-color="#1b0b4a" stop-opacity="0"/>
+      <stop offset="1" stop-color="#1b0b4a" stop-opacity=".42"/>
+    </radialGradient>
+    <linearGradient id="ivory" x1="0" y1="0" x2=".35" y2="1">
+      <stop offset="0" stop-color="#ffffff"/>
+      <stop offset=".62" stop-color="#fbf8ff"/>
+      <stop offset="1" stop-color="#e4d9ff"/>
+    </linearGradient>
+    <filter id="soft" x="-30%" y="-30%" width="160%" height="160%">
+      <feDropShadow dx="0" dy="9" stdDeviation="9" flood-color="#1b0b4a" flood-opacity=".42"/>
+    </filter>
+    <filter id="soft2" x="-30%" y="-30%" width="160%" height="160%">
+      <feDropShadow dx="0" dy="7" stdDeviation="8" flood-color="#12062e" flood-opacity=".36"/>
+    </filter>
+"""
 
 
-def round_icon(size):
-    master = 1024
-    bg = make_background(master)
-    fg = draw_window_layer(master)
-    full = Image.alpha_composite(bg, fg)
-    mask = Image.new("L", (master, master), 0)
-    ImageDraw.Draw(mask).ellipse([24, 24, master - 24, master - 24], fill=255)
-    out = Image.new("RGBA", (master, master), (0, 0, 0, 0))
-    out.paste(full, (0, 0), mask)
-    return out.resize((size, size), Image.LANCZOS)
+def bg_inner():
+    return """
+      <rect width="432" height="432" fill="url(#bg)"/>
+      <rect width="432" height="432" fill="url(#warm)"/>
+      <rect width="432" height="432" fill="url(#hl)"/>
+      <circle cx="216" cy="216" r="152" fill="none" stroke="#ffffff" stroke-opacity=".08" stroke-width="2.5"/>
+      <circle cx="216" cy="216" r="168" fill="none" stroke="#ffffff" stroke-opacity=".05" stroke-width="1.5"/>
+      <rect width="432" height="432" fill="url(#vig)"/>
+    """
 
 
-def save(img, path):
-    os.makedirs(os.path.dirname(path), exist_ok=True)
-    img.save(path, "PNG", optimize=True)
-    print("wrote", os.path.relpath(path, ROOT), img.size)
+def svg(size, inner, vb="0 0 432 432"):
+    return (f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="{vb}" width="{size}" height="{size}">'
+            f'<defs>{DEFS}</defs>{inner}</svg>')
+
+
+def bg_svg(size=432):
+    return svg(size, bg_inner())
+
+
+def fg_svg(size=432):
+    # marca com 47% da largura: sobra bastante dentro da zona segura (66%)
+    return svg(size, mark(204, 216, 218, "url(#ivory)", 'filter="url(#soft)"'))
+
+
+def mono_svg(size=432):
+    return svg(size, mark(204, 216, 218, "#ffffff"))
+
+
+def legacy_svg(shape="squircle", mark_ratio=0.60, size=512):
+    clip = '<circle cx="256" cy="256" r="256"/>' if shape == "circle" else '<rect width="512" height="512" rx="116"/>'
+    rim = ""
+    if shape != "circle":
+        rim = ('<rect x="7" y="7" width="498" height="498" rx="110" fill="none" stroke="url(#rim)" stroke-width="4"/>'
+               '<rect width="512" height="512" fill="url(#gloss)"/>')
+    inner = f"""
+      <defs>
+        <clipPath id="clip">{clip}</clipPath>
+        <linearGradient id="gloss" x1="0" y1="0" x2=".4" y2="1">
+          <stop offset="0" stop-color="#ffffff" stop-opacity=".32"/>
+          <stop offset=".42" stop-color="#ffffff" stop-opacity=".05"/>
+          <stop offset="1" stop-color="#ffffff" stop-opacity="0"/>
+        </linearGradient>
+        <linearGradient id="rim" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stop-color="#ffffff" stop-opacity=".55"/>
+          <stop offset=".5" stop-color="#ffffff" stop-opacity=".12"/>
+          <stop offset="1" stop-color="#ffffff" stop-opacity=".26"/>
+        </linearGradient>
+      </defs>
+      <g clip-path="url(#clip)">
+        <g transform="scale(1.1852)">{bg_inner()}</g>
+        {mark(512 * mark_ratio, 256, 254, "url(#ivory)", 'filter="url(#soft2)"')}
+        {rim}
+      </g>"""
+    return svg(size, inner, "0 0 512 512")
+
+
+def render(page, markup, out, size, transparent=False):
+    page.set_viewport_size({"width": size, "height": size})
+    page.set_content("<html><body style='margin:0;background:transparent'>" + markup + "</body></html>")
+    page.screenshot(path=out, omit_background=transparent, clip={"x": 0, "y": 0, "width": size, "height": size})
 
 
 def main():
-    bg = make_background(S)
-    fg = draw_window_layer(S)
-    mono = draw_window_layer(S, mono=True)
+    os.makedirs(PREVIEW, exist_ok=True)
+    with sync_playwright() as p:
+        browser = p.chromium.launch(executable_path=CHROMIUM, args=["--no-sandbox"])
+        page = browser.new_context(device_scale_factor=1).new_page()
 
-    save(bg.resize((432, 432), Image.LANCZOS), os.path.join(RES, "drawable-xxxhdpi", "ic_launcher_bg.png"))
-    save(fg.resize((432, 432), Image.LANCZOS), os.path.join(RES, "drawable-xxxhdpi", "ic_launcher_fg.png"))
-    save(mono.resize((432, 432), Image.LANCZOS), os.path.join(RES, "drawable-xxxhdpi", "ic_launcher_mono.png"))
+        d = os.path.join(RES, "drawable-xxxhdpi")
+        os.makedirs(d, exist_ok=True)
+        render(page, bg_svg(432), os.path.join(d, "ic_launcher_bg.png"), 432)
+        render(page, fg_svg(432), os.path.join(d, "ic_launcher_fg.png"), 432, transparent=True)
+        render(page, mono_svg(432), os.path.join(d, "ic_launcher_mono.png"), 432, transparent=True)
 
-    # preview
-    prev = Image.alpha_composite(bg, fg)
-    os.makedirs(os.path.join(ROOT, "tools", "preview"), exist_ok=True)
-    prev.resize((512, 512), Image.LANCZOS).save(os.path.join(ROOT, "tools", "preview", "icon-master.png"))
-    legacy_icon(512).save(os.path.join(ROOT, "tools", "preview", "icon-legacy-512.png"))
+        tmp = os.path.join(PREVIEW, "_tmp512.png")
+        render(page, legacy_svg("squircle", size=512), tmp, 512, transparent=True)
+        sq = Image.open(tmp).convert("RGBA")
+        render(page, legacy_svg("circle", size=512), tmp, 512, transparent=True)
+        rd = Image.open(tmp).convert("RGBA")
+        for name, px in (("mdpi", 48), ("hdpi", 72), ("xhdpi", 96), ("xxhdpi", 144), ("xxxhdpi", 192)):
+            m = os.path.join(RES, "mipmap-" + name)
+            os.makedirs(m, exist_ok=True)
+            sq.resize((px, px), Image.LANCZOS).save(os.path.join(m, "ic_launcher.png"), "PNG", optimize=True)
+            rd.resize((px, px), Image.LANCZOS).save(os.path.join(m, "ic_launcher_round.png"), "PNG", optimize=True)
+        os.remove(tmp)
 
-    densities = {"mdpi": 48, "hdpi": 72, "xhdpi": 96, "xxhdpi": 144, "xxxhdpi": 192}
-    for d, px in densities.items():
-        save(legacy_icon(px), os.path.join(RES, f"mipmap-{d}", "ic_launcher.png"))
-        save(round_icon(px), os.path.join(RES, f"mipmap-{d}", "ic_launcher_round.png"))
+        render(page, legacy_svg("squircle", size=1024), os.path.join(PREVIEW, "icon-master.png"), 1024, transparent=True)
+        sq.save(os.path.join(PREVIEW, "icon-legacy-512.png"))
+        rd.save(os.path.join(PREVIEW, "icon-round-512.png"))
 
-    # adaptive icon xml
+        # folha de contato: ícone em tamanhos de launcher + camadas separadas
+        sheet = f"""<html><body style="margin:0;background:#101018">
+        <div style="display:flex;gap:34px;align-items:flex-end;padding:30px 34px;height:280px;box-sizing:border-box;background:linear-gradient(135deg,#2b2b3d,#15151f)">
+          <div>{legacy_svg('squircle', size=240)}</div>
+          <div style="display:flex;gap:16px;align-items:flex-end">
+            <div>{legacy_svg('circle', size=110)}</div><div>{legacy_svg('squircle', size=68)}</div><div>{legacy_svg('squircle', size=46)}</div>
+          </div>
+          <div style="display:flex;gap:14px;align-items:center">
+            <div style="width:136px;height:136px;background:#3a3a48;display:flex;align-items:center;justify-content:center">{bg_svg(128)}</div>
+            <div style="width:136px;height:136px;background:#3a3a48;display:flex;align-items:center;justify-content:center">{fg_svg(128)}</div>
+            <div style="width:136px;height:136px;background:#3a3a48;display:flex;align-items:center;justify-content:center">{mono_svg(128)}</div>
+          </div>
+        </div></body></html>"""
+        page.set_viewport_size({"width": 1120, "height": 300})
+        page.set_content(sheet)
+        page.screenshot(path=os.path.join(PREVIEW, "icon-sheet.png"), clip={"x": 0, "y": 0, "width": 1120, "height": 300})
+        browser.close()
+
     for name in ("ic_launcher", "ic_launcher_round"):
-        p = os.path.join(RES, "mipmap-anydpi-v26", name + ".xml")
-        os.makedirs(os.path.dirname(p), exist_ok=True)
-        with open(p, "w") as f:
-            f.write(
-                '<?xml version="1.0" encoding="utf-8"?>\n'
-                '<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">\n'
-                '    <background android:drawable="@drawable/ic_launcher_bg" />\n'
-                '    <foreground android:drawable="@drawable/ic_launcher_fg" />\n'
-                '    <monochrome android:drawable="@drawable/ic_launcher_mono" />\n'
-                '</adaptive-icon>\n'
-            )
-        print("wrote", os.path.relpath(p, ROOT))
+        pth = os.path.join(RES, "mipmap-anydpi-v26", name + ".xml")
+        os.makedirs(os.path.dirname(pth), exist_ok=True)
+        with open(pth, "w") as f:
+            f.write('<?xml version="1.0" encoding="utf-8"?>\n'
+                    '<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">\n'
+                    '    <background android:drawable="@drawable/ic_launcher_bg" />\n'
+                    '    <foreground android:drawable="@drawable/ic_launcher_fg" />\n'
+                    '    <monochrome android:drawable="@drawable/ic_launcher_mono" />\n'
+                    '</adaptive-icon>\n')
+    print("ok: drawable-xxxhdpi/ic_launcher_{bg,fg,mono}.png, mipmap-*/ic_launcher{,_round}.png, tools/preview/icon-*.png")
 
 
 if __name__ == "__main__":
-    main()
+    sys.exit(main())

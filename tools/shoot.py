@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Screenshot harness for the ABC macOS web UI (headless Chromium via Playwright).
+"""Screenshot harness for the Mamute web UI (headless Chromium via Playwright).
 
 Usage: shoot.py [name ...]
 Each scenario: (name, query, wait_ms, js, width, height, dsf)
@@ -17,31 +17,37 @@ os.makedirs(OUT, exist_ok=True)
 # js runs after the page has loaded and the query-driven preview hooks fired.
 SCENARIOS = [
     # (name, query, wait_ms, js, w, h, dsf)
-    ("01-boot", "", 900, "", 390, 844, 2),
-    ("02-lock", "?skipboot=1&nofirst=1", 1200, "", 390, 844, 2),
-    ("03-desktop", "?skipboot=1&unlock=1&nofirst=1", 1400, "", 390, 844, 2),
-    ("04-desktop-light", "?skipboot=1&unlock=1&nofirst=1&theme=light&wall=sonoma", 1400, "", 390, 844, 2),
-    ("05-terminal", "?skipboot=1&unlock=1&nofirst=1&open=terminal&run=neofetch;ls -la", 1600, "", 390, 844, 2),
-    ("06-finder", "?skipboot=1&unlock=1&nofirst=1&open=finder", 1400, "", 390, 844, 2),
-    ("07-notes", "?skipboot=1&unlock=1&nofirst=1&open=notes", 1400, "", 390, 844, 2),
-    ("07b-notes-edit", "?skipboot=1&unlock=1&nofirst=1&open=notes", 1400, "document.querySelector('.nt-item').click();", 390, 844, 2),
-    ("08-calculator", "?skipboot=1&unlock=1&nofirst=1&open=calculator", 1400, "", 390, 844, 2),
-    ("09-calendar", "?skipboot=1&unlock=1&nofirst=1&open=calendar", 1400, "", 390, 844, 2),
-    ("10-music", "?skipboot=1&unlock=1&nofirst=1&open=music", 1400, "", 390, 844, 2),
-    ("11-photos", "?skipboot=1&unlock=1&nofirst=1&open=photos", 1400, "", 390, 844, 2),
-    ("12-about", "?skipboot=1&unlock=1&nofirst=1&open=about", 1500, "", 390, 844, 2),
-    ("13-settings-appearance", "?skipboot=1&unlock=1&nofirst=1&open=settings", 1400, "", 390, 844, 2),
-    ("14-settings-wallpaper", "?skipboot=1&unlock=1&nofirst=1&open=settings&pane=wallpaper", 1500, "", 390, 844, 2),
-    ("15-settings-user", "?skipboot=1&unlock=1&nofirst=1&open=settings&pane=user", 1400, "", 390, 844, 2),
-    ("16-settings-about", "?skipboot=1&unlock=1&nofirst=1&open=settings&pane=about", 1600, "", 390, 844, 2),
-    ("17-settings-storage", "?skipboot=1&unlock=1&nofirst=1&open=settings&pane=storage", 1500, "", 390, 844, 2),
-    ("18-settings-privacy", "?skipboot=1&unlock=1&nofirst=1&open=settings&pane=privacy", 1400, "", 390, 844, 2),
-    ("19-update-idle", "?skipboot=1&unlock=1&nofirst=1&open=update", 1400, "", 390, 844, 2),
-    ("20-update-available", "?skipboot=1&unlock=1&nofirst=1&open=update&hasupdate=1&update=1", 2600, "", 390, 844, 2),
-    ("21-launchpad", "?skipboot=1&unlock=1&nofirst=1&launchpad=1", 1300, "", 390, 844, 2),
-    ("22-spotlight", "?skipboot=1&unlock=1&nofirst=1&spotlight=1", 1300, "const i=document.getElementById('sp-input'); i.value='term'; i.dispatchEvent(new Event('input'));", 390, 844, 2),
-    ("23-control-center", "?skipboot=1&unlock=1&nofirst=1&cc=1", 1300, "", 390, 844, 2),
-    ("24-textedit", "?skipboot=1&unlock=1&nofirst=1&open=textedit", 1400, "", 390, 844, 2),
+    ("01-boot", "", 900, "", 844, 390, 2),
+    ("02-lock", "?skipboot=1&nofirst=1", 1200, "", 844, 390, 2),
+    ("03-desktop", "?skipboot=1&unlock=1&nofirst=1", 1400, "", 844, 390, 2),
+    ("04-desktop-light", "?skipboot=1&unlock=1&nofirst=1&theme=light&wall=sonoma", 1400, "", 844, 390, 2),
+    ("05-terminal", "?skipboot=1&unlock=1&nofirst=1&open=terminal&run=neofetch;ls -la", 1600, "", 844, 390, 2),
+    ("06-finder", "?skipboot=1&unlock=1&nofirst=1&open=finder", 1400, "", 844, 390, 2),
+    ("07-notes", "?skipboot=1&unlock=1&nofirst=1&open=notes", 1400, "", 844, 390, 2),
+    ("07b-notes-edit", "?skipboot=1&unlock=1&nofirst=1&open=notes", 1400, "document.querySelector('.nt-item').click();", 844, 390, 2),
+    ("08-calculator", "?skipboot=1&unlock=1&nofirst=1&open=calculator", 1400, "", 844, 390, 2),
+    ("09-calendar", "?skipboot=1&unlock=1&nofirst=1&open=calendar", 1400, "", 844, 390, 2),
+    ("10-music", "?skipboot=1&unlock=1&nofirst=1&open=music", 1400, "", 844, 390, 2),
+    ("11-photos", "?skipboot=1&unlock=1&nofirst=1&open=photos", 1400, "", 844, 390, 2),
+    ("12-about", "?skipboot=1&unlock=1&nofirst=1&open=about", 1500, "", 844, 390, 2),
+    ("13-settings-appearance", "?skipboot=1&unlock=1&nofirst=1&open=settings", 1400, "", 844, 390, 2),
+    ("14-settings-wallpaper", "?skipboot=1&unlock=1&nofirst=1&open=settings&pane=wallpaper", 1500, "", 844, 390, 2),
+    ("15-settings-user", "?skipboot=1&unlock=1&nofirst=1&open=settings&pane=user", 1400, "", 844, 390, 2),
+    ("16-settings-about", "?skipboot=1&unlock=1&nofirst=1&open=settings&pane=about", 1600, "", 844, 390, 2),
+    ("17-settings-storage", "?skipboot=1&unlock=1&nofirst=1&open=settings&pane=storage", 1500, "", 844, 390, 2),
+    ("18-settings-privacy", "?skipboot=1&unlock=1&nofirst=1&open=settings&pane=privacy", 1400, "", 844, 390, 2),
+    ("19-update-idle", "?skipboot=1&unlock=1&nofirst=1&open=update", 1400, "", 844, 390, 2),
+    ("20-update-available", "?skipboot=1&unlock=1&nofirst=1&open=update&hasupdate=1&update=1", 2600, "", 844, 390, 2),
+    ("21-launchpad", "?skipboot=1&unlock=1&nofirst=1&launchpad=1", 1300, "", 844, 390, 2),
+    ("22-spotlight", "?skipboot=1&unlock=1&nofirst=1&spotlight=1", 1300, "const i=document.getElementById('sp-input'); i.value='term'; i.dispatchEvent(new Event('input'));", 844, 390, 2),
+    ("23-control-center", "?skipboot=1&unlock=1&nofirst=1&cc=1", 1300, "", 844, 390, 2),
+    ("24-textedit", "?skipboot=1&unlock=1&nofirst=1&open=textedit", 1400, "", 844, 390, 2),
+    ("25-desktop-640", "?skipboot=1&unlock=1&nofirst=1", 1400, "", 640, 360, 2),
+    ("26-about-640", "?skipboot=1&unlock=1&nofirst=1&open=about", 1500, "", 640, 360, 2),
+    ("27-update-640", "?skipboot=1&unlock=1&nofirst=1&open=update&hasupdate=1&update=1", 2600, "", 640, 360, 2),
+    ("28-sheet-rename", "?skipboot=1&unlock=1&nofirst=1&open=notes&sheet=rename", 1500, "", 844, 390, 2),
+    ("29-notes-edit", "?skipboot=1&unlock=1&nofirst=1&open=notes", 1400, "document.querySelector('.nt-item').click();", 844, 390, 2),
+    ("30-update-checking", "?skipboot=1&unlock=1&nofirst=1&open=update&hasupdate=1", 900, "document.querySelector('.up-actions .btn.primary').click();", 844, 390, 2),
 ]
 
 

@@ -27,7 +27,7 @@ import java.security.MessageDigest;
  */
 public final class Updater {
     public static final String API_LATEST = "https://api.github.com/repos/" + BuildConfig.GITHUB_REPO + "/releases/latest";
-    private static final String UA = "ABC-MacSim/" + BuildConfig.VERSION_NAME;
+    private static final String UA = "Mamute/" + BuildConfig.VERSION_NAME;
 
     public interface Listener {
         void onEvent(JSONObject event);
@@ -73,7 +73,8 @@ public final class Updater {
                     JSONObject a = assets.getJSONObject(i);
                     String name = a.optString("name", "");
                     if (name.toLowerCase().endsWith(".apk")) {
-                        if (apk == null || name.startsWith("ABC-")) apk = a;
+                        // prefere o APK com a marca nova (Mamute-*.apk); qualquer outro .apk serve de reserva
+                        if (apk == null || name.startsWith("Mamute-") || name.startsWith("ABC-")) apk = a;
                     }
                 }
             }

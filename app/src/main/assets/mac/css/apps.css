@@ -479,3 +479,227 @@ html[data-theme="light"] .calc { background: #2a2a2d; }
 /* TextEdit toolbar shows the folder location (the window title already carries the file name) */
 .te .te-name { display: flex; align-items: center; gap: 5px; color: var(--text-2); font-weight: 500; font-size: 13px; }
 .te .te-name svg { width: 15px; height: 15px; flex: none; opacity: .85; }
+
+/* ==========================================================================
+   PAISAGEM DE CELULAR — apps compactos (janela com ~240 px de altura útil)
+   ========================================================================== */
+
+/* Calculadora: quando a janela é baixa, teclado à direita e visor à esquerda */
+.win.short .calc { flex-direction: row; align-items: stretch; }
+.win.short .calc .calc-display { flex: 1 1 0; min-width: 0; min-height: 0; padding: 10px 22px 12px 24px; justify-content: flex-end; }
+.win.short .calc .calc-num { font-size: 60px; }
+.win.short .calc .calc-num.small { font-size: 40px; }
+.win.short .calc .calc-expr { font-size: 13.5px; height: 18px; }
+.win.short .calc .calc-keys { flex: 0 0 44%; min-width: 0; gap: 7px; padding: 9px 12px 11px 10px; border-left: .5px solid rgba(255, 255, 255, .07); }
+.win.short .calc .ck { font-size: 20px; border-radius: 16px; }
+.win.short .calc .ck.op { font-size: 23px; }
+.win.short .calc .ck.zero { padding-left: 18px; }
+
+@media (orientation: landscape) and (max-height: 520px) {
+  /* Chrome comum dos apps */
+  .app-toolbar { height: 38px; padding: 0 8px; gap: 4px; }
+  .app-toolbar .tb-title { font-size: 13px; }
+  .app-toolbar .tb-sub { font-size: 11px; }
+  .app-toolbar .tb-sep { height: 16px; margin: 0 2px; }
+  .app-toolbar .icon-btn { width: 30px; height: 30px; }
+  .app-toolbar .icon-btn svg { width: 17px; height: 17px; }
+  .app-toolbar .btn { height: 28px; font-size: 12px; padding: 0 10px; border-radius: 8px; }
+  .app-toolbar .chip { height: 20px; font-size: 11px; padding: 0 8px; }
+  .chip { height: 20px; font-size: 11px; padding: 0 8px; }
+  .pencil-btn { width: 30px; height: 30px; }
+  .pencil-btn svg { width: 17px; height: 17px; }
+
+  /* Finder */
+  .finder .fd-side { width: 188px; padding: 6px 6px 10px; }
+  .finder .fd-side-sec { padding: 7px 8px 2px; font-size: 10.5px; }
+  .finder .fd-side-item { height: 29px; font-size: 12.5px; gap: 8px; }
+  .finder .fd-side-item svg { width: 15px; height: 15px; }
+  .finder .fd-crumb .fd-cr-name { font-size: 13px; }
+  .finder .fd-crumb .fd-cr-sub { font-size: 11px; }
+  .finder .fd-content { padding: 8px 8px 10px; }
+  .finder .fd-grid { grid-template-columns: repeat(auto-fill, minmax(76px, 1fr)); gap: 2px 2px; }
+  .finder .fd-item { padding: 5px 3px 4px; gap: 3px; border-radius: 8px; }
+  .finder .fd-item .fd-ico, .finder .fd-item .fd-ico svg { width: 48px; height: 48px; }
+  .finder .fd-item .fd-ico img { width: 46px; height: 46px; }
+  .finder .fd-item .fd-ico .g-ico { width: 44px; height: 44px; border-radius: 10px; }
+  .finder .fd-name { font-size: 11px; }
+  .finder .fd-row { height: 34px; }
+  .finder .fd-row .fd-rname { font-size: 12.5px; }
+  .finder .fd-head { top: -8px; height: 24px; }
+  .finder .fd-foot { height: 24px; }
+  .finder .fd-action { bottom: 28px; padding: 4px 4px 4px 10px; }
+  .finder .fd-action .icon-btn, .finder .fd-action .pencil-btn { width: 30px; height: 30px; }
+  .finder .fd-ql-body { padding: 10px 12px; }
+
+  /* TextEdit */
+  .te .te-name { font-size: 12.5px; }
+  .te .te-paper { padding: 10px 14px 22px; }
+  .te .te-area { font-size: 14px; line-height: 1.55; }
+  .te .te-foot { height: 24px; }
+
+  /* Notas */
+  .notes .nt-list-pane { width: 228px; }
+  .notes .nt-list-head { padding: 7px 8px 6px; gap: 6px; }
+  .notes .nt-search { height: 28px; padding: 0 8px; }
+  .notes .nt-search input { font-size: 12.5px; }
+  .notes .nt-new { width: 28px; height: 28px; border-radius: 8px; }
+  .notes .nt-list { padding: 2px 6px 8px; }
+  .notes .nt-item { padding: 7px 9px; border-radius: 9px; }
+  .notes .nt-item .nt-i-title { font-size: 12.5px; }
+  .notes .nt-item .nt-i-sub { font-size: 11.5px; -webkit-line-clamp: 1; }
+  .notes .nt-item .nt-i-date { font-size: 10.5px; margin-top: 2px; }
+  .notes .nt-list-foot { height: 24px; }
+  .notes .nt-bar { height: 34px; }
+  .notes .nt-bar .nt-date { font-size: 11.5px; }
+  .notes .nt-paper { padding: 10px 14px 18px; }
+  .notes .nt-title { font-size: 18px; margin-bottom: 4px; }
+  .notes .nt-body { font-size: 13.5px; line-height: 1.55; min-height: 110px; }
+  .notes .nt-foot { height: 24px; }
+  .notes .nt-empty { padding: 14px; gap: 6px; }
+  .notes .nt-empty svg { width: 40px; height: 40px; }
+  .notes .nt-empty .t1 { font-size: 13.5px; }
+  .notes .nt-empty .t2 { font-size: 12px; }
+
+  /* Calendário: mês à esquerda, agenda à direita */
+  .cal { display: grid; grid-template-columns: minmax(0, 1.12fr) minmax(0, .88fr); grid-template-rows: auto auto 1fr; grid-template-areas: "bar ag" "wd ag" "grid ag"; }
+  .cal .cal-bar { grid-area: bar; }
+  .cal .cal-title { font-size: 14px; }
+  .cal .cal-weekdays { grid-area: wd; padding: 4px 8px 2px; font-size: 10px; }
+  .cal .cal-grid { grid-area: grid; align-content: start; gap: 1px; padding: 0 6px 6px; grid-auto-rows: 31px; }
+  .cal .cal-cell { aspect-ratio: auto; height: 31px; max-height: none; border-radius: 9px; gap: 1px; flex-direction: row; }
+  .cal .cal-cell .cal-day { width: 26px; height: 26px; font-size: 13.5px; }
+  .cal .cal-cell .cal-dots { position: absolute; bottom: 1px; left: 50%; transform: translateX(-50%); }
+  .cal .cal-agenda { grid-area: ag; border-top: 0; border-left: .5px solid var(--sep); padding: 6px 10px 12px; }
+  .cal .cal-ag-head { padding: 0 2px 6px; }
+  .cal .cal-ag-head .t1 { font-size: 13.5px; }
+  .cal .cal-ag-head .t2 { font-size: 11.5px; }
+  .cal .cal-ev { padding: 6px 8px 6px 0; margin-bottom: 5px; gap: 8px; border-radius: 9px; }
+  .cal .cal-ev .cal-ev-t { font-size: 12.5px; }
+  .cal .cal-ev .cal-ev-time { font-size: 11px; }
+  .cal .cal-ev .icon-btn { width: 28px; height: 28px; }
+  .cal .cal-noev { padding: 14px 8px; font-size: 12px; }
+
+  /* Música: capa à esquerda, controles à direita */
+  .mus { display: grid; grid-template-columns: minmax(0, .82fr) minmax(0, 1.18fr); grid-template-rows: auto auto auto; column-gap: 20px; align-content: center; align-items: center; padding: 8px 20px 8px 18px; overflow: hidden; }
+  .mus .mus-hero { grid-column: 1; grid-row: 1 / span 3; gap: 7px; padding-top: 0; min-height: 0; }
+  .mus .mus-art { width: min(74%, 136px); }
+  .mus .mus-art img { border-radius: 11px; box-shadow: 0 12px 28px rgba(0, 0, 0, .55), 0 0 0 .5px rgba(255, 255, 255, .12); }
+  .mus .mus-title { font-size: 14.5px; }
+  .mus .mus-artist { font-size: 11.5px; margin-top: 1px; }
+  .mus .mus-viz { height: 15px; margin-top: 4px; }
+  .mus .mus-progress { grid-column: 2; margin-top: 0; }
+  .mus .mus-controls { grid-column: 2; gap: 18px; margin-top: 4px; }
+  .mus .mus-controls button { width: 38px; height: 38px; }
+  .mus .mus-controls button svg { width: 20px; height: 20px; }
+  .mus .mus-controls .mus-play { width: 50px; height: 50px; }
+  .mus .mus-controls .mus-play svg { width: 24px; height: 24px; }
+  .mus .mus-volume { grid-column: 2; margin-top: 6px; padding: 0 2px; }
+
+  /* Fotos */
+  .ph .ph-scroll { padding: 6px 6px 12px; }
+  .ph .ph-day { font-size: 13.5px; padding: 4px 6px; }
+  .ph .ph-grid { grid-template-columns: repeat(4, 1fr); }
+
+  /* Ajustes / Sobre: barra lateral estreita, painel largo */
+  .st .st-side { width: 210px; }
+  .st .st-user { padding: 8px 10px; gap: 8px; }
+  .st .st-avatar { width: 32px; height: 32px; font-size: 13px; }
+  .st .st-uname { font-size: 13px; max-width: 130px; }
+  .st .st-usub { font-size: 10.5px; }
+  .st .st-side-scroll { padding: 4px 6px 10px; }
+  .st .st-side-group { margin-top: 6px; }
+  .st .st-side-label { padding: 4px 8px 2px; font-size: 10.5px; }
+  .st .st-nav { height: 31px; font-size: 12px; gap: 7px; border-radius: 8px; padding: 0 6px; white-space: nowrap; overflow: hidden; letter-spacing: -.1px; }
+  .st .st-nav .row-ico { width: 22px; height: 22px; border-radius: 6px; }
+  .st .st-nav .row-ico svg { width: 13px; height: 13px; }
+  .st .st-pane { max-width: 820px; padding: 8px 14px 16px; }
+  .st .st-pane .st-h { font-size: 17px; margin: 0 4px 8px; }
+  .st .st-pane .st-desc { font-size: 12px; margin: -4px 10px 8px; }
+  .st .st-pane .st-note { font-size: 11px; margin: 6px 10px 0; }
+  .st .group-title { margin: 10px 10px 5px; font-size: 11.5px; }
+  .st .row { min-height: 36px; padding: 6px 10px; gap: 9px; }
+  .st .row .row-ico { width: 24px; height: 24px; border-radius: 6px; }
+  .st .row .row-ico svg { width: 14px; height: 14px; }
+  .st .row .row-title { font-size: 12.5px; }
+  .st .row .row-sub { font-size: 11px; }
+  .st .row .row-val { font-size: 12px; }
+  .st .swatches { padding: 8px 10px; gap: 9px; }
+  .st .swatch { width: 26px; height: 26px; }
+  .st .theme-preview { gap: 8px; padding: 8px; }
+  .st .theme-preview .tprev { height: 56px; }
+  .st .theme-preview .tlab { padding: 5px 0 6px; font-size: 11.5px; }
+  .st .wp-grid { grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); gap: 9px; padding: 2px 0; }
+  .st .wp-card { border-radius: 11px; aspect-ratio: 9 / 13; }
+  .st .wp-card .wp-name { font-size: 11px; padding: 16px 8px 6px; }
+  .st .bar-list { padding: 8px 10px 10px; gap: 8px; }
+  .st .pv-item { padding: 8px 10px; gap: 9px; }
+  .st .pv-item .pv-ico { width: 26px; height: 26px; border-radius: 7px; }
+  .st .pv-item .pv-ico svg { width: 14px; height: 14px; }
+  .st .pv-item .pv-t { font-size: 12.5px; }
+  .st .pv-item .pv-d { font-size: 11.5px; }
+
+  /* Sobre Este Mac: capa/identidade à esquerda, cartões à direita */
+  .ab { display: grid; grid-template-columns: minmax(0, .9fr) minmax(0, 1.1fr); column-gap: 16px; align-items: start; max-width: none; margin: 0; padding: 2px 0 8px; }
+  .ab > .ab-hero { grid-column: 1; grid-row: 1 / span 4; position: sticky; top: 0; padding: 2px 0 6px; }
+  .ab > .ab-card { grid-column: 2; margin-bottom: 8px; }
+  .ab > .ab-card:nth-of-type(2) { grid-row: 1; }
+  .ab > .ab-card:nth-of-type(3) { grid-row: 2; }
+  .ab > .ab-card:nth-of-type(4) { grid-row: 3; }
+  .ab > .ab-actions { grid-column: 2; grid-row: 4; margin-top: 0; gap: 6px; }
+  .ab > .ab-legal { grid-column: 1 / -1; grid-row: 5; margin-top: 8px; font-size: 10.5px; }
+  .ab .ab-mac { width: min(80%, 214px); filter: drop-shadow(0 10px 18px rgba(0, 0, 0, .32)); }
+  .ab .ab-name-row { margin-top: 2px; }
+  .ab .ab-name { font-size: 20px; }
+  .ab .ab-sub { font-size: 12px; }
+  .ab .ab-chips { margin-top: 6px; gap: 5px; }
+  .ab .ab-card .row { min-height: 36px; padding: 6px 10px; gap: 9px; }
+  .ab .ab-card .row .row-title { font-size: 12.5px; }
+  .ab .ab-card .row .row-val { font-size: 12px; }
+  .ab .ab-card .row .row-ico { width: 24px; height: 24px; border-radius: 6px; }
+  .ab .ab-card .row .row-ico svg { width: 14px; height: 14px; }
+  .ab .ab-card .row .pencil-btn { width: 26px; height: 26px; }
+  .ab .ab-card .row .pencil-btn svg { width: 15px; height: 15px; }
+  .ab .ab-storage { padding: 8px 10px; gap: 12px; }
+  .ab .ab-donut { width: 78px; height: 78px; }
+  .ab .ab-donut-center .n { font-size: 14px; }
+  .ab .ab-donut-center .l { font-size: 8.5px; }
+  .ab .ab-legend { gap: 3px; }
+  .ab .ab-legend .lg { font-size: 11.5px; gap: 6px; }
+  .ab .ab-actions .btn { height: 30px; font-size: 12px; padding: 0 12px; border-radius: 8px; }
+  .ab-report { max-height: 52vh; font-size: 11.5px; padding: 10px; }
+
+  /* Atualização de Software */
+  .win[data-app="update"] .app-root { padding: 8px 12px 14px !important; }
+  .up { max-width: 600px; padding: 0 0 6px; }
+  .up .up-head { padding: 2px 4px 8px; gap: 10px; }
+  .up .up-head .up-ico, .up .up-head .up-ico svg { width: 44px; height: 44px; }
+  .up .up-name { font-size: 17px; }
+  .up .up-ver { font-size: 11.5px; margin-top: 1px; }
+  .up .up-card { padding: 10px 12px; border-radius: 12px; margin-bottom: 8px; }
+  .up .up-state { gap: 10px; }
+  .up .up-state .up-s-ico { width: 34px; height: 34px; }
+  .up .up-state .up-s-ico svg { width: 19px; height: 19px; }
+  .up .up-s-title { font-size: 13.5px; }
+  .up .up-s-sub { font-size: 11.5px; margin-top: 1px; }
+  .up .up-notes { margin-top: 8px; padding: 8px 10px; font-size: 11.5px; max-height: 84px; }
+  .up .up-progress { margin-top: 8px; }
+  .up .up-actions { gap: 6px; margin-bottom: 8px; }
+  .up .up-actions .btn { height: 32px; min-width: 120px; font-size: 12.5px; border-radius: 8px; }
+  .up .up-warn { padding: 8px 10px; font-size: 11.5px; margin-bottom: 8px; }
+  .up .up-privacy { margin: 8px 4px 0; font-size: 11px; }
+}
+
+/* Paisagem bem baixa (640x360, 568x320): Sobre Este Mac e Ajustes mais compactos para
+   a primeira dobra mostrar tudo sem cortar o notebook nem os chips. */
+@media (orientation: landscape) and (max-height: 380px) {
+  .ab { column-gap: 12px; }
+  .ab > .ab-hero { padding: 0 0 4px; }
+  .ab .ab-mac { width: min(72%, 146px); filter: drop-shadow(0 8px 14px rgba(0, 0, 0, .3)); }
+  .ab .ab-name { font-size: 17px; }
+  .ab .ab-sub { font-size: 11px; margin-top: 0; }
+  .ab .ab-chips { margin-top: 4px; gap: 4px; }
+  .ab .ab-chips .chip { height: 19px; font-size: 10.5px; padding: 0 7px; }
+  .st .st-side { width: 196px; }
+  .st .st-pane { padding: 6px 12px 14px; }
+  .st .st-h { font-size: 16px; }
+}

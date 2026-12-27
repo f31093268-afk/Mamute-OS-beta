@@ -94,3 +94,11 @@ html[data-theme="light"] .term { background: rgba(24, 24, 27, .97); }
 /* Selection highlight */
 .term ::selection { background: rgba(77, 163, 255, .38); }
 .term .a-inv { background: #e6e6ea; color: #1a1a1c; }
+
+/* ---------------------------------------------------------------- Paisagem de celular */
+@media (orientation: landscape) and (max-height: 520px) {
+  .term .term-scroll { padding: 8px 11px 10px; font-size: 12px; line-height: 1.46; }
+  .term .term-keys { padding: 5px 8px calc(5px + var(--safe-bottom, 0px)); }
+  .term .term-keys button { height: 27px; padding: 0 9px; font-size: 11px; border-radius: 6px; }
+  .term .term-keys button svg { width: 14px; height: 14px; }
+}

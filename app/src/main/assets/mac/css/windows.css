@@ -89,3 +89,17 @@
 
 /* Resize helper handles for edges (optional, invisible on small screens) */
 .win-edge { position: absolute; z-index: 5; display: none; }
+
+/* ---------------------------------------------------------------- Paisagem de celular */
+@media (orientation: landscape) and (max-height: 520px) {
+  .win-titlebar { height: 34px; padding: 0 6px 0 10px; gap: 6px; }
+  .win-title { font-size: 13px; max-width: calc(100% - 156px); }
+  .win-title .wt-sub { font-size: 11.5px; }
+  .traffic { gap: 7px; }
+  .tl { width: 12px; height: 12px; }
+  .win-tools .icon-btn { width: 26px; height: 26px; border-radius: 6px; }
+  .win-tools .icon-btn svg { width: 15px; height: 15px; }
+  .win-resize { width: 24px; height: 24px; }
+  .win-toolbar { padding: 5px 8px; }
+  html.kbd .win-titlebar { height: 30px; }
+}

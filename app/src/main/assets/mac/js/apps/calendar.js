@@ -1,5 +1,5 @@
 /* ==========================================================================
-   ABC macOS — apps/calendar.js
+   Mamute — apps/calendar.js
    Calendário: visão mensal em português, eventos por dia salvos em
    ~/Library/Calendar/events.json (somente neste aparelho).
    ========================================================================== */

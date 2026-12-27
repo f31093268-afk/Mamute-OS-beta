@@ -1,5 +1,5 @@
 /* ==========================================================================
-   ABC macOS — apps/finder.js
+   Mamute — apps/finder.js
    Finder: sidebar, grid/list views, open files, rename with pencil, trash,
    Quick Look preview.
    ========================================================================== */

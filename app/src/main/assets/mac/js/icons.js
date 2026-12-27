@@ -1,5 +1,5 @@
 /* ==========================================================================
-   ABC macOS — icons.js
+   Mamute — icons.js
    Hand-drawn SVG icon set: macOS-style app icons, files and system glyphs.
    ========================================================================== */
 const Icons = (() => {
@@ -89,6 +89,7 @@ const Icons = (() => {
     loop: '<path d="M4.4 11.4V9.6a2.8 2.8 0 0 1 2.8-2.8h10.2"/><path d="M14.8 3.8l3 3-3 3"/><path d="M19.6 12.6v1.8a2.8 2.8 0 0 1-2.8 2.8H6.6"/><path d="M9.2 20.2l-3-3 3-3"/>',
     shuffle: '<path d="M3.6 7h3.2c4.6 0 6.4 10 10.6 10h3"/><path d="M17.4 14l3 3-3 3"/><path d="M3.6 17h3.2c1.6 0 2.8-1.2 3.8-2.8"/><path d="M13.6 8.4c.8-.9 1.9-1.4 3.2-1.4h1.6"/><path d="M17.4 4l3 3-3 3"/>',
     external: '<path d="M13.4 5.2h5.4v5.4"/><path d="M18.8 5.2L11 13"/><path d="M10 6.6H6.4a1.8 1.8 0 0 0-1.8 1.8v9.2a1.8 1.8 0 0 0 1.8 1.8h9.2a1.8 1.8 0 0 0 1.8-1.8V14"/>',
+    cc: '<rect x="3" y="3.2" width="18" height="7.6" rx="3.8"/><circle cx="16.2" cy="7" r="2.1" fill="currentColor" stroke="none"/><rect x="3" y="13.2" width="18" height="7.6" rx="3.8"/><circle cx="7.8" cy="17" r="2.1" fill="currentColor" stroke="none"/>',
   };
 
   function sym(name, cls = '', strokeWidth) {
@@ -100,11 +101,20 @@ const Icons = (() => {
 
   /* ------------------------------------------------------------ special glyphs */
 
-  const APPLE_PATH = 'M12.152 6.896c-.948 0-2.415-1.078-3.96-1.04-2.04.027-3.91 1.183-4.961 3.014-2.117 3.675-.546 9.103 1.519 12.09 1.013 1.454 2.208 3.09 3.792 3.039 1.52-.065 2.09-.987 3.935-.987 1.831 0 2.35.987 3.96.948 1.637-.026 2.676-1.48 3.676-2.948 1.156-1.688 1.636-3.325 1.662-3.415-.039-.013-3.182-1.221-3.22-4.857-.026-3.04 2.48-4.494 2.597-4.559-1.429-2.09-3.623-2.324-4.39-2.376-2-.156-3.675 1.09-4.61 1.09zM15.53 3.83c.843-1.012 1.4-2.427 1.245-3.83-1.207.052-2.662.805-3.532 1.818-.78.896-1.454 2.338-1.273 3.714 1.338.104 2.715-.688 3.559-1.701';
-
-  function apple(cls = '') {
-    return `<svg class="${cls}" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="${APPLE_PATH}"/></svg>`;
+  /* Marca Mamute: cabeça de mamute de perfil olhando para a esquerda — domo com topete,
+     orelha redonda atrás, olho vazado, tromba com ponta enrolada e presa longa curvada
+     para cima. Desenhada para ler bem de 16 px na barra de menus até telas grandes. */
+  const MAMMOTH = `
+    <path fill-rule="evenodd" d="M5 11C4.4 8.4 5.2 5.6 7.4 4.2 8.6 3.4 9.6 3.2 10.6 3.3c3 0 5.6 1.9 6.6 4.5 1.4-.6 3.6.2 3.7 2.4.1 2.2-1.9 3.4-3.7 2.8.4 1.8-.8 3.2-2.6 3.6-2.2.6-5.2.2-7.2-1zM10.4 7.85a1.05 1.05 0 1 0 0 2.1 1.05 1.05 0 1 0 0-2.1z"/>
+    <path d="M7.9 4.4C8 3.2 8.4 2 8.8 1.3c.5.7.8 1.3 1.1 1.9.5-1 .9-1.8 1.4-2.3.4.9.7 1.7.9 2.4.5-.7 1-1.3 1.6-1.7 0 1-.1 2-.3 2.8z"/>
+    <path d="M6.4 10.6C5.2 13 4.4 15.2 4.5 17.4c.1 2.2 1.7 3.6 3.4 3.1 1-.3 1.4-1.3.9-2" fill="none" stroke="currentColor" stroke-width="2.9" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M7.6 14.2C4.6 16.2.6 15 .4 10.6c1.6 2.6 4 3.4 7.2 2.8z"/>
+  `;
+  function mammoth(cls = '') {
+    return `<svg class="${cls}" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">${MAMMOTH}</svg>`;
   }
+  /* compat: código antigo ainda chama Icons.apple() para desenhar o logo do sistema */
+  const apple = mammoth;
 
   let _pn = 0;
   function pencil(cls = '') {
@@ -137,212 +147,300 @@ const Icons = (() => {
 
   /* ------------------------------------------------------------ app icons (100x100) */
 
+  /* O mesmo desenho aparece várias vezes no DOM ao mesmo tempo (Dock, Launchpad, Finder,
+     Ajustes). Ids repetidos em cópias ocultas quebram gradientes, então cada instância
+     recebe um prefixo único. */
+  let _uid = 0;
+  function uniq(inner) {
+    const p = 'i' + (++_uid) + '-';
+    return inner
+      .replace(/id="([^"]+)"/g, (_, id) => `id="${p}${id}"`)
+      .replace(/url\(#([^)]+)\)/g, (_, id) => `url(#${p}${id})`)
+      .replace(/(xlink:href|href)="#([^"]+)"/g, (_, a, id) => `${a}="#${p}${id}"`);
+  }
+
   function wrap(inner, extra = '') {
-    return `<svg class="icon" viewBox="0 0 100 100" ${extra} aria-hidden="true">${inner}</svg>`;
+    return `<svg class="icon" viewBox="0 0 100 100" ${extra} aria-hidden="true">${uniq(inner)}</svg>`;
+  }
+
+  function mammothShapes(color = 'currentColor') {
+    return MAMMOTH.replace(/currentColor/g, color);
+  }
+
+  /* Casca padrão dos ícones de app: squircle 100x100 com gradiente, brilho radial no topo,
+     sombra interna no rodapé e aro de luz — o acabamento "Big Sur" do Dock. */
+  function base(stops, content, o = {}) {
+    const r = o.r == null ? 23 : o.r;
+    const dir = o.dir === 'diag' ? 'x1="0" y1="0" x2="1" y2="1"' : (o.dir === 'right' ? 'x1="0" y1="0" x2="1" y2="0"' : 'x1="0" y1="0" x2="0" y2="1"');
+    const g = o.gloss == null ? 0.3 : o.gloss;
+    return `
+    <defs>
+      <linearGradient id="bg" ${dir}>${stops.map(([off, c]) => `<stop offset="${off}" stop-color="${c}"/>`).join('')}</linearGradient>
+      <radialGradient id="gl" cx=".5" cy="-.12" r="1.15"><stop offset="0" stop-color="#fff" stop-opacity="${g}"/><stop offset=".58" stop-color="#fff" stop-opacity="0"/></radialGradient>
+      <linearGradient id="rim" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".62"/><stop offset=".42" stop-color="#fff" stop-opacity=".05"/><stop offset="1" stop-color="#000" stop-opacity=".26"/></linearGradient>
+      <clipPath id="cp"><rect width="100" height="100" rx="${r}"/></clipPath>
+    </defs>
+    <g clip-path="url(#cp)">
+      <rect width="100" height="100" fill="url(#bg)"/>
+      ${content}
+      <rect width="100" height="100" fill="url(#gl)"/>
+      ${o.border ? `<rect x=".5" y=".5" width="99" height="99" rx="${r - .5}" fill="none" stroke="rgba(60,60,67,.2)" stroke-width="1"/>` : ''}
+      <rect x=".8" y=".8" width="98.4" height="98.4" rx="${r - .8}" fill="none" stroke="url(#rim)" stroke-width="1.5"/>
+    </g>`;
   }
 
   const defs = {};
 
-  defs.finder = `
-    <defs>
-      <linearGradient id="fi-l" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#57C7F8"/><stop offset="1" stop-color="#1E8FE8"/></linearGradient>
-      <linearGradient id="fi-r" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2B9BF2"/><stop offset="1" stop-color="#0B5FC4"/></linearGradient>
-      <clipPath id="fi-c"><rect width="100" height="100" rx="23"/></clipPath>
-    </defs>
-    <g clip-path="url(#fi-c)">
-      <rect width="100" height="100" fill="url(#fi-l)"/>
-      <path d="M53 0 H100 V100 H53 C47 72 47 28 53 0 Z" fill="url(#fi-r)"/>
-      <rect x="29" y="27" width="5.4" height="17" rx="2.7" fill="#fff"/>
-      <rect x="65.6" y="27" width="5.4" height="17" rx="2.7" fill="#fff"/>
-      <path d="M27 60 C39 76 61 76 73 60" fill="none" stroke="#fff" stroke-width="5.4" stroke-linecap="round"/>
-    </g>`;
+  defs.finder = base([['0', '#74CEFF'], ['.5', '#2E9BF5'], ['1', '#0A63D6']], `
+    <defs><linearGradient id="fr" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2C9CF3"/><stop offset="1" stop-color="#0755BE"/></linearGradient></defs>
+    <path d="M52.5 0H100v100H52.5c-6.4-27-6.4-73 0-100z" fill="url(#fr)"/>
+    <path d="M52.5 0c-6.4 27-6.4 73 0 100" fill="none" stroke="rgba(255,255,255,.3)" stroke-width="1.4"/>
+    <g fill="#0B2B60">
+      <rect x="31.4" y="25.6" width="6" height="19" rx="3"/>
+      <rect x="62.6" y="25.6" width="6" height="19" rx="3"/>
+    </g>
+    <path d="M26.2 61.2c11.6 16.2 36 16.2 47.6 0" fill="none" stroke="#0B2B60" stroke-width="6" stroke-linecap="round"/>
+  `, { gloss: 0.3 });
 
-  defs.launchpad = `
-    <defs><linearGradient id="lp-bg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#F4F4F7"/><stop offset="1" stop-color="#C9C9D0"/></linearGradient></defs>
-    <rect width="100" height="100" rx="23" fill="url(#lp-bg)"/>
-    ${[['#FF5F57', '#FF9F0A', '#FFD60A'], ['#30D158', '#32ADE6', '#0A84FF'], ['#5856D6', '#AF52DE', '#FF375F']].map((row, r) => row.map((c, k) => `<rect x="${18.5 + k * 23}" y="${18.5 + r * 23}" width="17" height="17" rx="4.8" fill="${c}"/>`).join('')).join('')}`;
+  defs.launchpad = (() => {
+    const rows = [['#FF5F57', '#FF9F0A', '#FFD60A'], ['#30D158', '#32ADE6', '#0A84FF'], ['#5E5CE6', '#AF52DE', '#FF375F']];
+    let sq = '', sh = '';
+    rows.forEach((row, r) => row.forEach((c, k) => {
+      const x = 16.6 + k * 23.2, y = 16.6 + r * 23.2;
+      sq += `<rect x="${x}" y="${y}" width="18.4" height="18.4" rx="5.6" fill="${c}"/>`;
+      sh += `<rect x="${x}" y="${y}" width="18.4" height="9" rx="5.6" fill="rgba(255,255,255,.3)"/>`;
+    }));
+    return base([['0', '#FCFCFE'], ['.5', '#E9E9EF'], ['1', '#C2C2CC']], sq + sh, { gloss: 0.34, border: 1 });
+  })();
 
-  defs.terminal = `
+  defs.terminal = base([['0', '#414148'], ['.32', '#202024'], ['1', '#0A0A0C']], `
     <defs>
-      <linearGradient id="tm-bg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3A3A3E"/><stop offset=".3" stop-color="#1E1E21"/><stop offset="1" stop-color="#0E0E10"/></linearGradient>
-      <linearGradient id="tm-tb" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5A5A60"/><stop offset="1" stop-color="#3C3C41"/></linearGradient>
-      <clipPath id="tm-c"><rect width="100" height="100" rx="23"/></clipPath>
+      <linearGradient id="tb" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#65656D"/><stop offset="1" stop-color="#3A3A41"/></linearGradient>
+      <linearGradient id="ch" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FFFFFF"/><stop offset="1" stop-color="#D6D6DE"/></linearGradient>
     </defs>
-    <g clip-path="url(#tm-c)">
-      <rect width="100" height="100" fill="url(#tm-bg)"/>
-      <rect width="100" height="23" fill="url(#tm-tb)"/>
-      <circle cx="14" cy="11.5" r="3.1" fill="#FF5F57"/><circle cx="25" cy="11.5" r="3.1" fill="#FEBC2E"/><circle cx="36" cy="11.5" r="3.1" fill="#28C840"/>
-      <text x="13" y="76" font-family="JetBrains Mono, monospace" font-weight="700" font-size="44" fill="#F5F5F7">&gt;_</text>
-      <rect x="70" y="46" width="9" height="30" rx="2" fill="#F5F5F7" opacity=".9"/>
-    </g>`;
+    <rect width="100" height="25" fill="url(#tb)"/>
+    <rect y="24.2" width="100" height="1.4" fill="rgba(0,0,0,.5)"/>
+    <g>
+      <circle cx="15" cy="12.5" r="3.2" fill="#FF5F57"/><circle cx="26" cy="12.5" r="3.2" fill="#FEBC2E"/><circle cx="37" cy="12.5" r="3.2" fill="#28C840"/>
+    </g>
+    <path d="M16 43.4l15.6 13.8L16 71" fill="none" stroke="url(#ch)" stroke-width="7.4" stroke-linecap="round" stroke-linejoin="round"/>
+    <rect x="37.4" y="63.4" width="25" height="7.6" rx="3.8" fill="url(#ch)"/>
+    <rect x="66" y="41" width="13.6" height="30" rx="3.2" fill="#FFFFFF" opacity=".2"/>
+  `, { gloss: 0.24 });
 
-  defs.notes = `
-    <defs>
-      <linearGradient id="nt-bg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFFFFF"/><stop offset="1" stop-color="#ECECEF"/></linearGradient>
-      <linearGradient id="nt-top" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFE14D"/><stop offset="1" stop-color="#FFC400"/></linearGradient>
-      <clipPath id="nt-c"><rect width="100" height="100" rx="23"/></clipPath>
-    </defs>
-    <g clip-path="url(#nt-c)">
-      <rect width="100" height="100" fill="url(#nt-bg)"/>
-      <rect width="100" height="27" fill="url(#nt-top)"/>
-      <rect x="16" y="40" width="68" height="4.6" rx="2.3" fill="#D4D4D9"/>
-      <rect x="16" y="53" width="68" height="4.6" rx="2.3" fill="#D4D4D9"/>
-      <rect x="16" y="66" width="68" height="4.6" rx="2.3" fill="#D4D4D9"/>
-      <rect x="16" y="79" width="42" height="4.6" rx="2.3" fill="#D4D4D9"/>
-    </g>`;
+  defs.notes = base([['0', '#FFFFFF'], ['.6', '#F5F5F8'], ['1', '#E3E3E9']], `
+    <defs><linearGradient id="ny" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFE55F"/><stop offset="1" stop-color="#FFC300"/></linearGradient></defs>
+    <rect width="100" height="29" fill="url(#ny)"/>
+    <rect y="28.3" width="100" height="1.5" fill="rgba(170,110,0,.38)"/>
+    <g fill="#CDCDD7">
+      <rect x="16" y="41" width="68" height="5" rx="2.5"/>
+      <rect x="16" y="54" width="68" height="5" rx="2.5"/>
+      <rect x="16" y="67" width="68" height="5" rx="2.5"/>
+      <rect x="16" y="80" width="42" height="5" rx="2.5"/>
+    </g>
+  `, { gloss: 0.18, border: 1 });
 
-  defs.calculator = `
-    <defs>
-      <linearGradient id="cl-bg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3A3A3D"/><stop offset="1" stop-color="#1F1F21"/></linearGradient>
-      <linearGradient id="cl-or" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFB340"/><stop offset="1" stop-color="#FF9500"/></linearGradient>
-    </defs>
-    <rect width="100" height="100" rx="23" fill="url(#cl-bg)"/>
-    <rect x="13" y="11" width="74" height="17" rx="4" fill="rgba(255,255,255,.10)"/>
-    <text x="81" y="24.5" text-anchor="end" font-family="Inter, sans-serif" font-weight="600" font-size="12" fill="#fff">0</text>
-    ${[0, 1, 2].map(r => [0, 1, 2].map(k => `<rect x="${13 + k * 19}" y="${33 + r * 14.5}" width="15.5" height="11.5" rx="3.4" fill="#5B5B60"/>`).join('')).join('')}
-    <rect x="13" y="76.5" width="34.5" height="11.5" rx="3.4" fill="#5B5B60"/>
-    <rect x="51" y="76.5" width="15.5" height="11.5" rx="3.4" fill="#5B5B60"/>
-    ${[0, 1, 2].map(r => `<rect x="70" y="${33 + r * 14.5}" width="15.5" height="11.5" rx="3.4" fill="url(#cl-or)"/>`).join('')}
-    <rect x="70" y="76.5" width="15.5" height="11.5" rx="3.4" fill="url(#cl-or)"/>`;
+  defs.calculator = (() => {
+    let keys = '';
+    for (let r = 0; r < 4; r++) {
+      for (let c = 0; c < 4; c++) {
+        keys += `<rect x="${(12 + c * 19.86).toFixed(1)}" y="${(30.4 + r * 12.6).toFixed(1)}" width="16.4" height="10.2" rx="3.8" fill="url(#${c === 3 ? 'ko' : 'kg'})"/>`;
+      }
+    }
+    keys += `<rect x="12" y="80.8" width="36.26" height="10.2" rx="3.8" fill="url(#kg)"/>`;
+    keys += `<rect x="51.7" y="80.8" width="16.4" height="10.2" rx="3.8" fill="url(#kg)"/>`;
+    keys += `<rect x="71.6" y="80.8" width="16.4" height="10.2" rx="3.8" fill="url(#ko)"/>`;
+    return base([['0', '#404046'], ['.4', '#26262A'], ['1', '#131315']], `
+      <defs>
+        <linearGradient id="kg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#6E6E77"/><stop offset="1" stop-color="#4C4C54"/></linearGradient>
+        <linearGradient id="ko" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFBE4D"/><stop offset="1" stop-color="#FF8A00"/></linearGradient>
+      </defs>
+      <rect x="12" y="9" width="76" height="16.4" rx="5" fill="rgba(255,255,255,.09)"/>
+      <rect x="12" y="9" width="76" height="16.4" rx="5" fill="none" stroke="rgba(255,255,255,.1)" stroke-width="1"/>
+      <text x="82.6" y="22.2" text-anchor="end" font-family="Inter, sans-serif" font-weight="600" font-size="12.4" fill="#FFFFFF">0</text>
+      ${keys}
+    `, { gloss: 0.26 });
+  })();
 
   function calendarIcon() {
     const d = new Date();
     const day = String(d.getDate()).padStart(2, '0');
-    return wrap(`
-      <defs>
-        <linearGradient id="ca-bg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFFFFF"/><stop offset="1" stop-color="#EDEDF0"/></linearGradient>
-        <linearGradient id="ca-red" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FF5B5B"/><stop offset="1" stop-color="#E8282E"/></linearGradient>
-        <clipPath id="ca-c"><rect width="100" height="100" rx="23"/></clipPath>
-      </defs>
-      <g clip-path="url(#ca-c)">
-        <rect width="100" height="100" fill="url(#ca-bg)"/>
-        <rect width="100" height="27" fill="url(#ca-red)"/>
-        <text x="50" y="19.5" text-anchor="middle" font-family="Inter, sans-serif" font-weight="700" font-size="15" letter-spacing="1.2" fill="#fff">${MESES[d.getMonth()]}</text>
-        <text x="50" y="79" text-anchor="middle" font-family="Inter, sans-serif" font-weight="600" font-size="46" letter-spacing="-2" fill="#1D1D1F">${day}</text>
-      </g>`);
+    return wrap(base([['0', '#FFFFFF'], ['.6', '#F5F5F8'], ['1', '#E2E2E8']], `
+      <defs><linearGradient id="cr" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FF6E66"/><stop offset="1" stop-color="#DC2028"/></linearGradient></defs>
+      <rect width="100" height="30" fill="url(#cr)"/>
+      <rect y="29.3" width="100" height="1.4" fill="rgba(120,0,0,.32)"/>
+      <text x="50" y="20.8" text-anchor="middle" font-family="Inter, sans-serif" font-weight="700" font-size="13.6" letter-spacing="1.6" fill="#fff">${MESES[d.getMonth()]}</text>
+      <text x="50" y="81" text-anchor="middle" font-family="Inter, sans-serif" font-weight="600" font-size="49" letter-spacing="-2.4" fill="#1D1D1F">${day}</text>
+    `, { gloss: 0.2, border: 1 }));
   }
 
-  defs.music = `
-    <defs>
-      <linearGradient id="mu-bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FF5E7A"/><stop offset=".55" stop-color="#FA2A55"/><stop offset="1" stop-color="#E0153C"/></linearGradient>
-    </defs>
-    <rect width="100" height="100" rx="23" fill="url(#mu-bg)"/>
-    <path d="M39 67V25l27-5.4v42" fill="none" stroke="#fff" stroke-width="6.4" stroke-linecap="round" stroke-linejoin="round"/>
-    <path d="M39 34l27-5.4" stroke="#fff" stroke-width="6.4" stroke-linecap="round"/>
-    <ellipse cx="31.6" cy="68" rx="10.6" ry="8.4" transform="rotate(-14 31.6 68)" fill="#fff"/>
-    <ellipse cx="58.6" cy="62.6" rx="10.6" ry="8.4" transform="rotate(-14 58.6 62.6)" fill="#fff"/>`;
-
-  defs.photos = `
-    <defs>
-      <linearGradient id="ph-bg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFFFFF"/><stop offset="1" stop-color="#EDEDF0"/></linearGradient>
-    </defs>
-    <rect width="100" height="100" rx="23" fill="url(#ph-bg)"/>
-    ${['#FF3B30', '#FF9500', '#FFCC00', '#34C759', '#00C7BE', '#32ADE6', '#007AFF', '#AF52DE'].map((c, i) => `<g transform="rotate(${i * 45} 50 50)"><ellipse cx="50" cy="27.5" rx="12.5" ry="9" fill="${c}" opacity=".86"/></g>`).join('')}
-    <circle cx="50" cy="50" r="7" fill="#fff" opacity=".92"/>`;
-
-  defs.settings = `
-    <defs>
-      <linearGradient id="st-bg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8E8E96"/><stop offset="1" stop-color="#4A4A52"/></linearGradient>
-      <linearGradient id="st-gear" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFFFFF"/><stop offset="1" stop-color="#C4C4CC"/></linearGradient>
-    </defs>
-    <rect width="100" height="100" rx="23" fill="url(#st-bg)"/>
-    <g fill="url(#st-gear)">
-      ${Array.from({ length: 12 }, (_, i) => `<rect x="45.6" y="11" width="8.8" height="17" rx="3" transform="rotate(${i * 30} 50 50)"/>`).join('')}
-      <circle cx="50" cy="50" r="28"/>
+  defs.music = base([['0', '#FF6E8B'], ['.5', '#FB2C55'], ['1', '#D20B33']], `
+    <defs><linearGradient id="mn" x1="0" y1="0" x2=".5" y2="1"><stop offset="0" stop-color="#FFFFFF"/><stop offset="1" stop-color="#FFD7E0"/></linearGradient></defs>
+    <g fill="rgba(96,0,26,.3)" transform="translate(0 2.6)">
+      <path d="M40 24.6l27-6v10l-27 6z"/><rect x="37.4" y="21.8" width="5.4" height="44" rx="2.7"/><rect x="61.6" y="18.8" width="5.4" height="40" rx="2.7"/>
+      <ellipse cx="31.6" cy="66.4" rx="10.6" ry="8.4" transform="rotate(-16 31.6 66.4)"/><ellipse cx="58.4" cy="60.6" rx="10.6" ry="8.4" transform="rotate(-16 58.4 60.6)"/>
     </g>
-    <circle cx="50" cy="50" r="27.4" fill="none" stroke="rgba(0,0,0,.14)" stroke-width="1.2"/>
-    <circle cx="50" cy="50" r="12.4" fill="#6A6A72"/>
-    <circle cx="50" cy="50" r="12.4" fill="none" stroke="rgba(0,0,0,.2)" stroke-width="1.2"/>`;
+    <g fill="url(#mn)">
+      <path d="M40 24.4l27-6v10l-27 6z"/><rect x="37.4" y="21.6" width="5.4" height="44" rx="2.7"/><rect x="61.6" y="18.6" width="5.4" height="40" rx="2.7"/>
+      <ellipse cx="31.6" cy="66" rx="10.6" ry="8.4" transform="rotate(-16 31.6 66)"/><ellipse cx="58.4" cy="60.2" rx="10.6" ry="8.4" transform="rotate(-16 58.4 60.2)"/>
+    </g>
+  `, { dir: 'diag', gloss: 0.3 });
+
+  defs.photos = (() => {
+    const cs = ['#FF3B30', '#FF9500', '#FFCC00', '#34C759', '#00C7BE', '#32ADE6', '#007AFF', '#AF52DE'];
+    return base([['0', '#FFFFFF'], ['.6', '#F5F5F8'], ['1', '#E4E4EA']], `
+      ${cs.map((c, i) => `<g transform="rotate(${i * 45} 50 50)"><ellipse cx="50" cy="27.6" rx="12.4" ry="9" fill="${c}" opacity=".92"/></g>`).join('')}
+      <circle cx="50" cy="50" r="7.4" fill="#FFFFFF"/>
+    `, { gloss: 0.18, border: 1 });
+  })();
+
+  defs.settings = base([['0', '#A4A4AD'], ['.45', '#70707A'], ['1', '#38383F']], `
+    <defs>
+      <linearGradient id="sg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFFFFF"/><stop offset="1" stop-color="#C1C1CB"/></linearGradient>
+      <linearGradient id="sh" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7E7E88"/><stop offset="1" stop-color="#494952"/></linearGradient>
+    </defs>
+    <g transform="translate(0 1.8)" fill="rgba(0,0,0,.3)">
+      ${Array.from({ length: 12 }, (_, i) => `<rect x="45.4" y="10.6" width="9.2" height="17.4" rx="3.2" transform="rotate(${i * 30} 50 50)"/>`).join('')}
+      <circle cx="50" cy="50" r="27.6"/>
+    </g>
+    <g fill="url(#sg)">
+      ${Array.from({ length: 12 }, (_, i) => `<rect x="45.4" y="9.4" width="9.2" height="17.4" rx="3.2" transform="rotate(${i * 30} 50 50)"/>`).join('')}
+      <circle cx="50" cy="50" r="27.6"/>
+    </g>
+    <circle cx="50" cy="50" r="26.7" fill="none" stroke="rgba(0,0,0,.14)" stroke-width="1.2"/>
+    <circle cx="50" cy="50" r="14.8" fill="url(#sh)"/>
+    <circle cx="50" cy="50" r="14.8" fill="none" stroke="rgba(0,0,0,.24)" stroke-width="1.2"/>
+    <circle cx="50" cy="50" r="5.8" fill="#2C2C32"/>
+  `, { gloss: 0.32 });
 
   defs.trash = `
     <defs>
-      <linearGradient id="tr-bg" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#E7E7EC"/><stop offset=".35" stop-color="#FFFFFF"/><stop offset=".7" stop-color="#D2D2D9"/><stop offset="1" stop-color="#B4B4BC"/></linearGradient>
-      <linearGradient id="tr-lid" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFFFFF"/><stop offset="1" stop-color="#B9B9C1"/></linearGradient>
+      <linearGradient id="tb" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#BEBEC8"/><stop offset=".2" stop-color="#FFFFFF"/><stop offset=".52" stop-color="#E4E4EA"/><stop offset=".82" stop-color="#ADADB8"/><stop offset="1" stop-color="#96969F"/></linearGradient>
+      <linearGradient id="tl" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFFFFF"/><stop offset="1" stop-color="#B0B0BA"/></linearGradient>
+      <linearGradient id="ts" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="rgba(0,0,0,.22)"/><stop offset="1" stop-color="rgba(0,0,0,0)"/></linearGradient>
     </defs>
-    <path d="M30 32 H70 L67 88 Q66.6 93 61.4 93 H38.6 Q33.4 93 33 88 Z" fill="url(#tr-bg)" stroke="rgba(60,60,67,.45)" stroke-width="1.6"/>
-    <path d="M41 38 V86 M50 38 V86 M59 38 V86" stroke="rgba(60,60,67,.28)" stroke-width="2" stroke-linecap="round"/>
-    <rect x="22" y="24" width="56" height="8" rx="4" fill="url(#tr-lid)" stroke="rgba(60,60,67,.4)" stroke-width="1.4"/>
-    <path d="M41 23c0-5 3.6-8 9-8s9 3 9 8" fill="none" stroke="#C7C7CE" stroke-width="4.4" stroke-linecap="round"/>
-    <path d="M41 23c0-5 3.6-8 9-8s9 3 9 8" fill="none" stroke="rgba(60,60,67,.3)" stroke-width="1.2" stroke-linecap="round"/>`;
+    <ellipse cx="50" cy="93" rx="30" ry="3.4" fill="rgba(0,0,0,.2)"/>
+    <path d="M39.4 24.4c0-5.4 3.8-8.6 10.6-8.6s10.6 3.2 10.6 8.6" fill="none" stroke="#BEBEC8" stroke-width="4.8" stroke-linecap="round"/>
+    <path d="M39.4 24.4c0-5.4 3.8-8.6 10.6-8.6s10.6 3.2 10.6 8.6" fill="none" stroke="rgba(60,60,67,.35)" stroke-width="1.3" stroke-linecap="round"/>
+    <path d="M28 31.4h44l-3.2 56.4c-.2 3.4-2.9 5.8-6.3 5.8H37.5c-3.4 0-6.1-2.4-6.3-5.8z" fill="url(#tb)" stroke="rgba(60,60,67,.45)" stroke-width="1.4"/>
+    <path d="M28.4 31.4h43.2l-.6 8.4H29z" fill="url(#ts)"/>
+    <path d="M40 39v49M50 39v49M60 39v49" stroke="rgba(60,60,67,.3)" stroke-width="2.2" stroke-linecap="round"/>
+    <rect x="20" y="22.4" width="60" height="9" rx="4.5" fill="url(#tl)" stroke="rgba(60,60,67,.42)" stroke-width="1.3"/>
+  `;
 
-  defs.textedit = `
+  defs.textedit = base([['0', '#FFFFFF'], ['.6', '#F5F5F8'], ['1', '#E4E4EA']], `
+    <rect width="100" height="19" fill="#D9D9E0"/>
+    <rect y="18.3" width="100" height="1.3" fill="rgba(0,0,0,.14)"/>
+    <g fill="#C1C1CB">
+      <rect x="14" y="31" width="72" height="4.6" rx="2.3"/>
+      <rect x="14" y="42" width="72" height="4.6" rx="2.3"/>
+      <rect x="14" y="53" width="72" height="4.6" rx="2.3"/>
+      <rect x="14" y="64" width="44" height="4.6" rx="2.3"/>
+    </g>
     <defs>
-      <linearGradient id="te-bg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFFFFF"/><stop offset="1" stop-color="#E9E9EE"/></linearGradient>
-      <clipPath id="te-c"><rect width="100" height="100" rx="23"/></clipPath>
+      <linearGradient id="pen" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="#FFB020"/><stop offset=".55" stop-color="#FFC53D"/><stop offset="1" stop-color="#FF9500"/></linearGradient>
+      <linearGradient id="penr" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="#FF5C7A"/><stop offset="1" stop-color="#FF2D55"/></linearGradient>
     </defs>
-    <g clip-path="url(#te-c)">
-      <rect width="100" height="100" fill="url(#te-bg)"/>
-      <rect x="0" y="0" width="100" height="20" fill="#D8D8DE"/>
-      <rect x="14" y="32" width="72" height="4.4" rx="2.2" fill="#B9B9C1"/>
-      <rect x="14" y="44" width="72" height="4.4" rx="2.2" fill="#C9C9D0"/>
-      <rect x="14" y="56" width="72" height="4.4" rx="2.2" fill="#C9C9D0"/>
-      <rect x="14" y="68" width="46" height="4.4" rx="2.2" fill="#C9C9D0"/>
-      <path d="M70 82l14-14 5 5-14 14-6.4 1.4z" fill="#FFB020"/>
-    </g>`;
+    <g transform="translate(59.4 84.6) rotate(-45)">
+      <path d="M-6.6 3.1L0 0V6.2z" fill="#F8CF96"/>
+      <path d="M-6.6 3.1L-4.3 2.06V4.14z" fill="#3A3A3C"/>
+      <rect x="0" y="0" width="29.1" height="6.2" fill="url(#pen)"/>
+      <rect x="0" y=".9" width="29.1" height="1.5" fill="rgba(255,255,255,.34)"/>
+      <rect x="29.1" y="0" width="8" height="6.2" rx="2.5" fill="url(#penr)"/>
+    </g>
+  `, { gloss: 0.16, border: 1 });
 
   defs.about = `
     <defs>
-      <linearGradient id="ab-screen" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#4F8CFF"/><stop offset=".5" stop-color="#7B4DFF"/><stop offset="1" stop-color="#E0407E"/></linearGradient>
-      <linearGradient id="ab-base" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#F4F4F7"/><stop offset="1" stop-color="#B9B9C2"/></linearGradient>
+      <linearGradient id="abs" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#5C9BFF"/><stop offset=".45" stop-color="#7B4DFF"/><stop offset="1" stop-color="#E0407E"/></linearGradient>
+      <linearGradient id="abl" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4C4C55"/><stop offset="1" stop-color="#19191D"/></linearGradient>
+      <linearGradient id="abb" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FCFCFE"/><stop offset=".6" stop-color="#C9C9D2"/><stop offset="1" stop-color="#9A9AA4"/></linearGradient>
+      <linearGradient id="abg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".26"/><stop offset=".5" stop-color="#fff" stop-opacity="0"/></linearGradient>
+      <clipPath id="abc"><rect x="15" y="12" width="70" height="46" rx="5"/></clipPath>
     </defs>
-    <rect x="15" y="14" width="70" height="48" rx="7" fill="#2A2A2E"/>
-    <rect x="19.5" y="18.5" width="61" height="39" rx="4" fill="url(#ab-screen)"/>
-    <path d="M6 66h88a4 4 0 0 1 4 4v2a4 4 0 0 1-4 4H6a4 4 0 0 1-4-4v-2a4 4 0 0 1 4-4z" fill="url(#ab-base)"/>
-    <rect x="40" y="66" width="20" height="3.4" rx="1.7" fill="rgba(0,0,0,.22)"/>`;
+    <rect x="11" y="8" width="78" height="54" rx="9" fill="url(#abl)"/>
+    <rect x="11.6" y="8.6" width="76.8" height="52.8" rx="8.4" fill="none" stroke="rgba(255,255,255,.22)" stroke-width="1"/>
+    <rect x="15" y="12" width="70" height="46" rx="5" fill="url(#abs)"/>
+    <g clip-path="url(#abc)">
+      <circle cx="76" cy="21" r="13" fill="#FFE27A" opacity=".5"/>
+      <path d="M15 51L36 35L48 45L62 31L85 51V58H15Z" fill="#1B1035" opacity=".42"/>
+      <rect x="15" y="12" width="70" height="46" fill="url(#abg)"/>
+    </g>
+    <g transform="translate(38.2 22.2) scale(1.1)" fill="#FFFFFF">${mammothShapes('#FFFFFF')}</g>
+    <path d="M4 69h92c2.2 0 4 1.6 4 3.8v.9c0 2.2-1.8 3.8-4 3.8H4C1.8 77.5 0 75.9 0 73.7v-.9C0 70.6 1.8 69 4 69z" fill="url(#abb)"/>
+    <path d="M40 69h20c0 2.7-3.6 4.1-10 4.1s-10-1.4-10-4.1z" fill="rgba(0,0,0,.22)"/>
+  `;
 
-  defs.update = `
-    <defs>
-      <linearGradient id="up-bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#4FA8FF"/><stop offset=".55" stop-color="#0A84FF"/><stop offset="1" stop-color="#0052D4"/></linearGradient>
-    </defs>
-    <rect width="100" height="100" rx="23" fill="url(#up-bg)"/>
-    <path d="M75 50a25 25 0 1 1-7.3-17.7" fill="none" stroke="#fff" stroke-width="7.6" stroke-linecap="round"/>
-    <path d="M69 21v14H55" fill="none" stroke="#fff" stroke-width="7.6" stroke-linecap="round" stroke-linejoin="round"/>`;
+  defs.update = base([['0', '#66B8FF'], ['.5', '#0A84FF'], ['1', '#0043BE']], `
+    <defs><linearGradient id="ua" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FFFFFF"/><stop offset="1" stop-color="#D5EAFF"/></linearGradient></defs>
+    <g transform="translate(0 2)" opacity=".26">
+      <path d="M74 50a24 24 0 1 1-6.4-16.6" fill="none" stroke="#00256B" stroke-width="8.2" stroke-linecap="round"/>
+      <path d="M74.3 40.5L70.9 28.9L62.9 36.4Z" fill="#00256B" stroke="#00256B" stroke-width="1.4" stroke-linejoin="round"/>
+    </g>
+    <path d="M74 50a24 24 0 1 1-6.4-16.6" fill="none" stroke="url(#ua)" stroke-width="8.2" stroke-linecap="round"/>
+    <path d="M74.3 40.5L70.9 28.9L62.9 36.4Z" fill="url(#ua)" stroke="url(#ua)" stroke-width="1.4" stroke-linejoin="round"/>
+  `, { dir: 'diag', gloss: 0.3 });
 
   /* files */
   defs.folder = `
     <defs>
-      <linearGradient id="fd-back" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#63B8F7"/><stop offset="1" stop-color="#2E8FE6"/></linearGradient>
-      <linearGradient id="fd-front" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7BC8FB"/><stop offset="1" stop-color="#3B9BEF"/></linearGradient>
+      <linearGradient id="fdb" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#74C3FB"/><stop offset="1" stop-color="#2886E3"/></linearGradient>
+      <linearGradient id="fdf" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8CD3FE"/><stop offset="1" stop-color="#3C9BF1"/></linearGradient>
+      <linearGradient id="fds" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="rgba(0,0,0,.18)"/><stop offset="1" stop-color="rgba(0,0,0,0)"/></linearGradient>
     </defs>
-    <path d="M5 24a9 9 0 0 1 9-9h20.5l8.5 8.5H86a9 9 0 0 1 9 9v7H5z" fill="url(#fd-back)"/>
-    <path d="M5 31h90v43a9 9 0 0 1-9 9H14a9 9 0 0 1-9-9z" fill="url(#fd-front)"/>
-    <path d="M5 31h90" stroke="rgba(255,255,255,.45)" stroke-width="1.6"/>`;
+    <path d="M5 23a9 9 0 0 1 9-9h19.4l8.6 8.6H86a9 9 0 0 1 9 9v8H5z" fill="url(#fdb)"/>
+    <path d="M5 31.6h90v43.4a9 9 0 0 1-9 9H14a9 9 0 0 1-9-9z" fill="url(#fdf)"/>
+    <path d="M5 31.6h90v9H5z" fill="url(#fds)"/>
+    <path d="M5.8 31.5h88.4" stroke="rgba(255,255,255,.55)" stroke-width="1.6"/>
+  `;
 
   defs.doc = `
     <defs>
-      <linearGradient id="dc-bg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFFFFF"/><stop offset="1" stop-color="#E9E9EE"/></linearGradient>
-      <linearGradient id="dc-fold" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#D9D9E0"/><stop offset="1" stop-color="#F4F4F7"/></linearGradient>
+      <linearGradient id="dc-bg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFFFFF"/><stop offset="1" stop-color="#E7E7ED"/></linearGradient>
+      <linearGradient id="dc-fold" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#D4D4DC"/><stop offset="1" stop-color="#F6F6F9"/></linearGradient>
     </defs>
     <path d="M20 8h42l22 22v56a6 6 0 0 1-6 6H20a6 6 0 0 1-6-6V14a6 6 0 0 1 6-6z" fill="url(#dc-bg)" stroke="rgba(60,60,67,.3)" stroke-width="1.6"/>
     <path d="M62 8l22 22H68a6 6 0 0 1-6-6z" fill="url(#dc-fold)" stroke="rgba(60,60,67,.25)" stroke-width="1.4"/>
-    <path d="M28 48h44M28 60h44M28 72h28" stroke="#B9B9C1" stroke-width="3.4" stroke-linecap="round"/>`;
+    <path d="M28 48h44M28 60h44M28 72h28" stroke="#B6B6C0" stroke-width="3.6" stroke-linecap="round"/>
+  `;
 
   defs.image = `
     <defs>
-      <linearGradient id="im-sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7CC6FF"/><stop offset="1" stop-color="#D7EEFF"/></linearGradient>
+      <linearGradient id="im-sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#6BBDFF"/><stop offset="1" stop-color="#D9EFFF"/></linearGradient>
+      <linearGradient id="im-hill" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4CD964"/><stop offset="1" stop-color="#28A745"/></linearGradient>
     </defs>
-    <rect x="6" y="12" width="88" height="76" rx="10" fill="#fff" stroke="rgba(60,60,67,.28)" stroke-width="1.6"/>
+    <rect x="6" y="12" width="88" height="76" rx="11" fill="#FFFFFF" stroke="rgba(60,60,67,.26)" stroke-width="1.6"/>
     <rect x="12" y="18" width="76" height="52" rx="6" fill="url(#im-sky)"/>
-    <circle cx="68" cy="32" r="6.4" fill="#FFD60A"/>
-    <path d="M12 60l20-18 14 13 12-9 30 24v0a6 6 0 0 1-6 6H18a6 6 0 0 1-6-6z" fill="#34C759" opacity=".92"/>
-    <path d="M14 78h60" stroke="#B9B9C1" stroke-width="3.2" stroke-linecap="round"/>`;
+    <circle cx="67" cy="32" r="6.6" fill="#FFD60A"/>
+    <circle cx="67" cy="32" r="9.6" fill="#FFD60A" opacity=".25"/>
+    <path d="M12 60l19-17 14 13 12-9 31 23a6 6 0 0 1-6 6H18a6 6 0 0 1-6-6z" fill="url(#im-hill)"/>
+    <path d="M14 78h60" stroke="#B6B6C0" stroke-width="3.2" stroke-linecap="round"/>
+  `;
 
   defs.disk = `
     <defs>
-      <linearGradient id="dk-bg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#F1F1F5"/><stop offset="1" stop-color="#B6B6BF"/></linearGradient>
-      <linearGradient id="dk-top" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFFFFF"/><stop offset="1" stop-color="#E2E2E8"/></linearGradient>
+      <linearGradient id="dkb" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#F7F7FA"/><stop offset=".55" stop-color="#D6D6DE"/><stop offset="1" stop-color="#A7A7B2"/></linearGradient>
+      <linearGradient id="dkt" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFFFFF"/><stop offset="1" stop-color="#E4E4EB"/></linearGradient>
+      <linearGradient id="dks" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="rgba(60,60,67,.24)"/><stop offset="1" stop-color="rgba(60,60,67,.06)"/></linearGradient>
     </defs>
-    <rect x="8" y="20" width="84" height="60" rx="12" fill="url(#dk-bg)" stroke="rgba(60,60,67,.35)" stroke-width="1.6"/>
-    <rect x="8" y="20" width="84" height="20" rx="12" fill="url(#dk-top)"/>
-    <rect x="8" y="58" width="84" height="22" rx="12" fill="rgba(60,60,67,.16)"/>
-    <circle cx="77" cy="69" r="3.2" fill="#30D158"/>
-    <path d="M42 41c1.3-3.4 4.6-5.4 8.6-5.4 1.4 0 2.9.3 4.2.8 1.3-.5 2.8-.8 4.2-.8 4 0 7.3 2 8.6 5.4-3.4.8-5.6 3.2-5.6 6.4 0 3.6 2.8 5.6 4.4 6.2-1.4 3.4-3.8 6.6-6.8 6.6-1.8 0-2.6-1-4.6-1s-2.8 1-4.6 1c-3 0-5.4-3.2-6.8-6.6 1.6-.6 4.4-2.6 4.4-6.2 0-3.2-2.2-5.6-5.6-6.4z" fill="#4A4A52" opacity=".75" transform="translate(-1 -9) scale(.62)"/>`;
+    <rect x="8" y="18" width="84" height="64" rx="13" fill="url(#dkb)" stroke="rgba(60,60,67,.35)" stroke-width="1.6"/>
+    <path d="M8 31a13 13 0 0 1 13-13h58a13 13 0 0 1 13 13v9H8z" fill="url(#dkt)"/>
+    <path d="M8 63h84v6a13 13 0 0 1-13 13H21A13 13 0 0 1 8 69z" fill="url(#dks)"/>
+    <circle cx="78" cy="72" r="3.2" fill="#30D158"/>
+    <g transform="translate(38.6 29.7) scale(1.06)" fill="#585862">${mammothShapes('#585862')}</g>
+  `;
 
   defs.user = `
-    <defs><linearGradient id="us-bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#9CA3AF"/><stop offset="1" stop-color="#4B5563"/></linearGradient></defs>
+    <defs>
+      <linearGradient id="us-bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#A3AAB8"/><stop offset="1" stop-color="#464E5E"/></linearGradient>
+      <linearGradient id="us-fg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFFFFF"/><stop offset="1" stop-color="#DCDCE4"/></linearGradient>
+      <linearGradient id="us-rim" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".5"/><stop offset="1" stop-color="#000" stop-opacity=".25"/></linearGradient>
+    </defs>
     <rect width="100" height="100" rx="50" fill="url(#us-bg)"/>
-    <circle cx="50" cy="38" r="17" fill="#fff"/>
-    <path d="M18 92c4-19 16-28 32-28s28 9 32 28z" fill="#fff"/>`;
+    <circle cx="50" cy="38" r="17" fill="url(#us-fg)"/>
+    <path d="M18 92c4-19 16-28 32-28s28 9 32 28z" fill="url(#us-fg)"/>
+    <rect x=".7" y=".7" width="98.6" height="98.6" rx="49.3" fill="none" stroke="url(#us-rim)" stroke-width="1.4"/>
+  `;
 
   const APPS = ['finder', 'launchpad', 'terminal', 'notes', 'calculator', 'music', 'photos', 'settings', 'trash', 'textedit', 'about', 'update', 'folder', 'doc', 'image', 'disk', 'user'];
 
@@ -353,5 +451,5 @@ const Icons = (() => {
     return wrap(d);
   }
 
-  return { sym, apple, pencil, battery, app, defs };
+  return { sym, apple, mammoth, mammothShapes, pencil, battery, app, defs };
 })();

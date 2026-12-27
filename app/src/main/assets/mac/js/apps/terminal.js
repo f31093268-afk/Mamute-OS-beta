@@ -1,5 +1,5 @@
 /* ==========================================================================
-   ABC macOS — apps/terminal.js
+   Mamute — apps/terminal.js
    Terminal.app: a real (simulated) zsh over the sandboxed filesystem.
    ANSI colours, history, tab completion, pipes and redirects via Shell.
    ========================================================================== */
@@ -335,7 +335,7 @@
     const days = ['dom', 'seg', 'ter', 'qua', 'qui', 'sex', 'sáb'];
     const mon = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez'];
     printAnsi(`\x1b[2mLast login: ${days[dl.getDay()]} ${dl.getDate()} ${mon[dl.getMonth()]} ${U.pad2(dl.getHours())}:${U.pad2(dl.getMinutes())}:${U.pad2(dl.getSeconds())} on ttys000\x1b[0m\n`);
-    printAnsi(`\x1b[1;36mABC macOS Terminal\x1b[0m \x1b[2m— shell zsh simulado, rodando só neste aparelho.\x1b[0m\n`);
+    printAnsi(`\x1b[1;36mMamute Terminal\x1b[0m \x1b[2m— shell zsh simulado, rodando só neste aparelho.\x1b[0m\n`);
     printAnsi(`\x1b[2mDigite \x1b[0m\x1b[1mhelp\x1b[0m\x1b[2m para ver os comandos, ou \x1b[0m\x1b[1mneofetch\x1b[0m\x1b[2m para o cartão do sistema.\x1b[0m\n\n`);
 
     refreshPrompt();

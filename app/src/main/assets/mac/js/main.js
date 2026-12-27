@@ -1,5 +1,5 @@
 /* ==========================================================================
-   ABC macOS — main.js
+   Mamute — main.js
    Starts everything: loads local data, seeds the simulated disk, boots the
    desktop, wires the Android back button, the on-screen keyboard and the
    automatic update check. Preview hooks via URL query (used for testing):
@@ -84,7 +84,7 @@
     if (has('launchpad')) Desktop.openLaunchpad();
     if (has('spotlight')) Desktop.openSpotlight();
     if (params.get('sheet') === 'rename') {
-      UI.sheet({ title: 'Renomear', message: 'Digite o novo nome para “Bem-vindo ao ABC.txt”.', input: true, value: 'Bem-vindo ao ABC.txt', confirmLabel: 'Renomear', selectBase: true });
+      UI.sheet({ title: 'Renomear', message: 'Digite o novo nome para “Bem-vindo ao Mamute.txt”.', input: true, value: 'Bem-vindo ao Mamute.txt', confirmLabel: 'Renomear', selectBase: true });
     }
     if (has('kbd')) { setTimeout(() => onViewport(), 80); }
   }

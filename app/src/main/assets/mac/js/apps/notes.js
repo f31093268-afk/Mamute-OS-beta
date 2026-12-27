@@ -1,6 +1,6 @@
 /* ==========================================================================
-   ABC macOS — apps/notes.js
-   Notas: Apple Notes-style list + editor. Saved to ~/Library/Notes/notes.json
+   Mamute — apps/notes.js
+   Notas: estilo Notas list + editor. Saved to ~/Library/Notes/notes.json
    inside the app's private storage.
    ========================================================================== */
 (() => {
