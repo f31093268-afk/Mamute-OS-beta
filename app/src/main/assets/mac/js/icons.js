@@ -96,6 +96,11 @@ const Icons = (() => {
     stop: '<rect x="6" y="6" width="12" height="12" rx="2.4" fill="currentColor" stroke="none"/>',
     chat: '<path d="M4.2 5.4h15.6a1.6 1.6 0 0 1 1.6 1.6v8.2a1.6 1.6 0 0 1-1.6 1.6H10l-4.6 3.6v-3.6H4.2a1.6 1.6 0 0 1-1.6-1.6V7a1.6 1.6 0 0 1 1.6-1.6z"/><path d="M7.6 9.4h8.8M7.6 12.6h5.6"/>',
     cursor: '<path d="M5.6 3.4l12.8 7.4-5.6 1.4-2.6 5.2z" fill="currentColor" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/>',
+    windows: '<rect x="3.2" y="4.6" width="12.6" height="10.2" rx="2.2"/><path d="M8.2 18.6h10.4a2.2 2.2 0 0 0 2.2-2.2V8.2"/><path d="M6.4 8.4h6.2M6.4 11.4h4"/>',
+    archive: '<rect x="3.6" y="8.2" width="16.8" height="11.4" rx="2.2"/><path d="M3.6 8.2l1.8-3.4h13.2l1.8 3.4"/><path d="M10.2 12h3.6"/>',
+    code: '<path d="M8.4 7.6L3.6 12l4.8 4.4"/><path d="M15.6 7.6L20.4 12l-4.8 4.4"/><path d="M13.6 5.6l-3.2 12.8"/>',
+    shieldCheck: '<path d="M12 3.2l7.4 2.8v5.4c0 4.6-3 7.8-7.4 9.4-4.4-1.6-7.4-4.8-7.4-9.4V6z"/><path d="M8.8 12l2.4 2.4 4-4.4"/>',
+    trunk: '<path d="M3.4 20.4h17.2"/><path d="M5.6 20.4c.4-4.2 2.6-7.4 6.4-9.6"/><path d="M18.4 20.4c-.4-4.2-2.6-7.4-6.4-9.6"/><path d="M12 10.8V7.2"/><path d="M8.9 13.6l-1-2.3M15.1 13.6l1-2.3M12 9.2l-1.4-2.1M12 9.2l1.4-2.1"/>',
   };
 
   function sym(name, cls = '', strokeWidth) {
@@ -502,6 +507,45 @@ const Icons = (() => {
     <path d="M21 50h58M50 21c-11 9-11 49 0 58M50 21c11 9 11 49 0 58" fill="none" stroke="#FFFFFF" stroke-width="3.6" opacity=".85"/>
     <circle cx="50" cy="50" r="7.4" fill="#FFFFFF"/>
   `, { gloss: 0.3 });
+  /* ---- Visualizador Mamute: abre arquivos de Windows, macOS e Linux ---- */
+  defs.viewer = base([['0', '#8BE9FD'], ['.45', '#3B9BFF'], ['1', '#1B4FD8']], `
+    <defs><linearGradient id="vw-pg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFFFFF"/><stop offset="1" stop-color="#E3ECFF"/></linearGradient></defs>
+    <path d="M28 15h28l18 18v47a6 6 0 0 1-6 6H28a6 6 0 0 1-6-6V21a6 6 0 0 1 6-6z" fill="url(#vw-pg)"/>
+    <path d="M56 15l18 18H61a5 5 0 0 1-5-5z" fill="#C6DAFF"/>
+    <path d="M27.4 58c5-8.4 11.4-12.4 18.8-12.4S60 49.6 65 58c-5 8.4-11.4 12.4-18.8 12.4S32.4 66.4 27.4 58z" fill="none" stroke="#1B4FD8" stroke-width="4.2"/>
+    <circle cx="46.2" cy="58" r="6.6" fill="#1B4FD8"/>
+    <circle cx="44.2" cy="56" r="2.1" fill="#FFFFFF" opacity=".85"/>
+  `, { gloss: 0.3 });
+  defs.archive = base([['0', '#FFE08A'], ['.5', '#E8A33C'], ['1', '#A45F18']], `
+    <defs><linearGradient id="ar-bx" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFD07A"/><stop offset="1" stop-color="#D98A2B"/></linearGradient></defs>
+    <path d="M15 38l8-12h54l8 12z" fill="#FFE7A8"/>
+    <rect x="13" y="37" width="74" height="45" rx="7" fill="url(#ar-bx)"/>
+    <path d="M13 44h74" stroke="rgba(255,255,255,.55)" stroke-width="2"/>
+    <rect x="44" y="30" width="12" height="60" fill="#FFFFFF" opacity=".92"/>
+    <g fill="#B5651D">
+      <rect x="46.4" y="34" width="7.2" height="4" rx="1.4"/><rect x="46.4" y="42" width="7.2" height="4" rx="1.4"/><rect x="46.4" y="50" width="7.2" height="4" rx="1.4"/><rect x="46.4" y="58" width="7.2" height="4" rx="1.4"/><rect x="46.4" y="66" width="7.2" height="4" rx="1.4"/><rect x="46.4" y="74" width="7.2" height="4" rx="1.4"/>
+    </g>
+  `, { gloss: 0.28 });
+  defs.code = base([['0', '#4C5A73'], ['.5', '#2C374B'], ['1', '#161D2B']], `
+    <rect x="12" y="18" width="76" height="64" rx="10" fill="rgba(0,0,0,.28)"/>
+    <g fill="none" stroke="#7EE787" stroke-width="6.2" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M36 38L23.6 50 36 62"/><path d="M64 38L76.4 50 64 62"/>
+    </g>
+    <path d="M55.6 33.6L44.4 66.4" stroke="#79C0FF" stroke-width="6" stroke-linecap="round"/>
+  `, { gloss: 0.26 });
+  defs.exe = base([['0', '#B8C4D8'], ['.5', '#66768F'], ['1', '#2B3648']], `
+    <defs><linearGradient id="ex-g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FFFFFF"/><stop offset="1" stop-color="#D5DEEB"/></linearGradient></defs>
+    <path d="M50 21l6.4 4.2 7.6-.6 2.6 7.2 6.4 4.2-2.6 7.2 2.6 7.2-6.4 4.2-2.6 7.2-7.6-.6L50 65.4l-6.4-4.2-7.6.6-2.6-7.2-6.4-4.2 2.6-7.2-2.6-7.2 6.4-4.2 2.6-7.2 7.6.6z" fill="url(#ex-g)" opacity=".95"/>
+    <circle cx="50" cy="43.2" r="12.6" fill="#46566E"/>
+    <circle cx="50" cy="43.2" r="5.4" fill="#E6EDF7"/>
+    <path d="M50 72v10" stroke="#E6EDF7" stroke-width="4" stroke-linecap="round" opacity=".7"/>
+  `, { gloss: 0.3 });
+  defs.pdf = base([['0', '#FF9A8F'], ['.5', '#E53935'], ['1', '#8E1B1B']], `
+    <defs><linearGradient id="pd-pg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFFFFF"/><stop offset="1" stop-color="#FFE9E7"/></linearGradient></defs>
+    <path d="M26 14h30l18 18v48a6 6 0 0 1-6 6H26a6 6 0 0 1-6-6V20a6 6 0 0 1 6-6z" fill="url(#pd-pg)"/>
+    <path d="M56 14l18 18H61a5 5 0 0 1-5-5z" fill="#FFC9C4"/>
+    <text x="47" y="63" text-anchor="middle" font-family="system-ui,-apple-system,sans-serif" font-weight="800" font-size="20" letter-spacing=".4" fill="#D32F2F">PDF</text>
+  `, { gloss: 0.3 });
 
   const BRANDS = {
     steam: { c: [['0', '#5B8DEF'], ['.55', '#1B3C7A'], ['1', '#0B1830']], svg: `<circle cx="50" cy="50" r="26" fill="none" stroke="#fff" stroke-width="5"/><circle cx="39" cy="58" r="7" fill="#fff"/><circle cx="61" cy="40" r="8" fill="#fff"/><path d="M44 55L56 44" stroke="#fff" stroke-width="5" stroke-linecap="round"/>` },
@@ -523,7 +567,15 @@ const Icons = (() => {
     return wrap(base(b.c, b.svg, { gloss: 0.24, border: b.border || 0, dir: b.dir || 'v', seal: false }));
   }
 
-  const APPS = ['finder', 'launchpad', 'terminal', 'notes', 'calculator', 'music', 'photos', 'settings', 'trash', 'textedit', 'about', 'update', 'folder', 'doc', 'image', 'disk', 'user', 'store', 'freefall', 'browser'];
+  /* ---- Security Mamute: escudo com folha de tromba (1.4.0) ---- */
+  defs.security = base([['0', '#8CF3B0'], ['.45', '#1FBF6B'], ['1', '#0A6B3A']], `
+    <path d="M50 13l29 11v21c0 18-11.5 30-29 36-17.5-6-29-18-29-36V24z" fill="url(#sec-sh)"/>
+    <defs><linearGradient id="sec-sh" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFFFFF"/><stop offset="1" stop-color="#D9F7E4"/></linearGradient></defs>
+    <path d="M50 30v38" stroke="#0F8F4C" stroke-width="5" stroke-linecap="round"/>
+    <path d="M50 36c-8 3-12 9-13 17M50 36c8 3 12 9 13 17M50 48c-5 2-8 5-9 9M50 48c5 2 8 5 9 9" fill="none" stroke="#0F8F4C" stroke-width="4" stroke-linecap="round" opacity=".9"/>
+    <circle cx="50" cy="70" r="6.2" fill="#0F8F4C"/>
+  `, { gloss: 0.26 });
+  const APPS = ['finder', 'launchpad', 'terminal', 'notes', 'calculator', 'music', 'photos', 'settings', 'trash', 'textedit', 'about', 'update', 'folder', 'doc', 'image', 'disk', 'user', 'store', 'freefall', 'browser', 'viewer', 'archive', 'code', 'exe', 'pdf', 'security'];
 
   function app(name) {
     if (name === 'disk-utility') name = 'disk';

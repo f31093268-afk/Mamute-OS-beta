@@ -64,5 +64,26 @@
             android:authorities="br.com.abc.macsim.apkprovider"
             android:exported="false"
             android:grantUriPermissions="true" />
+        <!-- Notificações do Android (opcional): só funciona depois que o usuário liga o
+             Mamute OS em Ajustes do Android → Acesso às notificações. Tudo fica no aparelho. -->
+        <service
+            android:name=".MamuteNotifyService"
+            android:exported="false"
+            android:label="Notificações para o Mamute OS"
+            android:permission="android.permission.BIND_NOTIFICATION_LISTENER_SERVICE">
+            <intent-filter>
+                <action android:name="android.service.notification.NotificationListenerService" />
+            </intent-filter>
+        </service>
+        <!-- Security Mamute: firewall local sem root (VpnService). Só é ligado quando o
+             usuário escolhe apps para bloquear e aceita o aviso de VPN do Android. -->
+        <service
+            android:name=".FirewallService"
+            android:exported="false"
+            android:permission="android.permission.BIND_VPN_SERVICE">
+            <intent-filter>
+                <action android:name="android.net.VpnService" />
+            </intent-filter>
+        </service>
     </application>
 </manifest>

@@ -41,6 +41,7 @@
       st.dirty = false;
       updateMeta();
       autoGrow();
+      try { Store.addRecent(path); } catch (e) {}
     }
 
     function autoGrow() {

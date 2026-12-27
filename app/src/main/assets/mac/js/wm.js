@@ -67,6 +67,152 @@ const WM = (() => {
     return { x: 0, y: top, w: v.w, h: Math.max(200, v.h - top - dock) };
   }
 
+  /* ------------------------------------------------------------ encaixe (snap) */
+  function area() {
+    const v = viewport();
+    const top = menubarH();
+    const dock = dockReserve();
+    return { x: 0, y: top, w: v.w, h: Math.max(160, v.h - top - dock) };
+  }
+  function rectForZone(zone) {
+    const a = area();
+    const half = Math.floor(a.w / 2);
+    if (zone === 'left') return { x: a.x, y: a.y, w: half, h: a.h };
+    if (zone === 'right') return { x: a.x + half, y: a.y, w: a.w - half, h: a.h };
+    return { x: a.x, y: a.y, w: a.w, h: a.h };
+  }
+  function tileRect(i, n) {
+    const a = area();
+    let cols = n <= 1 ? 1 : (n === 2 ? 2 : 2);
+    if (a.w < 520) cols = 1; // tela bem estreita: empilha em linhas
+    const rows = Math.ceil(n / cols);
+    const r = Math.floor(i / cols);
+    const c = i % cols;
+    const inRow = (r === rows - 1) ? (n - r * cols) : cols;
+    const cw = Math.floor(a.w / inRow);
+    const ch = Math.floor(a.h / rows);
+    return { x: a.x + c * cw + (inRow > 1 ? 1 : 0), y: a.y + r * ch, w: cw - (inRow > 1 ? 2 : 0), h: ch };
+  }
+  function snapLabel(zone) {
+    return zone === 'left' ? 'Metade esquerda' : zone === 'right' ? 'Metade direita' : 'Tela inteira';
+  }
+  let hintTimer = 0;
+  function showSnapHint(zone) {
+    let el = document.getElementById('snap-hint');
+    if (!el) {
+      el = document.createElement('div');
+      el.id = 'snap-hint';
+      el.innerHTML = '<div class="sh-box"></div><div class="sh-label"></div>';
+      document.getElementById('screen').appendChild(el);
+    }
+    if (!zone) { el.classList.remove('show'); return; }
+    const r = rectForZone(zone);
+    const box = el.querySelector('.sh-box');
+    box.style.left = r.x + 'px'; box.style.top = r.y + 'px'; box.style.width = r.w + 'px'; box.style.height = r.h + 'px';
+    el.querySelector('.sh-label').textContent = snapLabel(zone);
+    el.classList.add('show');
+  }
+  function hideSnapHint() {
+    clearTimeout(hintTimer);
+    const el = document.getElementById('snap-hint');
+    if (el) el.classList.remove('show');
+  }
+  function zoneAt(x, y) {
+    const v = viewport();
+    const top = menubarH();
+    if (y <= top + 8) return 'max';
+    if (x <= 16) return 'left';
+    if (x >= v.w - 16) return 'right';
+    return null;
+  }
+  function animateSnap(win) {
+    win.el.classList.add('snapping');
+    clearTimeout(win._snapT);
+    win._snapT = setTimeout(() => { try { win.el.classList.remove('snapping'); } catch (e) {} }, 260);
+  }
+  /** Encaixa a janela numa zona: 'left', 'right' ou 'max'. */
+  function snap(win, zone, silent) {
+    if (!win || win.closing) return;
+    if (!zone) { unsnap(win); return; }
+    if (!win.snap && !win.maximized) win.prevRect = Object.assign({}, win.rect);
+    else if (!win.prevRect) win.prevRect = computeRect(win.def, {});
+    win.tile = null;
+    win.snap = zone;
+    win.maximized = zone === 'max';
+    win.el.classList.toggle('maximized', zone === 'max');
+    win.el.classList.add('snapped');
+    win.el.dataset.snap = zone;
+    win.rect = rectForZone(zone);
+    animateSnap(win);
+    applyRect(win);
+    if (win.minimized) { win.minimized = false; win.el.style.display = ''; }
+    focus(win, true);
+    if (win._applyNarrow) setTimeout(win._applyNarrow, 30);
+    if (win.inst && win.inst.onResize) setTimeout(() => { try { win.inst.onResize(); } catch (e) {} }, 40);
+    if (!silent) Bus.emit('wm:change');
+    syncBack();
+  }
+  /** Volta a janela ao tamanho livre de antes do encaixe. */
+  function unsnap(win) {
+    if (!win) return;
+    const had = win.snap || win.maximized;
+    win.snap = null; win.tile = null; win.maximized = false;
+    win.el.classList.remove('snapped', 'maximized');
+    win.el.removeAttribute('data-snap');
+    if (had) {
+      win.rect = win.prevRect || computeRect(win.def, {});
+      win.prevRect = null;
+      animateSnap(win);
+      applyRect(win);
+      if (win._applyNarrow) setTimeout(win._applyNarrow, 30);
+      Bus.emit('wm:change');
+    }
+  }
+  function tileTo(win, i, n) {
+    if (!win.snap && !win.maximized) win.prevRect = Object.assign({}, win.rect);
+    else if (!win.prevRect) win.prevRect = computeRect(win.def, {});
+    win.snap = 'tile';
+    win.tile = { i, n };
+    win.maximized = false;
+    win.el.classList.remove('maximized');
+    win.el.classList.add('snapped');
+    win.el.dataset.snap = 'tile';
+    win.rect = tileRect(i, n);
+    animateSnap(win);
+    applyRect(win);
+    if (win.minimized) { win.minimized = false; win.el.style.display = ''; }
+    if (win._applyNarrow) setTimeout(win._applyNarrow, 30);
+    if (win.inst && win.inst.onResize) setTimeout(() => { try { win.inst.onResize(); } catch (e) {} }, 40);
+  }
+  /** Organiza as janelas visíveis: 'side' (lado a lado), 'grid' (grade), 'cascade' (cascata) ou 'stack' (empilhadas). */
+  function arrange(mode) {
+    const vis = wins.filter((w) => !w.minimized && !w.closing);
+    if (!vis.length) return 0;
+    if (mode === 'stack') {
+      vis.forEach((w) => { w.tile = null; w.snap = 'max'; w.maximized = true; w.prevRect = w.prevRect || Object.assign({}, w.rect); w.el.classList.add('maximized', 'snapped'); w.el.dataset.snap = 'max'; w.rect = maximizedRect(); animateSnap(w); applyRect(w); if (w._applyNarrow) setTimeout(w._applyNarrow, 30); });
+    } else if (mode === 'cascade') {
+      const a = area();
+      const n = vis.length;
+      const w = Math.max(280, Math.round(a.w * 0.72)), h = Math.max(200, Math.round(a.h * 0.86));
+      const stepX = Math.max(18, Math.round((a.w - w) / Math.max(1, n)));
+      const stepY = Math.max(10, Math.round((a.h - h) / Math.max(1, n)));
+      vis.forEach((win, i) => {
+        win.tile = null; win.snap = null; win.maximized = false;
+        win.el.classList.remove('snapped', 'maximized'); win.el.removeAttribute('data-snap');
+        win.rect = { x: Math.round(a.x + i * stepX), y: Math.round(a.y + i * stepY), w: Math.min(w, a.w), h: Math.min(h, a.h) };
+        animateSnap(win); applyRect(win);
+        if (win._applyNarrow) setTimeout(win._applyNarrow, 30);
+      });
+    } else {
+      vis.forEach((win, i) => tileTo(win, i, vis.length));
+    }
+    const top = vis[vis.length - 1];
+    focus(active && vis.includes(active) ? active : top, true);
+    Bus.emit('wm:change');
+    syncBack();
+    return vis.length;
+  }
+
   function applyRect(win) {
     const s = win.el.style;
     s.left = win.rect.x + 'px';
@@ -100,6 +246,7 @@ const WM = (() => {
     applyRect(win);
     layer().appendChild(win.el);
     focus(win, true);
+    win.inst = {};
     try {
       win.inst = def.mount(win.bodyEl, win, opts) || {};
     } catch (e) {
@@ -121,6 +268,11 @@ const WM = (() => {
     el.className = 'win';
     el.dataset.app = def.id;
     el.dataset.id = id;
+    try {
+      const z = (typeof Store !== 'undefined' && Store.get('appZoom')) || {};
+      const zv = Number(z[def.id]);
+      if (zv > 0) el.style.setProperty('--azoom', String(Math.max(0.6, Math.min(1.6, zv))));
+    } catch (e) {}
     el.innerHTML = `
       <div class="win-titlebar">
         <div class="traffic">
@@ -133,7 +285,7 @@ const WM = (() => {
       </div>
       <div class="win-body"></div>
       <div class="win-resize" aria-hidden="true"></div>`;
-    const win = { id, appId: def.id, def, el, rect: { x: 0, y: 0, w: 300, h: 300 }, prevRect: null, maximized: false, minimized: false, inst: null, closing: false };
+    const win = { id, appId: def.id, def, el, rect: { x: 0, y: 0, w: 300, h: 300 }, prevRect: null, maximized: false, minimized: false, inst: null, closing: false, snap: null, tile: null };
     win.titleEl = el.querySelector('.win-title');
     win.toolsEl = el.querySelector('.win-tools');
     win.bodyEl = el.querySelector('.win-body');
@@ -170,10 +322,22 @@ const WM = (() => {
   }
 
   function startDrag(win, e) {
+    // Janela maximizada ou encaixada: ao arrastar, volta ao tamanho de antes, sob o dedo (como no Windows 11).
+    if (win.maximized || win.snap) {
+      const pr = win.prevRect || computeRect(win.def, {});
+      const ratio = win.rect.w ? U.clamp((e.clientX - win.rect.x) / win.rect.w, 0.08, 0.92) : 0.5;
+      win.el.classList.remove('maximized', 'snapped', 'snapping');
+      win.el.removeAttribute('data-snap');
+      win.maximized = false; win.snap = null; win.tile = null;
+      win.rect = { x: Math.round(e.clientX - pr.w * ratio), y: Math.round(Math.max(menubarH(), e.clientY - 16)), w: pr.w, h: pr.h };
+      applyRect(win);
+      if (win._applyNarrow) setTimeout(win._applyNarrow, 20);
+    }
     const sx = e.clientX, sy = e.clientY;
     const ox = win.rect.x, oy = win.rect.y;
     const pid = e.pointerId;
     const tb = win.titlebarEl;
+    let zone = null;
     try { tb.setPointerCapture(pid); } catch (err) {}
     win.el.classList.add('dragging');
     const move = (ev) => {
@@ -183,13 +347,18 @@ const WM = (() => {
       const ny = U.clamp(oy + ev.clientY - sy, menubarH(), v.h - 54);
       win.rect.x = Math.round(nx); win.rect.y = Math.round(ny);
       applyRect(win);
+      const z = zoneAt(ev.clientX, ev.clientY);
+      if (z !== zone) { zone = z; showSnapHint(zone); }
     };
     const up = (ev) => {
       if (ev.pointerId !== pid) return;
       win.el.classList.remove('dragging');
+      hideSnapHint();
       tb.removeEventListener('pointermove', move);
       tb.removeEventListener('pointerup', up);
       tb.removeEventListener('pointercancel', up);
+      if (zone) snap(win, zone);
+      zone = null;
     };
     tb.addEventListener('pointermove', move);
     tb.addEventListener('pointerup', up);
@@ -372,17 +541,14 @@ const WM = (() => {
 
   function toggleZoom(win) {
     if (!win) return;
-    if (win.maximized) {
-      win.maximized = false;
-      win.el.classList.remove('maximized');
-      win.rect = win.prevRect || computeRect(win.def, {});
-      win.prevRect = null;
-    } else {
-      win.prevRect = Object.assign({}, win.rect);
-      win.maximized = true;
-      win.el.classList.add('maximized');
-      win.rect = maximizedRect();
-    }
+    if (win.maximized || win.snap) { unsnap(win); return; }
+    win.prevRect = Object.assign({}, win.rect);
+    win.maximized = true;
+    win.snap = 'max';
+    win.el.classList.add('maximized', 'snapped');
+    win.el.dataset.snap = 'max';
+    win.rect = maximizedRect();
+    animateSnap(win);
     applyRect(win);
     setTimeout(() => { try { if (win.inst && win.inst.onResize) win.inst.onResize(); } catch (e) {} }, 30);
     Bus.emit('wm:change');
@@ -423,7 +589,11 @@ const WM = (() => {
   function onViewportChange() {
     wins.forEach((win) => {
       if (win.minimized) return;
-      if (win.maximized) {
+      if (win.tile && win.snap === 'tile') {
+        win.rect = tileRect(win.tile.i, win.tile.n);
+      } else if (win.snap === 'left' || win.snap === 'right' || win.snap === 'max' || win.maximized) {
+        win.rect = rectForZone(win.snap === 'max' || win.maximized ? 'max' : win.snap);
+      } else if (win.maximized) {
         win.rect = maximizedRect();
       } else {
         const v = viewport();
@@ -435,6 +605,7 @@ const WM = (() => {
       applyRect(win);
       if (win._applyNarrow) setTimeout(win._applyNarrow, 0);
     });
+    hideSnapHint();
   }
 
   function list() { return wins.slice(); }
@@ -477,12 +648,15 @@ const WM = (() => {
   }
 
   function syncBack() {
-    const overlays = ['launchpad', 'spotlight', 'control-center', 'menu-layer', 'sheet-layer'];
+    const overlays = ['launchpad', 'spotlight', 'control-center', 'menu-layer', 'sheet-layer', 'mission'];
     const anyOverlay = overlays.some((id) => { const e = document.getElementById(id); return e && !e.classList.contains('hidden'); });
     const anyWin = wins.length > 0;
     const locked = !document.getElementById('lock').classList.contains('hidden') || document.documentElement.classList.contains('booting');
     Native.setBackIntercept(anyOverlay || anyWin || locked);
   }
 
-  return { open, focus, close, minimize, restore, toggleZoom, setTitle, setTools, list, focused, byApp, topVisible, onViewportChange, syncBack, viewport, menubarH, dockReserve, kbdMode };
+  function visible() { return wins.filter((w) => !w.minimized && !w.closing); }
+  return { open, focus, close, minimize, restore, toggleZoom, setTitle, setTools, list, focused, byApp, topVisible, onViewportChange, syncBack, viewport, menubarH, dockReserve, kbdMode, snap, unsnap, arrange, rectForZone, tileRect, snapLabel, visible, hideSnapHint };
 })();
+
+window.WM = WM;

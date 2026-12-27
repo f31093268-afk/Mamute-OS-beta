@@ -15,7 +15,7 @@ const UpdateManager = (() => {
     installing: false, installerOpened: false, needPermission: false,
     error: '',
     lastCheck: Number(Store.get('lastUpdateCheck')) || 0,
-    current: { versionName: info0.versionName || '1.0.0', versionCode: info0.versionCode || 1, repo: info0.repo || 'f31093268-afk/ABC' },
+    current: { versionName: info0.versionName || '1.0.0', versionCode: info0.versionCode || 1, repo: info0.repo || 'f31093268-afk/Mamute-OS-beta' },
   };
   const subs = new Set();
   let notifiedVersion = null;

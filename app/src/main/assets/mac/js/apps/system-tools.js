@@ -71,6 +71,10 @@
           <article><span>Tela</span><b data-v="screen">—</b></article>
           <article><span>CPU / ABI</span><b data-v="cpu">—</b></article>
         </div>
+        <div class="xs-tasks">
+          <div class="xs-tasks-head"><strong>Aplicativos abertos</strong><span class="chip xs-tcount"></span><button class="btn xs-closeall" type="button">Encerrar todas</button></div>
+          <div class="xs-task-list" aria-live="off"></div>
+        </div>
         <div class="xs-actions">
           <button class="btn primary xs-all" type="button">Ver todos os dados do aparelho</button>
           <button class="btn xs-refresh" type="button">Atualizar agora</button>
@@ -117,12 +121,34 @@
         q('[data-v="screen"]').textContent = real && d.screenW ? `${d.screenW}×${d.screenH} · ${d.densityDpi || '?'} dpi` : (real ? '—' : '844×390 · 420 dpi' + ex);
         q('[data-v="cpu"]').textContent = real ? `${d.cores || '—'} núcleos · ${d.abi || '—'}` : '8 núcleos · arm64-v8a' + ex;
       }
+      /* Gerenciador de tarefas: janelas abertas agora, com botão de encerrar */
+      const tlist = q('.xs-task-list');
+      function renderTasks() {
+        const ws = (window.WM && WM.list) ? WM.list().filter((w) => w && w.id !== win.id) : [];
+        q('.xs-tcount').textContent = ws.length ? ws.length + ' aberto(s)' : 'nenhum';
+        if (!ws.length) { tlist.innerHTML = '<div class="xs-task-empty">Nenhum app aberto agora. Abra um app e ele aparece aqui.</div>'; return; }
+        tlist.innerHTML = ws.map((w) => {
+          const def = (window.AppRegistry && AppRegistry[w.appId]) || {};
+          const t = (w.titleEl && w.titleEl.textContent) || '';
+          return '<div class="xs-task"><span class="xs-task-ico">' + Icons.app(w.appId) + '</span><div class="xs-task-tx"><b>' + U.esc(def.name || w.appId) + '</b><small>' + U.esc(t) + '</small></div><button class="btn xs-task-x" type="button" data-win="' + U.esc(w.id) + '">Encerrar</button></div>';
+        }).join('');
+      }
+      tlist.addEventListener('click', (e) => {
+        const b = e.target.closest('.xs-task-x'); if (!b) return;
+        U.haptic(6);
+        const w = WM.list().find((x) => x.id === b.dataset.win);
+        if (w) WM.close(w);
+        renderTasks();
+      });
+      q('.xs-closeall').onclick = () => { U.haptic(8); WM.list().forEach((w) => { if (w.id !== win.id) WM.close(w); }); renderTasks(); };
+      renderTasks();
+      const offWm = Bus.on('wm:change', renderTasks);
       render();
-      timer = setInterval(render, 3000);
+      timer = setInterval(() => { render(); renderTasks(); }, 3000);
       q('.xs-all').onclick = () => { U.haptic(6); WM.open('settings', { pane: 'device' }); };
-      q('.xs-refresh').onclick = () => { U.haptic(6); render(); };
+      q('.xs-refresh').onclick = () => { U.haptic(6); render(); renderTasks(); };
       WM.setTitle(win, 'Monitor Mamute');
-      return { refresh: render, destroy() { clearInterval(timer); } };
+      return { refresh: render, destroy() { clearInterval(timer); if (offWm) offWm(); } };
     },
     menus(win) {
       return [{ title: 'Exibir', items: [

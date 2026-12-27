@@ -30,10 +30,7 @@
       if (entry.name === 'Applications') return Icons.app('launchpad');
       return Icons.app('folder');
     }
-    const k = FS.kindOf(entry.name);
-    if (k === 'image') return Icons.app('image');
-    if (k === 'audio') return Icons.app('music');
-    return Icons.app('doc');
+    return FS.iconFor(entry);
   }
 
   function mount(body, win, opts) {
@@ -89,6 +86,16 @@
           h += `<button class="fd-side-item${p === st.path ? ' on' : ''}" data-path="${U.esc(p)}">${Icons.sym(it.icon)}<span>${U.esc(it.label)}</span></button>`;
         });
       });
+      // Recentes (histórico de arquivos abertos no Visualizador, TextEdit, Fotos e Música)
+      const rec = (Store.get('recent') || []).filter((p) => p && FS.exists(p)).slice(0, 5);
+      if (rec.length) {
+        h += `<div class="fd-side-sec">Recentes</div>`;
+        rec.forEach((p) => {
+          const nm = FS.basename(p);
+          const k = /\.(zip|tar|gz|tgz|rar|7z)$/i.test(nm) ? 'archive' : (/\.(exe|dll|msi|bat|dmg|pkg|app|dylib|deb|rpm|sh|so|appimage)$/i.test(nm) ? 'exe' : (/\.(pdf)$/i.test(nm) ? 'doc' : (/\.(js|json|html|css|py|java|sh)$/i.test(nm) ? 'code' : 'doc')));
+          h += `<button class="fd-side-item fd-side-rec" data-recent="${U.esc(p)}" title="${U.esc(p)}">${Icons.sym(k)}<span>${U.esc(nm)}</span></button>`;
+        });
+      }
       sideEl.innerHTML = h;
     }
 
@@ -164,7 +171,7 @@
     /* ------------------------------------------------------------ Quick Look */
     function renderQl() {
       const old = root.querySelector('.fd-ql');
-      if (!st.ql) { if (old) old.remove(); return; }
+      if (!st.ql) { if (old) old.remove(); if (st.qlUrl) { try { URL.revokeObjectURL(st.qlUrl); } catch (e) {} st.qlUrl = null; } return; }
       const html = `
         <div class="fd-ql">
           <div class="fd-ql-card">
@@ -174,7 +181,7 @@
               <button class="icon-btn" data-ql="close" aria-label="Fechar">${Icons.sym('xmark')}</button>
             </div>
             <div class="fd-ql-body">${st.ql.html}</div>
-            <div class="fd-ql-meta"><span>${U.esc(st.ql.meta)}</span></div>
+            <div class="fd-ql-meta"><span>${U.esc(st.ql.meta)}</span>${st.ql.viewer ? `<button class="fd-ql-open" data-ql="viewer">${Icons.sym('eye', '', 2)}Abrir no Visualizador</button>` : ''}</div>
           </div>
         </div>`;
       if (old) old.outerHTML = html;
@@ -185,14 +192,27 @@
       const p = FS.join(st.path, entry.name);
       if (entry.dir) { navigate(p); return; }
       const k = FS.kindOf(entry.name);
-      if (k === 'text') {
+      if (k === 'text' || k === 'code') {
         const r = FS.read(p);
         if (!r.ok) { UI.toast(r.error || 'Não foi possível abrir'); return; }
-        st.ql = { path: p, html: `<pre>${U.esc(r.data || '(arquivo vazio)')}</pre>`, meta: `${FS.describe(entry)} · ${U.fmtBytes(r.size || 0)} · modificado ${U.fmtFinderDate(entry.mtime)}` };
+        st.ql = { path: p, html: `<pre>${U.esc((r.data || '(arquivo vazio)').slice(0, 40000))}</pre>`, meta: `${FS.describe(entry)} · ${U.fmtBytes(r.size || 0)} · modificado ${U.fmtFinderDate(entry.mtime)}`, viewer: true };
       } else if (k === 'image') {
-        st.ql = { path: p, html: `<div class="empty-state">${Icons.sym('image')}<div class="es-title">Imagem</div><div class="es-sub">${U.esc(entry.name)} — ${U.fmtBytes(entry.size)}</div></div>`, meta: `${FS.describe(entry)} · ${U.fmtBytes(entry.size)}` };
+        const rb = FS.readBytes(p, 12 * 1024 * 1024);
+        if (rb && rb.ok) {
+          const ext = (entry.name.split('.').pop() || '').toLowerCase();
+          const mime = ext === 'svg' ? 'image/svg+xml' : ext === 'png' ? 'image/png' : ext === 'gif' ? 'image/gif' : ext === 'webp' ? 'image/webp' : ext === 'bmp' ? 'image/bmp' : 'image/jpeg';
+          if (st.qlUrl) { try { URL.revokeObjectURL(st.qlUrl); } catch (e) {} }
+          st.qlUrl = URL.createObjectURL(new Blob([rb.bytes], { type: mime }));
+          st.ql = { path: p, html: `<div class="fd-ql-img"><img alt="${U.esc(entry.name)}" src="${st.qlUrl}"></div>`, meta: `${FS.describe(entry)} · ${U.fmtBytes(entry.size)}`, viewer: true };
+        } else {
+          st.ql = { path: p, html: `<div class="empty-state">${Icons.sym('image')}<div class="es-title">Imagem</div><div class="es-sub">${U.esc(entry.name)} — ${U.fmtBytes(entry.size)}</div></div>`, meta: `${FS.describe(entry)} · ${U.fmtBytes(entry.size)}`, viewer: true };
+        }
       } else {
-        st.ql = { path: p, html: `<div class="empty-state">${Icons.sym('doc')}<div class="es-title">Pré-visualização indisponível</div><div class="es-sub">${U.esc(entry.name)} · ${U.fmtBytes(entry.size)}</div></div>`, meta: `${FS.describe(entry)} · ${U.fmtBytes(entry.size)}` };
+        const rb = FS.readBytes(p, 8 * 1024 * 1024);
+        const info = rb && rb.ok && window.MamuteFiles ? MamuteFiles.detect(entry.name, rb.bytes) : null;
+        st.ql = info
+          ? { path: p, html: `<div class="fd-ql-insp"><div class="fd-ql-insp-ico">${fileIcon(entry)}</div><div class="fd-ql-insp-t">${U.esc(info.label)}</div><div class="fd-ql-insp-s"><span class="vw-chip plat-${info.color}"><i></i>${U.esc(info.platform)}</span><span class="vw-chip">${U.esc(info.sizeText)}</span>${info.extractable ? '<span class="vw-chip">Pode extrair</span>' : ''}</div>${info.warning ? `<div class="fd-ql-insp-w">${U.esc(info.warning)}</div>` : ''}</div>`, meta: `${info.label} · ${info.platform} · ${info.signature}`, viewer: true }
+          : { path: p, html: `<div class="empty-state">${Icons.sym('doc')}<div class="es-title">Pré-visualização indisponível</div><div class="es-sub">${U.esc(entry.name)} · ${U.fmtBytes(entry.size)}</div></div>`, meta: `${FS.describe(entry)} · ${U.fmtBytes(entry.size)}`, viewer: true };
       }
       render();
     }
@@ -214,7 +234,45 @@
       const k = FS.kindOf(e.name);
       if (k === 'text') { WM.open('textedit', { path: p }); st.sel = null; render(); return; }
       if (k === 'image') { WM.open('photos', { path: p }); st.sel = null; render(); return; }
-      quickLook(e);
+      if (k === 'video') { WM.open('video-player', { path: p }); st.sel = null; render(); return; }
+      WM.open('viewer', { path: p }); st.sel = null; render();
+    }
+
+    /* ------------------------------------------------------------ compactar / extrair */
+    function compressSelected() {
+      const e = st.entries.find((x) => x.name === st.sel);
+      if (!e || e.virtual) { UI.toast('Selecione um arquivo ou pasta'); return; }
+      const src = FS.join(st.path, e.name);
+      const dot = e.name.lastIndexOf('.');
+      const base = (dot > 0 && !e.dir ? e.name.slice(0, dot) : e.name) || 'arquivo';
+      const dest = FS.uniquePath(st.path, base + '.zip');
+      try {
+        const r = MamuteArchive.compress([src], dest, 'zip');
+        if (!r || !r.ok) throw new Error((r && r.error) || 'falhou');
+        st.sel = FS.basename(dest);
+        render();
+        UI.toast('Compactado em ' + FS.basename(dest) + ' (' + MamuteFiles.fmtBytes(r.size || 0) + ')', 2000);
+      } catch (err) { UI.toast('Não foi possível compactar: ' + (err.message || err), 2400); }
+    }
+    function extractSelected() {
+      const e = st.entries.find((x) => x.name === st.sel);
+      if (!e || e.virtual || e.dir) { UI.toast('Selecione um arquivo compactado'); return; }
+      const p = FS.join(st.path, e.name);
+      const rb = FS.readBytes(p, 24 * 1024 * 1024);
+      if (!rb || !rb.ok) { UI.toast('Não foi possível ler o arquivo'); return; }
+      try {
+        const r = MamuteArchive.extractTo(rb.bytes, e.name, st.path);
+        st.sel = FS.basename(r.target);
+        render();
+        UI.toast('Extraído: ' + r.files + (r.files === 1 ? ' arquivo' : ' arquivos') + ' em “' + FS.basename(r.target) + '”', 2200);
+        U.haptic(10);
+      } catch (err) { UI.toast('Não foi possível extrair: ' + (err.message || err), 2400); }
+    }
+    function canExtract(entry) {
+      if (!entry || entry.dir || entry.virtual) return false;
+      const k = FS.kindOf(entry.name);
+      if (k !== 'archive') return false;
+      return /\.(zip|tar|tgz|gz|tar\.gz)$/i.test(entry.name);
     }
 
     function renameSelected() {
@@ -292,8 +350,12 @@
       const entry = st.entries.find((v) => v.name === name);
       if (!entry) return;
       const items = [];
-      items.push({ label: entry.dir || entry.virtual ? 'Abrir' : 'Abrir com Visualização Rápida', icon: 'arrowUpRight', action: () => { st.sel = name; if (entry.dir || entry.virtual) openEntry(name); else quickLook(entry); } });
-      if (FS.kindOf(entry.name) === 'text' && !entry.dir) items.push({ label: 'Abrir no TextEdit', icon: 'text', action: () => { WM.open('textedit', { path: FS.join(st.path, entry.name) }); } });
+      const k = FS.kindOf(entry.name);
+      items.push({ label: entry.dir || entry.virtual ? 'Abrir' : (k === 'text' || k === 'image' || k === 'code' ? 'Abrir' : 'Abrir no Visualizador Mamute'), icon: 'arrowUpRight', action: () => { st.sel = name; openEntry(name); } });
+      if (!entry.dir && !entry.virtual && k !== 'text' && k !== 'image' && k !== 'code') items.push({ label: 'Visualização Rápida', icon: 'eye', action: () => { st.sel = name; quickLook(entry); } });
+      if (!entry.dir && !entry.virtual && (k === 'code' || k === 'text')) items.push({ label: 'Abrir no TextEdit', icon: 'text', action: () => { WM.open('textedit', { path: FS.join(st.path, entry.name) }); } });
+      if (canExtract(entry)) items.push({ label: 'Extrair aqui', icon: 'archive', action: () => { st.sel = name; render(); extractSelected(); } });
+      if (!entry.virtual && !entry.name.endsWith('.zip')) items.push({ label: 'Comprimir em ZIP', icon: 'archive', action: () => { st.sel = name; render(); compressSelected(); } });
       if (!entry.virtual) {
         items.push({ sep: true });
         items.push({ label: 'Renomear', icon: 'pencil', action: () => { st.sel = name; render(); renameSelected(); } });
@@ -309,6 +371,7 @@
       const ql = ev.target.closest('[data-ql]');
       if (ql) {
         if (ql.dataset.ql === 'close') { st.ql = null; render(); }
+        else if (ql.dataset.ql === 'viewer') { const p = st.ql.path; st.ql = null; render(); WM.open('viewer', { path: p }); }
         else if (ql.dataset.ql === 'rename') { const name = FS.basename(st.ql.path); st.ql = null; st.sel = name; render(); renameSelected(); }
         return;
       }
@@ -347,6 +410,8 @@
     });
 
     sideEl.addEventListener('click', (ev) => {
+      const rc = ev.target.closest('[data-recent]');
+      if (rc) { const p = rc.dataset.recent; st.sideOpen = false; root.classList.remove('side-open'); if (window.openPath) openPath(p); else navigate(FS.dirname(p)); return; }
       const b = ev.target.closest('.fd-side-item');
       if (!b) return;
       navigate(b.dataset.path);
@@ -368,7 +433,11 @@
       if (!d || d.path === st.path || FS.dirname(st.path) === d.path || true) render();
     }, 120);
     const offFs = Bus.on('fs', onFs);
-    const onStore = (d) => { if (d && (d.key === 'username')) { st.path = FS.normalize(st.path); render(); } };
+    const onStore = (d) => {
+      if (!d) return;
+      if (d.key === 'username') { st.path = FS.normalize(st.path); render(); }
+      else if (d.key === 'recent') renderSide();
+    };
     const offStore = Bus.on('store', onStore);
 
     // initial history
@@ -376,9 +445,9 @@
 
     return {
       state: st,
-      newFolder, renameSelected, duplicateSelected, trashSelected, navigate, refresh: render,
+      newFolder, renameSelected, duplicateSelected, trashSelected, compressSelected, extractSelected, navigate, refresh: render,
       onReopen(o) { if (o && o.path) navigate(o.path); },
-      onClose() { offFs(); offStore(); return true; },
+      onClose() { offFs(); offStore(); if (st.qlUrl) { try { URL.revokeObjectURL(st.qlUrl); } catch (e) {} } return true; },
       onBack() {
         if (st.ql) { st.ql = null; render(); return true; }
         if (st.sideOpen) { st.sideOpen = false; root.classList.remove('side-open'); return true; }
@@ -397,6 +466,8 @@
         { title: 'Arquivo', items: [
           { label: 'Nova Janela de Arquivos', icon: 'plus', action: () => WM.open('finder', { path: FS.home() }) },
           { label: 'Nova Pasta', icon: 'folder', action: () => inst && inst.newFolder() },
+          { label: 'Comprimir em ZIP', icon: 'archive', action: () => inst && inst.compressSelected(), disabled: () => !(inst && inst.state.sel) },
+          { label: 'Extrair aqui', icon: 'archive', action: () => inst && inst.extractSelected(), disabled: () => !(inst && inst.state.sel) },
           { sep: true },
           { label: 'Fechar Janela', shortcut: '⌘W', action: () => WM.close(win) },
         ] },

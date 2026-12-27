@@ -3,6 +3,7 @@ package br.com.abc.macsim;
 import android.content.Context;
 import android.os.Environment;
 import android.os.StatFs;
+import android.util.Base64;
 
 import org.json.JSONArray;
 import org.json.JSONObject;
@@ -27,6 +28,8 @@ import java.nio.charset.StandardCharsets;
  */
 public final class Fs {
     private static final long MAX_READ = 2L * 1024 * 1024; // 2 MB
+    /** Limite para leitura/escrita binária (base64) usada pelo Visualizador (ZIP, imagens, PDF…). */
+    public static final long MAX_B64 = 24L * 1024 * 1024; // 24 MB
     private static boolean migrated = false;
 
     private Fs() {}
@@ -187,6 +190,57 @@ public final class Fs {
                 w.write(content == null ? "" : content);
             }
             return ok().toString();
+        } catch (Exception e) {
+            return err("Falha ao salvar: " + e.getMessage()).toString();
+        }
+    }
+
+    /** Lê o arquivo como bytes e devolve em base64 (para o Visualizador Mamute). */
+    public static String readB64(Context ctx, String vpath, int maxBytes) {
+        File f = resolve(ctx, vpath);
+        if (f == null) return err("Caminho inválido").toString();
+        if (!f.exists()) return err("Arquivo não encontrado: " + vpath).toString();
+        if (f.isDirectory()) return err("É uma pasta: " + vpath).toString();
+        long limit = maxBytes > 0 ? Math.min((long) maxBytes, MAX_B64) : MAX_B64;
+        try {
+            long len = f.length();
+            int want = (int) Math.min(len, limit);
+            byte[] data = new byte[want];
+            int off = 0;
+            try (InputStream in = new FileInputStream(f)) {
+                while (off < want) {
+                    int n = in.read(data, off, want - off);
+                    if (n <= 0) break;
+                    off += n;
+                }
+            }
+            if (off < data.length) data = java.util.Arrays.copyOf(data, off);
+            JSONObject o = ok();
+            o.put("data", Base64.encodeToString(data, Base64.NO_WRAP));
+            o.put("size", len);
+            o.put("read", off);
+            o.put("truncated", len > off);
+            return o.toString();
+        } catch (Exception e) {
+            return err("Falha ao ler: " + e.getMessage()).toString();
+        }
+    }
+
+    /** Grava bytes (recebidos em base64) — usado ao extrair ZIP/TAR e ao salvar imagens. */
+    public static String writeB64(Context ctx, String vpath, String b64) {
+        File f = resolve(ctx, vpath);
+        if (f == null) return err("Caminho inválido").toString();
+        try {
+            byte[] data = Base64.decode(b64 == null ? "" : b64, Base64.DEFAULT);
+            if (data.length > MAX_B64) return err("Arquivo grande demais para gravar (limite de 24 MB)").toString();
+            File parent = f.getParentFile();
+            if (parent != null && !parent.exists() && !parent.mkdirs()) return err("Não foi possível criar a pasta").toString();
+            try (FileOutputStream out = new FileOutputStream(f, false)) {
+                out.write(data);
+            }
+            JSONObject o = ok();
+            o.put("size", data.length);
+            return o.toString();
         } catch (Exception e) {
             return err("Falha ao salvar: " + e.getMessage()).toString();
         }

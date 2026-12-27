@@ -2,7 +2,7 @@
   <img src="docs/icon.png" width="128" alt="Ícone do Mamute">
 </p>
 <h1 align="center">Mamute OS</h1>
-<p align="center">Um sistema "de bolso" para Android, em português e travado na horizontal — com configuração inicial, Loja Mamute, terminal funcional, pasta própria <b>Mamute OS</b>, a IA Freefall, efeito gênio ao minimizar janelas e escala automática para qualquer tela. Seus dados ficam só no seu aparelho.</p>
+<p align="center">Um sistema "de bolso" para Android, em português e travado na horizontal — com configuração inicial, Loja Mamute, terminal funcional, pasta própria <b>Mamute OS</b>, a IA Freefall (com modo Offline), o <b>Security Mamute</b> com firewall de verdade, arquivos de Windows, macOS e Linux, várias janelas ao mesmo tempo, efeito gênio e escala automática para qualquer tela. <b>Consumo zero</b>: grátis, sem anúncios, sem contas e sem rede em segundo plano. Seus dados ficam só no seu aparelho.</p>
 <p align="center">
   <a href="../../releases/latest"><b>⬇ Baixar o APK mais recente</b></a>
 </p>
@@ -28,9 +28,75 @@ Nada é enviado para lugar nenhum sem você pedir. Arquivos, notas, compromissos
 | **Em 640×360** | **Em 740×360** | **Em tablet (1024×640)** |
 | ![640×360](docs/screenshots/desktop-640.jpg) | ![740×360](docs/screenshots/desktop-740.jpg) | ![Tablet](docs/screenshots/desktop-tablet.jpg) |
 
+**Novidades da 1.4.0**
+
+| Security Mamute — firewall | Security Mamute — cofre | Security Mamute — scanner |
+| --- | --- | --- |
+| ![Firewall](docs/screenshots/92-security-firewall.jpg) | ![Cofre](docs/screenshots/94-security-cofre.jpg) | ![Scanner](docs/screenshots/93-security-scanner.jpg) |
+| **Visualizador — ZIP** | **Visualizador — .exe do Windows** | **Visualizador — .dmg do macOS** |
+| ![ZIP](docs/screenshots/67-viewer-zip.jpg) | ![EXE](docs/screenshots/68-viewer-exe.jpg) | ![DMG](docs/screenshots/69-viewer-dmg.jpg) |
+| **Tema Mamute** | **Tromba Mamute** | **Freefall Offline** |
+| ![Tema Mamute](docs/screenshots/97-tema-mamute.jpg) | ![Tromba](docs/screenshots/96-tromba.jpg) | ![Freefall Offline](docs/screenshots/98-freefall-offline.jpg) |
+| **Gerenciador de tarefas** | **Notificações do Android** | **Retrato opcional (390×844)** |
+| ![Tarefas](docs/screenshots/99-monitor-tarefas.jpg) | ![Notificações Android](docs/screenshots/100-notificacoes-android.jpg) | ![Retrato](docs/screenshots/101-retrato.jpg) |
+| **Firewall em 640×360** | **Tema Mamute em 640×360** | **Tromba em 640×360** |
+| ![Firewall 640](docs/screenshots/102-security-firewall-640.jpg) | ![Tema 640](docs/screenshots/103-tema-mamute-640.jpg) | ![Tromba 640](docs/screenshots/104-tromba-640.jpg) |
+
 Mais capturas em [`docs/screenshots/`](docs/screenshots/).
 
-## Novidades da versão 1.3.0
+## Novidades da versão 1.4.0
+
+### Arquivos de qualquer sistema (Windows, macOS e Linux)
+O **Arquivos Mamute** e o novo **Visualizador Mamute** abrem o máximo de formatos possível, e o que não dá para abrir é **inspecionado** com nome, tipo, tamanho, sistema de origem, assinatura (magic bytes), hash e um aviso claro do que é só leitura:
+
+- **Compactados de verdade**: ZIP (listar, **criar** e **extrair**), TAR, TAR.GZ e GZ. RAR, 7z, BZIP2 e XZ são reconhecidos pela assinatura e mostrados com os detalhes, mas não são extraídos (o Mamute diz isso na tela, sem fingir).
+- **Textos e códigos**: `.txt`, `.md`, `.json`, `.js`, `.css`, `.html`, `.xml`, `.sh`, `.bat`, `.py`, `.java`, `.c`, `.h`, `.ini`, `.cfg`, `.yaml`, `.csv`, `.log`, `.srt` e muitos outros, com quebra de linha, números de linha e cópia.
+- **Imagens** (png, jpg, gif, webp, bmp, svg), **áudio** (mp3, wav, ogg, m4a, flac, aac) e **vídeo** (mp4, webm, mkv, mov) — os formatos que o WebView do Android toca aparecem direto no Visualizador.
+- **PDF**: o Visualizador abre o PDF do disco para leitura (quando o WebView do aparelho tem leitor de PDF embutido; se não tiver, mostra os detalhes e abre externo pelo navegador).
+- **Programas e pacotes de outros sistemas — só inspeção, nunca execução**: `.exe`, `.dll`, `.lnk`, `.msi`, `.bat` (Windows); `.dmg`, `.pkg`, `.app`, `.dylib` (macOS); `.deb`, `.rpm`, `.AppImage`, `.sh`, `.so` (Linux). O Mamute mostra plataforma, arquitetura (ex.: PE x86-64, Mach-O ARM64, ELF 64-bit), seções e um aviso de que é apenas visualização — ele **não executa** nada desses arquivos (o Android também não executa).
+- **Exemplos para testar**: na primeira abertura são criados arquivos de demonstração em `~/Documentos/Exemplos/` (zip, tar.gz, pdf, exe, dmg, deb, so, dylib, svg, wav, bat, sh, txt).
+- O **Arquivos Mamute 2.0** ganhou copiar, mover, renomear, lixeira com restaurar, tamanho das pastas, histórico de recentes, "Inspecionar" e "Extrair aqui" no menu de contexto.
+
+### Consumo zero
+Tudo é **gratuito**: sem compras, sem assinaturas, sem anúncios, sem contas, sem SDKs de terceiros. O app é leve, **não usa a rede em segundo plano** e não consulta nada sozinho: a internet só é usada quando você toca em **Atualizar** (GitHub), abre um link/pesquisa no navegador, toca em atualizar o **clima** do widget ou pede algo ao Freefall online com a sua chave.
+
+### Mais coisas na tela
+- **Várias janelas ao mesmo tempo** com foco, arrastar, empilhar, minimizar com efeito gênio e **snap** em metades e quartos (arraste até a borda ou use o menu da janela), botão **Organizar janelas** e a **Missão Mamute** (visão de todas as janelas abertas).
+- **Escala da interface de 50% a 150%**, modos **Compacto / Confortável / Expandido**, tamanho das fontes e dos ícones, **zoom independente por aplicativo** (60%–160%), restaurar escala padrão, tudo se ajustando sozinho conforme a tela (640×360, 740×360, 844×390, 915×412, tablet).
+- **Dock personalizável**: tamanho, espaçamento entre ícones, ocultação automática (aparece ao tocar na borda de baixo), ícones no estilo colorido ou **Mamute**.
+- **Janelas redimensionáveis** pelas bordas, botão verde para **tela cheia**, e **retrato opcional** em Ajustes → Escala e Interface → *Permitir retrato* (a paisagem continua sendo o padrão; ao permitir, o sistema solta a tela para o sensor e a interface se adapta ao retrato).
+
+### Widgets de verdade na Área de Trabalho
+- **Relógio** com data e saudação.
+- **Pulso do Mamute**: memória RAM, armazenamento e bateria em anéis.
+- **Clima**: cidade escolhida por você; só acessa a internet quando você toca em atualizar (nada é consultado sozinho).
+- **Agenda**: os próximos compromissos reais do Calendário Mamute.
+- **Disco** e **Aparelho** (compactos; somem em telas baixas para não atrapalhar).
+
+### Central de notificações 2.0 e notificações do Android (opcional)
+A Central de notificações ganhou **histórico** (as últimas notificações ficam guardadas no aparelho), modo **Não Perturbe** e uma seção opcional **"Notificações dos apps"**. Se você quiser, ligue em Ajustes → Privacidade → *Notificações do Android* (ou pelo botão Ativar da Central): o Mamute abre a tela de **Acesso às notificações** do Android, você marca o Mamute OS e, a partir daí, as notificações de WhatsApp, Gmail etc. aparecem na Central e na barra do Mamute. É um `NotificationListenerService` **local**: o Mamute só lê o que o Android entregar e mostra na tela; nada é enviado para fora e você pode desligar quando quiser. Sem essa permissão, nada é lido.
+
+### Security Mamute: central de segurança com firewall de verdade
+Novo app **Security Mamute** com seis abas:
+
+- **Visão geral**: escudo, estado do firewall, alertas (apps com acesso a internet/microfone, arquivos de risco, atualizações).
+- **Firewall (VpnService)**: escolha os apps que não devem usar a rede e toque em **Ligar firewall**. O Mamute OS cria uma **VPN local** (`VpnService`, permissão pedida pelo Android na hora) e **descarta todo o tráfego dos apps marcados** — o bloqueio é real, feito pelo sistema, sem root. Apps não marcados passam normalmente. O Android só permite **uma VPN ativa por vez** (se outro app de VPN estiver ligado, ele é substituído), e o bloqueio é **por aplicativo** — não é um firewall de domínios nem inspeciona o conteúdo das conexões.
+- **Apps e permissões**: lista os apps instalados com as permissões que o Android informa (internet, microfone, câmera, localização, contatos, SMS, telefone, armazenamento…), com busca. É leitura de informação pública do sistema; o Mamute não pede essas permissões para si.
+- **Scanner**: varre a pasta Mamute OS em busca de arquivos com extensões de risco ou assinaturas de executáveis (`.exe`, `.dmg`, `.deb`, `.sh`, `.bat`, `.so`, `.apk`…) e permite inspecionar cada um no Visualizador.
+- **Cofre**: gerenciador de senhas **local** com cofre cifrado (PBKDF2-SHA256 com 120.000 iterações + AES-GCM, usando o WebCrypto do WebView). O arquivo `~/Library/Security/vault.json` só guarda o texto cifrado; sem o PIN ninguém abre — nem o Mamute. O PIN não é guardado em lugar nenhum.
+- **Privacidade**: limpar caches e lixeira, limpar histórico de recentes e de notificações, limpar a área de transferência e verificar atualizações.
+- **O que não é possível sem root** (e o app diz isso na tela): bloquear domínios ou conteúdo dentro do HTTPS, encerrar processos de outros apps, ler o tráfego dos apps ou impedir que um app use dados fora do firewall.
+
+### Freefall Offline, Tromba Mamute e créditos
+- **Freefall Offline**: um provedor novo, sem chave e sem internet, que roda **regras no aparelho** — abre e fecha apps, muda tema, volume e brilho, cria **notas** e **lembretes** de verdade, faz contas, lê bateria e RAM, procura arquivos e responde "quem é você" com honestidade: é um modo de comandos, **não é um modelo de linguagem**. Para conversa livre, os provedores com chave continuam lá (OpenAI, Gemini, OpenRouter, Anthropic e servidor local).
+- **Tromba Mamute**: um **menu radial** que sai do ícone da tromba na barra de menus, com as ações rápidas (Arquivos, Terminal, Freefall, Security Mamute, Janelas, Ajustes). Funciona com toque, setas do teclado, Enter e Esc.
+- **Gerenciador de tarefas** dentro do **Monitor Mamute**: lista os apps abertos agora e tem **Encerrar** (um a um) e **Encerrar todas**.
+- **Tema Mamute**: uma pele própria, em marfim e âmbar (marfim quente, laranja de destaque, papel de parede em tom sépia), além do claro e do escuro — e temas prontos embutidos, sem baixar nada.
+- **Backup e restauração**: exporte a pasta Mamute OS inteira num ZIP e importe de volta depois; o **Mamute Cloud local** continua opcional (uma pasta escolhida por você, desligado por padrão, sem servidor nosso).
+- **Perfis locais**, **Não Perturbe**, **economia de energia**, **alto contraste**, **reduzir movimento** e **pausa das animações** quando a tela não está visível.
+- **Créditos**: em Ajustes → Sobre → **Desenvolvedores: Cauê**. No Freefall Mamute (e em Ajustes → IA) o crédito é **"Ajudado por (o_o)"**.
+
+## Novidades da versão 1.3.0 (base mantida)
 
 ### Configuração inicial obrigatória (5 passos)
 Na primeira abertura (e quando você pedir em Ajustes → Aparelho → *Reabrir configuração inicial*) o Mamute OS mostra um assistente em tela cheia que **não pode ser pulado**: Boas-vindas → Seu perfil (nome, nome curto da conta e cor do avatar) → Visual (tema claro/escuro, papel de parede e cor de destaque) → Senha (abrir sem senha, o padrão, ou usar senha) → Privacidade (duas confirmações). O botão Voltar do Android não fecha o assistente no meio; os dados só são gravados no último passo, e o nome do aparelho é preenchido com o modelo real do celular.
@@ -77,31 +143,34 @@ A interface agora calcula uma escala (`--ui`) a partir do tamanho da tela, usand
 **Sistema**
 
 - Tela de inicialização com o mamute e barra de progresso; tela de bloqueio com data, relógio grande, avatar e senha (opcional).
-- Barra de menus com menu Mamute (Sobre o Mamute, Ajustes Mamute, Atualizações Mamute, Bloquear Tela, Reiniciar, Desligar), nome do app ativo, botão **Atualizar**, Spotlight, Central de Controle, bateria e relógio.
-- Dock flutuante com Arquivos, Launchpad, Loja, Terminal, Notas, Música, Freefall, Ajustes e Lixeira; Launchpad com busca; Spotlight (busca apps, arquivos e ações, e pesquisa no navegador); Central de Controle com Wi-Fi/Bluetooth/AirDrop simulados, brilho, volume, modo escuro e atalho de atualização.
-- Janelas com semáforo (fechar, minimizar com efeito gênio, maximizar), arrastar pela barra de título, foco, redimensionamento e botão Voltar do Android integrado (fecha menus, janelas e overlays em ordem).
-- Tema **Claro** (padrão) e **Escuro**, 8 cores de destaque, 4 papéis de parede (Mar, Sequoia, Sonoma, Ventura), 6 avatares e nome de usuário/Mac editáveis.
+- Barra de menus com menu Mamute (Sobre o Mamute, Ajustes Mamute, Atualizações Mamute, Bloquear Tela, Reiniciar, Desligar), **Tromba Mamute** (menu radial de ações rápidas), nome do app ativo, botão **Atualizar**, Spotlight, Central de Controle, bateria e relógio.
+- Dock flutuante com Arquivos, Launchpad, Loja, Terminal, Notas, Música, Freefall, **Security Mamute**, Ajustes e Lixeira; tamanho, espaçamento, ícone e ocultação automática configuráveis; Launchpad com busca; Spotlight (busca apps, arquivos, notas, eventos e ações, e pesquisa no navegador); Central de Controle com Wi-Fi/Bluetooth/AirDrop simulados, brilho, volume, modo escuro e atalho de atualização.
+- Janelas com semáforo (fechar, minimizar com efeito gênio, maximizar/tela cheia), arrastar pela barra de título, foco, redimensionamento pelas bordas, **snap** em metades e quartos, **Organizar janelas**, **Missão Mamute**, várias janelas ao mesmo tempo e botão Voltar do Android integrado (fecha menus, janelas e overlays em ordem).
+- Temas **Claro** (padrão), **Escuro** e **Mamute** (marfim e âmbar), 8 cores de destaque, papéis de parede embutidos (Mar, Sequoia, Sonoma, Ventura, Auroras animadas) e tema personalizado, 6 avatares, nome de usuário/Mac editáveis, **perfis locais** com pasta própria, modo **Não Perturbe**, **economia de energia**, **alto contraste** e **reduzir movimento**.
 - Gestos de toque: toque longo na Área de Trabalho para criar pasta, mudar papel de parede ou abrir Ajustes; toque longo num ícone para Abrir, Renomear, Duplicar ou jogar na Lixeira.
 
 **Apps**
 
-- **Arquivos Mamute** — navegação por pastas com barra lateral (Área de Trabalho, Documentos, Downloads, Imagens, Música, Filmes, Aplicativos, Lixeira), voltar/avançar, nova pasta, renomear com lápis, mover para a Lixeira, esvaziar Lixeira, grades e listas.
+- **Arquivos Mamute 2.0** — navegação por pastas com barra lateral (Área de Trabalho, Documentos, Downloads, Imagens, Música, Filmes, Aplicativos, Lixeira, Recentes), voltar/avançar, nova pasta, **copiar, mover, renomear, colar**, mover para a **Lixeira com restaurar**, esvaziar Lixeira, **tamanho das pastas**, grades e listas, compactar/extrair ZIP, **Inspecionar** e abrir no **Visualizador Mamute**.
+- **Visualizador Mamute** — abre textos/códigos, imagens, áudio, vídeo, PDF (leitura) e compactados (ZIP/TAR/TAR.GZ/GZ: listar, extrair, criar) e **inspeciona** executáveis e pacotes de Windows, macOS e Linux com assinatura, arquitetura e hash, sem executar nada.
+- **Security Mamute** — firewall real via `VpnService` (bloqueia a rede dos apps marcados), apps e permissões, scanner de arquivos de risco, **cofre de senhas cifrado** (PBKDF2 + AES-GCM), privacidade (limpar caches, lixeira, recentes, área de transferência) e verificação de atualizações.
 - **Terminal Mamute** — shell em JavaScript sobre o disco do Mamute OS com **mais de 50 comandos**: `ls`, `cd`, `pwd`, `cat`, `echo`, `mkdir`, `touch`, `rm`, `mv`, `cp`, `grep`, `find`, `head`, `tail`, `wc`, `sort`, `uniq`, `tree`, `open`, `date`, `whoami`, `hostname`, `uname`, `sw_vers`, `uptime`, `df`, `du`, `free`, `sysinfo`, `getprop`, `lscpu`, `lsblk`, `stat`, `file`, `pkg`, `history`, `which`, `env`, `ps`, `man`, `sudo`, `pbcopy`, `pbpaste`, `seq`, `neofetch`, `clear`, `exit`… com pipes (`|`), redirecionamento (`>`, `>>`), variáveis (`$HOME`, `~`), curingas (`*`), histórico (↑/↓), autocompletar com Tab, cores ANSI, barra de teclas e **ditado por voz**. `curl`, `wget`, `ping`, `ssh` etc. respondem que não há rede — de propósito.
 - **Loja Mamute** — catálogo, busca, categorias, instalar/desinstalar com pastas reais, atalhos para navegador/Play Store.
-- **Freefall Mamute** — IA que vê a tela e age, nos modos Demo, Dry-run, Background, Drive e Guide.
+- **Freefall Mamute** — IA que vê a tela e age, nos modos Demo, Dry-run, Background, Drive e Guide, com provedores **Offline** (regras locais, sem chave e sem internet), OpenAI, Gemini, OpenRouter, Anthropic e servidor local. Crédito: "Ajudado por (o_o)".
 - **TextEdit Mamute** — abre e edita qualquer arquivo de texto do disco; o lápis liga o modo de edição, salva sozinho, conta palavras e ajusta a letra.
 - **Notas Mamute** — notas com título, busca, lápis para renomear, lixeira e data de modificação.
 - **Calculadora Mamute** — display grande e teclado redondo, na paleta clara.
 - **Calendário Mamute** — mês inteiro, navegação, eventos do dia e criação/remoção de compromissos.
 - **Relógio Mamute** — hora, data e cronômetro.
-- **Monitor Mamute**, **Disco Mamute**, **Fotos Mamute**, **Cinema Mamute**, **Música Mamute**, **Sobre o Mamute** e **Ajustes Mamute** (Aparência, Papel de Parede, Dock, Usuário e Senha, Aparelho, IA Freefall, Sobre, Atualizações, Armazenamento e Privacidade).
+- **Monitor Mamute** (CPU, memória, armazenamento, bateria e **gerenciador de tarefas**: apps abertos agora, Encerrar e Encerrar todas), **Disco Mamute**, **Fotos Mamute**, **Cinema Mamute**, **Música Mamute**, **Sobre o Mamute** (Desenvolvedores: **Cauê**) e **Ajustes Mamute** (Escala e Interface com 50%–150%, modos, zoom por app e *Permitir retrato*; Aparência e temas; Papel de Parede; Dock; Notificações Android; Usuário e Senha; Perfis; Backup e Restauração; Aparelho; IA Freefall; Sobre; Atualizações; Armazenamento e Privacidade).
+- **Widgets da Área de Trabalho** — Relógio, Pulso do Mamute (RAM, armazenamento, bateria), Clima (atualizado só quando você toca), Agenda (eventos reais) e Disco/Aparecimento.
 - **Atualizações Mamute** — veja abaixo.
 
 ## Atualização automática (botão "Atualizar")
 
 O botão **Atualizar** fica sempre visível na barra de menus (e também aparece na Central de Controle e em Ajustes → Atualizações Mamute). Ele faz o ciclo completo:
 
-1. **Verifica** a Release mais recente do repositório `f31093268-afk/ABC` no GitHub (API pública de releases).
+1. **Verifica** a Release mais recente do repositório `f31093268-afk/Mamute-OS-beta` no GitHub (API pública de releases).
 2. Compara a versão da Release com a versão instalada. Se houver uma nova, mostra as novidades e o botão **Baixar e Instalar** (e uma notificação).
 3. **Baixa** o APK anexado à Release (tem preferência pelo arquivo `Mamute-*.apk`) para o cache do app, com barra de progresso e conferência de SHA-256 quando o GitHub informa o hash.
 4. **Abre o instalador do Android** para esse APK (via `FileProvider` próprio, só leitura). O Android sempre pede uma confirmação — toque em **Instalar**.
@@ -117,6 +186,12 @@ Cada versão nova precisa ser publicada como uma **Release** do GitHub com o APK
 - **Microfone (opcional, no ditado do Terminal e do Freefall):** a permissão `RECORD_AUDIO` só é pedida quando você toca em Ditar e confirma o aviso. O áudio vai para o **serviço de reconhecimento de voz do Android** instalado no aparelho; conforme o aparelho e esse serviço, o processamento pode ser **remoto**. O Mamute não grava nem guarda o áudio.
 - O app não tem permissão de armazenamento externo, câmera, contatos ou localização. Fotos e vídeos são importados pelo seletor do Android (SAF) e **copiados** para a pasta Mamute OS.
 - Os comandos de rede do Terminal (`curl`, `wget`, `ping`, `ssh`…) são bloqueados de propósito.
+- **Firewall (VpnService):** só é ligado quando você toca em *Ligar firewall* no Security Mamute e aceita a permissão de VPN do Android. O túnel é local (não passa por servidor nenhum); os apps marcados têm o tráfego descartado. Desligar o firewall no app (ou nas configurações do Android) encerra o túnel.
+- **Notificações do Android (opcional):** só depois que você habilita o Mamute OS em Configurações → Acesso às notificações. O serviço só lê título/texto/app das notificações e guarda as últimas no aparelho (histórico da Central, que você pode limpar); nada é enviado para fora.
+- **Cofre de senhas:** fica cifrado em `~/Library/Security/vault.json` no aparelho; o PIN não é armazenado e não há recuperação sem ele.
+- **Clima:** só consulta o serviço público (open-meteo.com) quando você toca em atualizar no widget, usando a cidade que você digitou; nada é consultado em segundo plano.
+- **Backup:** o ZIP de backup é gerado e lido só no aparelho, na pasta que você escolher.
+- **Permissões novas no manifesto:** `ACCESS_NETWORK_STATE` (saber se há rede) e `REQUEST_INSTALL_PACKAGES` (instalador do botão Atualizar); os serviços `FirewallService` (`BIND_VPN_SERVICE`) e `MamuteNotifyService` (`BIND_NOTIFICATION_LISTENER_SERVICE`) só funcionam com a sua autorização explícita no Android.
 
 ## Instalar
 
@@ -124,7 +199,7 @@ Cada versão nova precisa ser publicada como uma **Release** do GitHub com o APK
 2. Toque no arquivo e permita "instalar apps desconhecidos" para o navegador/gerenciador de arquivos, se o Android pedir.
 3. Abra o **Mamute OS** (segure o celular na horizontal). Na primeira vez aparece a **configuração inicial** em 5 passos.
 
-Quem já tem a 1.2.0 instalada pode tocar em **Atualizar** dentro do app: ele encontra a 1.3.0, baixa e abre o instalador. Quem já usava senha continua com a senha antiga (a configuração inicial não volta numa atualização).
+Quem já tem uma versão anterior instalada pode tocar em **Atualizar** dentro do app: ele encontra a 1.4.0, baixa e abre o instalador. Quem já usava senha continua com a senha antiga e todos os arquivos da pasta Mamute OS (a configuração inicial não volta numa atualização).
 
 Requisitos: Android 7.0 (API 24) ou mais recente, com Android System WebView atualizado.
 
@@ -135,17 +210,17 @@ O projeto não usa Gradle nem Android Studio: é um `build.sh` que chama as ferr
 ```bash
 # Requisitos: JDK 17+ (javac), Android SDK com platforms/android-36 e build-tools/36.0.0
 ANDROID_SDK=/caminho/do/android-sdk ./build.sh
-# gera dist/Mamute-v1.3.0.apk (assinado)
+# gera dist/Mamute-v1.4.0.apk (assinado)
 ```
 
 O script: gera `BuildConfig.java` → `aapt2 compile` + `aapt2 link` (recursos, ícones e assets) → `javac` (Java 8, contra `android.jar`) → `d8` → `zipalign` → `apksigner`.
 
-Os ícones do app são gerados por `python3 tools/make_icons.py`; as capturas deste README saem de `python3 tools/shoot.py` (67 cenários, incluindo 640×360, 740×360, 915×412, tablet 1024×640 e o Cinema com um WebM de teste em `tools/fixtures/`), e os testes funcionais de `python3 tools/functest.py` (153 verificações).
+Os ícones do app são gerados por `python3 tools/make_icons.py`; as capturas deste README saem de `python3 tools/shoot.py` (106 cenários, incluindo 640×360, 740×360, 915×412, tablet 1024×640, retrato 390×844 e o Cinema com um WebM de teste em `tools/fixtures/`), e os testes funcionais de `python3 tools/functest.py` (244 verificações).
 
 Estrutura:
 
 ```
-app/src/main/java/br/com/abc/macsim/   camada Android (MainActivity, Bridge, Fs, Updater, ApkProvider)
+app/src/main/java/br/com/abc/macsim/   camada Android (MainActivity, Bridge, Fs, Updater, ApkProvider, FirewallService, MamuteNotifyService)
 app/src/main/assets/mac/               interface do "computador" (HTML/CSS/JS, fontes, imagens, áudio)
 app/src/main/res/                      ícone adaptativo + ícones legados + tema
 keystore/abc-release.jks               chave de assinatura (veja abaixo)
@@ -156,7 +231,11 @@ tools/                                 scripts usados no desenvolvimento (ícone
 
 ## Freefall: crédito e licença
 
-O **Freefall Mamute** é inspirado no [Freefall](https://github.com/walidboulanouar/freefall) de Walid Boulanouar (licença **MIT**; site oficial [freefall.run](https://freefall.run)). Foi feita apenas a leitura do repositório e da documentação para entender os comandos (`open`, `click`, `type`, `key`, `point`, `done`, `say`), a grade 0–1000 e os modos (Dry-run, Background, Drive, Guide; Demo sem chave; Esc duas vezes para parar). **Nenhum código foi copiado** — a implementação do Mamute (interface, plano, execução, ponteiro e captura de tela) foi escrita do zero em JavaScript para o WebView Android. Nenhum instalador ou script do site foi baixado ou executado. O crédito aparece na própria janela do app ("inspirado no Freefall (MIT)").
+O **Freefall Mamute** é inspirado no [Freefall](https://github.com/walidboulanouar/freefall) de Walid Boulanouar (licença **MIT**; site oficial [freefall.run](https://freefall.run)). Foi feita apenas a leitura do repositório e da documentação para entender os comandos (`open`, `click`, `type`, `key`, `point`, `done`, `say`), a grade 0–1000 e os modos (Dry-run, Background, Drive, Guide; Demo sem chave; Esc duas vezes para parar). **Nenhum código foi copiado** — a implementação do Mamute (interface, plano, execução, ponteiro e captura de tela) foi escrita do zero em JavaScript para o WebView Android. Nenhum instalador ou script do site foi baixado ou executado. O crédito aparece na própria janela do app ("inspirado no Freefall (MIT)"), e o app traz o crédito **"Ajudado por (o_o)"**.
+
+## Ideias de código aberto (1.4.0)
+
+Na 1.4.0 o Mamute OS olhou para ideias de projetos abertos conhecidos — **Linux Mint / Cinnamon** (painéis e "janela de exposição" → Missão Mamute), **XFCE** (snap em metades e organização de janelas), **KDE Plasma** (KRunner/Spotlight e widgets na área de trabalho), **GNOME** (visão de atividades, Não Perturbe, alto contraste e reduzir movimento), **Termux** (terminal com barra de teclas e pacotes) e o próprio **Cutefish** (já citado acima). **Nenhum código desses projetos foi copiado**: tudo foi escrito do zero em HTML/CSS/JS; a referência foi só de comportamento e ideias, e as licenças deles (GPL/LGPL/MIT/BSD) continuam valendo para os projetos originais.
 
 ## REA e programas open-source analisados
 
@@ -200,27 +279,31 @@ Em até 6 horas (ou assim que o app abrir), o botão **Atualizar** no app já en
 
 ## O que foi testado
 
-- **Interface web (o "computador" em si)** executada em Chromium headless **em paisagem**: 844×390 (celular comum, densidade 2×, toque), 640×360, 740×360, 915×412 e tablet 1024×640 — inicialização, bloqueio com e sem senha, Área de Trabalho com widgets, configuração inicial (5 passos), Loja (explorar, instalados, app instalado), Freefall (Demo, Dry-run, Guide, recusa de Background no Demo, parada com Esc duas vezes, resposta do provedor simulada), Terminal (digitado, ditado, `sysinfo`, `df`, `free`, `pkg`, `neofetch`), Arquivos, Notas, TextEdit, Calculadora, Calendário, Música, Fotos, Relógio, Monitor, Disco, Cinema (pôster, tocando, controles escondidos, 640×360), Sobre o Mamute, todos os painéis de Ajustes (incluindo Aparelho, IA Freefall e Privacidade), Atualizações Mamute, Launchpad, Spotlight, Central de Controle, efeito gênio e a escala em cinco tamanhos de tela. As capturas finais foram revisadas.
-- **Testes funcionais automatizados** em 844×390 (153 verificações, todas passando):
-  - instalação nova: tema claro, papel "Mar", sem senha, bloqueio manual com "Entrar"; ativar/alterar/desligar/religar senha; migração de instalação antiga preservando senha e tema;
-  - **configuração inicial**: abre na primeira vez, não tem botão de pular, o Voltar é bloqueado, passo 2 recusa nome vazio, passos 3–5, privacidade obrigatória, concluir grava `setupDone`, nome, usuário e tema, preenche o aparelho com o modelo real e fecha o assistente;
-  - **Loja**: catálogo com 12 apps, instalar Discord cria `/Aplicativos/discord.app` e a pasta de dados, registra e lista como instalado, abre a janela do app; desinstalar remove as duas pastas, libera espaço e desregistra;
-  - **pasta Mamute OS**: caminho termina em "Mamute OS", `Leia-me do Mamute OS.txt` existe, Ajustes → Aparelho mostra modelo, GB e o caminho da pasta;
-  - **Terminal**: `sysinfo` com modelo e Android reais, `df -h`, `free -h`, `pkg search/install/list/remove` (instala e remove pasta de verdade), `neofetch`;
-  - **Freefall**: provedor Demo e Dry-run por padrão, Dry-run não abre janelas, Guide só aponta, Demo recusa Background, Esc duas vezes para uma requisição em andamento, chave salva só no aparelho, resposta do provedor simulada exibida;
-  - **navegador padrão**: o Spotlight oferece "Pesquisar no navegador" e abre `google.com/search?q=praia` via `Native.openUrl`;
-  - **efeito gênio**: minimizar aplica a curva (`clip-path` em polígono) e esconde a janela ao fim; restaurar pelo Dock anima e devolve a janela à posição e tamanho originais, sem `transform`/`clip-path` sobrando;
-  - **escala**: `--ui` calculado para 640×360, 740×360, 844×390, 915×412 e 1024×640, sem estouro de página e com o Dock dentro da tela e abaixo da barra de menus;
-  - Terminal digitado e autocompletar, ditado com ponte de voz simulada, Notas, Calculadora, Relógio, Monitor (12 cartões), Disco, Cinema (tocar, pausar, buscar, ±10 s, sair/continuar, Esc, arquivo inválido, trocar vídeo, fechar), marca Mamute, privacidade (nenhuma requisição externa no teste) e nenhum erro de página.
-- **APK 1.3.0 (versionCode 5)**: compilado, alinhado e assinado com a mesma keystore; `apksigner` confirmou o certificado SHA-256 `a8bf698d769177508fe2893475a496e3faf4103f15a365cafd9927006871f1aa`; `aapt2 dump badging` confirmou pacote `br.com.abc.macsim`, rótulo **Mamute OS**, versão 1.3.0/5, `sensorLandscape`, permissões `INTERNET`, `ACCESS_NETWORK_STATE`, `RECORD_AUDIO`, `REQUEST_INSTALL_PACKAGES` e as consultas de navegadores/Play Store. Tamanho e SHA-256 do APK estão na Release v1.3.0.
+- **Testes funcionais automatizados** (`tools/functest.py`) em Chromium headless 844×390: **244 verificações, todas passando** (base da 1.3.0 + bloco novo da 1.4.0). O bloco 1.4.0 cobre:
+  - **Tromba Mamute**: o botão da barra abre o menu radial, tem as ações (Arquivos, Terminal, Freefall, Security Mamute, Janelas, Ajustes) e uma delas abre a janela certa.
+  - **Tema Mamute**, ícone do Dock (`dockIco`) e widgets novos (Pulso, Clima, Agenda, Disco) presentes e com dados.
+  - **Security Mamute**: 6 abas; firewall liga/desliga pelo botão (com a ponte Android simulada, registrando os apps marcados); scanner encontra os arquivos de exemplo com extensões de risco; cofre: criar PIN, adicionar senha, trancar, PIN errado é recusado, PIN certo abre e mostra a senha, o arquivo em disco só tem texto cifrado.
+  - **Créditos**: Sobre → Desenvolvedores mostra **Cauê**; Freefall e Ajustes → IA mostram **Ajudado por (o_o)**.
+  - **Freefall Offline**: conta ("quanto é 12*3+4?" → 40), cria nota de verdade em `notes.json`, cria lembrete em `events.json`, diz com honestidade que é modo de comandos; **Freefall online** com resposta do provedor simulada → executa a ação (abre o app pedido) e mostra o resultado.
+  - **Notificações do Android (simuladas)**: a Central mostra a seção "Notificações dos apps" com o item de exemplo (WhatsApp) e o botão de ativar acesso.
+  - **Backup ZIP**: exportar gera o ZIP e importar restaura o conteúdo.
+  - **Gerenciador de tarefas** no Monitor: lista os apps abertos (sem a própria janela) e "Encerrar" fecha o app escolhido.
+  - **Zoom por app**: abrir um app com zoom 1.2 aplica `--azoom` na janela (bug corrigido nesta versão).
+  - **Pausa de animações** (`?paused=1` → `html.paused`) e **retrato** (390×844 com `Permitir retrato`: orientação vira `sensor`, interface se adapta e widgets de topo somem para não cobrir a tela).
+  - Nenhum erro de página e nenhuma requisição externa durante os testes.
+- **Capturas em paisagem e retrato** (`tools/shoot.py`, **106 cenários**): 844×390, 640×360, 740×360, 915×412, tablet 1024×640 e retrato 390×844 — inclui as 15 capturas novas (Security Mamute nas abas visão geral/firewall/scanner/cofre/apps, Tromba, tema Mamute, Freefall Offline, Monitor com tarefas, notificações Android, retrato e versões 640×360). As capturas finais foram revisadas à mão.
+- **APK 1.4.0 (versionCode 6)**: compilado, alinhado e assinado com a mesma keystore; `apksigner` confirmou o certificado SHA-256 `a8bf698d769177508fe2893475a496e3faf4103f15a365cafd9927006871f1aa`; `aapt2 dump badging` confirmou pacote `br.com.abc.macsim`, rótulo **Mamute OS**, versão 1.4.0/6, `sensorLandscape`, permissões `INTERNET`, `ACCESS_NETWORK_STATE`, `RECORD_AUDIO`, `REQUEST_INSTALL_PACKAGES` e os serviços `FirewallService` e `MamuteNotifyService`. Tamanho e SHA-256 do APK estão na Release v1.4.0.
+- **Release v1.4.0 publicada** no GitHub (`f31093268-afk/Mamute-OS-beta`) com o APK anexado; o APK público foi baixado de volta e o SHA-256 comparado com o local.
 
 ## O que não foi testado
 
 - **Execução num aparelho Android real**: o ambiente de desenvolvimento não tem emulador nem aparelho, então a camada Android (WebView, bridge `Native`, `ActivityManager`/`StatFs`/bateria, importação SAF, download do APK e instalador do sistema) foi revisada no código e compilada, mas não executada. O primeiro uso real deve ser observado com atenção.
-- **Importação de fotos e vídeos pelo seletor do Android (SAF)** e a cópia para a pasta Mamute OS: o fluxo foi revisado no código; no navegador de teste a importação de imagem/vídeo foi validada pelo caminho de pré-visualização (input de arquivo) e o aviso de que a importação real acontece no app Android.
-- **Captura de tela do Freefall no Android** (`captureScreen`), o envio real a OpenAI/Gemini/OpenRouter/Anthropic/servidor local e a execução de `click`/`type`/`key` de verdade: no teste, a ponte de IA foi simulada e o modo Demo/Dry-run/Guide foi validado de ponta a ponta.
-- **Chrome/Firefox/Play Store de verdade**: as intents foram compiladas e o redirecionamento foi validado com o `openUrl` simulado.
-- **Efeito gênio e escala num aparelho real**: medidos no Chromium headless (desempenho e ausência de estouro de layout); o FPS numa WebView de celular modesto não foi medido.
-- **Atualização 1.2.0 → 1.3.0 por cima num celular de verdade**: o fluxo foi validado com o GitHub simulado e a Release v1.3.0 está publicada com o APK anexado.
-- **Ditado por voz nativo** (`SpeechRecognizer`) e o comportamento de cada serviço de voz.
-- **Cinema com MP4/H.264 no WebView**: o teste usou WebM no Chromium headless.
+- **Firewall de verdade (`FirewallService`/VpnService)**: o código Java foi compilado e a interface foi testada com a ponte simulada (o teste registra quais apps seriam bloqueados). Criar o túnel, pedir a permissão de VPN e descartar o tráfego de verdade só dá para conferir num aparelho Android — inclusive o comportamento quando outro app de VPN está ativo.
+- **Notificações do Android de verdade (`MamuteNotifyService`)**: compilado; a leitura real de notificações de WhatsApp/Gmail depende de o usuário habilitar o Acesso às notificações no aparelho.
+- **Retrato nativo**: a troca de orientação (`setRequestedOrientation` para `sensor`) foi compilada e testada com a ponte simulada (o layout em 390×844 foi verificado no navegador); a rotação física no aparelho não.
+- **WebCrypto (cofre) no WebView**: no Chromium headless o PBKDF2 + AES-GCM funcionou; em WebViews antigos (Android 7–8 sem atualização) o WebCrypto pode não existir — nesse caso o cofre avisa em vez de guardar senha sem cifrar.
+- **Freefall online com chaves reais** (OpenAI, Gemini, OpenRouter, Anthropic, servidor local): validado com o provedor simulado; a chamada HTTP real e o formato de cada API não foram exercitados aqui.
+- **Freefall Offline**: é um interpretador de comandos por regras no aparelho (contas, notas, lembretes, abrir apps, procurar arquivos, bateria/RAM, data) — **não é um modelo de linguagem**; não conversa livremente.
+- **Clima real**: o widget chama a API pública open-meteo.com somente ao tocar em atualizar; no teste, a resposta foi simulada. Depende de o aparelho ter internet e de o serviço estar acessível.
+- **Importação de fotos e vídeos pelo seletor do Android (SAF)**, **captura de tela do Freefall no Android**, **Chrome/Firefox/Play Store de verdade**, **ditado por voz nativo** e **Cinema com MP4/H.264 no WebView**: seguem como na 1.3.0 (revisados no código ou testados com ponte simulada).
+- **Atualização 1.3.0 → 1.4.0 por cima num celular de verdade**: o fluxo foi validado com o GitHub simulado e a Release v1.4.0 está publicada com o APK anexado.

@@ -10,6 +10,7 @@ const WALLPAPERS = {
   sequoia: { name: 'Sequoia', src: 'img/wall-sequoia.jpg' },
   sonoma: { name: 'Sonoma', src: 'img/wall-sonoma.jpg' },
   ventura: { name: 'Ventura', src: 'img/wall-ventura.jpg' },
+  aurora: { name: 'Aurora animada', src: 'img/wall-aurora.svg', live: true },
 };
 window.WALLPAPERS = WALLPAPERS;
 
@@ -176,7 +177,21 @@ const UI = (() => {
   }
 
   /* ---------------------------------------------------------------- notify */
+  function pushNotifHistory(o) {
+    try {
+      const hist = Array.isArray(Store.data.notifHistory) ? Store.data.notifHistory.slice() : [];
+      hist.unshift({ title: o.title || 'Notificação', text: o.text || '', time: Date.now(), icon: o.histIcon || '' });
+      Store.data.notifHistory = hist.slice(0, 30);
+      Store._scheduleSave();
+      const ds = window.Desktop && window.Desktop.state;
+      if (ds) ds.notifUnread = (ds.notifUnread || 0) + 1;
+      const b = document.getElementById('mb-cc');
+      if (b) b.classList.toggle('has-notif', true);
+    } catch (e) {}
+  }
   function notify(o = {}) {
+    pushNotifHistory(o);
+    if (Store.get('dnd')) return () => {};
     const stack = document.getElementById('notif-stack');
     if (!stack) return () => {};
     const el = document.createElement('div');
@@ -238,6 +253,7 @@ function openPath(path, appId) {
   else if (k === 'image') WM.open('photos', { path });
   else if (k === 'audio') WM.open('music', { path });
   else if (k === 'video') WM.open('video-player', { path });
+  else if (window.AppRegistry && AppRegistry.viewer) WM.open('viewer', { path });
   else UI.toast('Não há nenhum app para abrir este tipo de arquivo');
 }
 window.openPath = openPath;
@@ -248,24 +264,72 @@ window.openPath = openPath;
 const Desktop = (() => {
   const ICON_CC = Icons.sym('cc');
 
-  const DOCK_APPS = ['finder', 'launchpad', 'store', 'terminal', 'notes', 'music', 'freefall', 'settings'];
-  const LP_ORDER = ['finder', 'launchpad', 'store', 'freefall', 'terminal', 'notes', 'textedit', 'calculator', 'calendar', 'clock', 'system-monitor', 'disk-utility', 'video-player', 'music', 'photos', 'settings', 'about', 'update'];
+  const DOCK_APPS = ['finder', 'launchpad', 'store', 'terminal', 'notes', 'music', 'freefall', 'security', 'settings'];
+  const LP_ORDER = ['finder', 'launchpad', 'store', 'viewer', 'security', 'freefall', 'terminal', 'notes', 'textedit', 'calculator', 'calendar', 'clock', 'system-monitor', 'disk-utility', 'video-player', 'music', 'photos', 'settings', 'about', 'update'];
   /* Apps do sistema + apps instalados pela Loja Mamute (storeapp:<id>) */
   function lpApps() {
     const ids = LP_ORDER.concat(Object.keys(AppRegistry).filter((id) => id.indexOf('storeapp:') === 0));
     return ids.map((id) => AppRegistry[id]).filter(Boolean);
   }
 
-  const state = { booted: false, locked: false, overlay: null, dockSize: 40, booting: false, menus: [] };
+  const state = { booted: false, locked: false, overlay: null, dockSize: 40, booting: false, menus: [], notifUnread: 0 };
   const qs = (id) => document.getElementById(id);
 
   /* ---------------------------------------------------------------- theme */
+  function mixWhite(hex, t) {
+    const n = parseInt(String(hex).slice(1), 16);
+    const r = (n >> 16) & 255, g = (n >> 8) & 255, b = n & 255;
+    const m = (c) => Math.round(c + (255 - c) * t).toString(16).padStart(2, '0');
+    return '#' + m(r) + m(g) + m(b);
+  }
   function applyTheme() {
     const dark = !!Store.get('dark');
     document.documentElement.setAttribute('data-theme', dark ? 'dark' : 'light');
-    const a = ACCENTS[Store.get('accent')] || ACCENTS.blue;
+    // Tema (skin) embutido: 'classic' (claro/escuro) ou 'mamute' (identidade própria: marfim, tinta verde-água e presa âmbar).
+    document.documentElement.dataset.skin = Store.get('skin') === 'mamute' ? 'mamute' : 'classic';
+    let a = ACCENTS[Store.get('accent')] || ACCENTS.blue;
+    if (Store.get('accent') === 'custom') {
+      const hex = String(Store.get('accentCustom') || '').trim();
+      if (/^#[0-9a-fA-F]{6}$/.test(hex)) a = { name: 'Personalizada', hex: hex, hi: mixWhite(hex, 0.24) };
+    }
+    // No tema Mamute, o destaque padrão (azul) vira âmbar; uma cor escolhida por você continua valendo.
+    if (Store.get('skin') === 'mamute' && (!Store.get('accent') || Store.get('accent') === 'blue')) a = { name: 'Âmbar Mamute', hex: '#c26a24', hi: '#e08a3c' };
     document.documentElement.style.setProperty('--accent', a.hex);
     document.documentElement.style.setProperty('--accent-hi', a.hi);
+  }
+  /* Aparência 1.4.0: densidade, tamanho de fontes/ícones, acessibilidade,
+     economia de energia, Dock automático e zoom por aplicativo. */
+  function applyLook() {
+    const root = document.documentElement;
+    const dens = Store.get('uiDensity') || 'comfortable';
+    const fs = U.clamp((Number(Store.get('fontScale')) || 100) / 100, 0.7, 1.8);
+    const ic = U.clamp((Number(Store.get('iconScale')) || 100) / 100, 0.7, 1.5);
+    root.style.setProperty('--fs', fs.toFixed(3));
+    root.style.setProperty('--ic', ic.toFixed(3));
+    root.dataset.density = dens;
+    root.classList.toggle('hc', !!Store.get('highContrast'));
+    root.classList.toggle('rm', !!Store.get('reduceMotion'));
+    root.classList.toggle('eco', !!Store.get('eco'));
+    root.classList.toggle('dock-auto', !!Store.get('dockAutoHide'));
+    root.dataset.dockico = Store.get('dockIco') === 'mamute' ? 'mamute' : 'color';
+    applyOrientation();
+    const z = Store.get('appZoom') || {};
+    if (window.WM && WM.list) {
+      WM.list().forEach((w) => {
+        const v = Number(z[w.appId]);
+        w.el.style.setProperty('--azoom', v > 0 ? String(U.clamp(v, 0.6, 1.6)) : '1');
+      });
+    }
+    const da = qs('dock-area');
+    if (da && !Store.get('dockAutoHide')) da.classList.remove('peek');
+  }
+  /* Orientação (1.4.0): paisagem por padrão; "Permitir retrato" nos Ajustes solta a tela
+     para o sensor e a interface ganha regras próprias para retrato. */
+  function applyOrientation() {
+    const allow = !!Store.get('allowPortrait');
+    const mode = allow ? 'sensor' : 'landscape';
+    try { if (Native.setOrientation && state._orientSent !== mode) { state._orientSent = mode; Native.setOrientation(mode); } } catch (e) {}
+    document.documentElement.dataset.orient = window.innerWidth > window.innerHeight ? 'landscape' : 'portrait';
   }
   function applyWallpaper() {
     const w = WALLPAPERS[Store.get('wallpaper')] || WALLPAPERS.mar;
@@ -536,6 +600,68 @@ const Desktop = (() => {
   }
 
   /* ---------------------------------------------------------------- widgets */
+  /* Widgets 1.4.0: relógio, Pulso do Mamute (RAM, disco e bateria num só anel),
+     Agenda (eventos reais do Calendário), Clima (só busca na internet quando
+     você toca em atualizar, com a cidade que você escolher), Armazenamento e Aparelho. */
+  function nextEvent() {
+    try {
+      const r = FS.read(FS.join(FS.home(), 'Library', 'Calendar', 'events.json'));
+      if (!r || !r.ok) return null;
+      const arr = JSON.parse(r.data || '[]');
+      const now = new Date();
+      const p2 = (n) => String(n).padStart(2, '0');
+      const key = (d) => d.getFullYear() + '-' + p2(d.getMonth() + 1) + '-' + p2(d.getDate());
+      const today = key(now), tomorrow = key(new Date(now.getTime() + 86400000));
+      const hm = p2(now.getHours()) + ':' + p2(now.getMinutes());
+      const list = (Array.isArray(arr) ? arr : []).filter((e) => e && e.date && e.date >= today)
+        .sort((a, b) => (a.date + ' ' + (a.time || '23:59')).localeCompare(b.date + ' ' + (b.time || '23:59')));
+      const hit = list.find((e) => e.date > today || (e.time || '23:59') >= hm);
+      if (!hit) return null;
+      const when = hit.date === today ? 'Hoje' : (hit.date === tomorrow ? 'Amanhã' : hit.date.slice(8, 10) + '/' + hit.date.slice(5, 7));
+      return { title: hit.title || 'Evento', time: hit.time || '', when };
+    } catch (e) { return null; }
+  }
+  function weatherLabel(code) {
+    code = Number(code) || 0;
+    if (code === 0) return ['Céu limpo', 'sun'];
+    if (code <= 2) return ['Poucas nuvens', 'sun'];
+    if (code === 3) return ['Nublado', 'cloud'];
+    if (code === 45 || code === 48) return ['Névoa', 'cloud'];
+    if (code >= 51 && code <= 57) return ['Garoa', 'cloud'];
+    if (code >= 61 && code <= 67) return ['Chuva', 'cloud'];
+    if (code >= 71 && code <= 77) return ['Neve', 'cloud'];
+    if (code >= 80 && code <= 82) return ['Pancadas', 'cloud'];
+    if (code >= 85 && code <= 86) return ['Neve', 'cloud'];
+    if (code >= 95) return ['Trovoada', 'cloud'];
+    return ['Tempo', 'cloud'];
+  }
+  async function chooseCity() {
+    const cur = Store.get('weatherCity') || {};
+    const v = await UI.sheet({ title: 'Cidade do clima', message: 'Digite a cidade. O Mamute só acessa a internet para buscar o clima quando você toca em atualizar — nada é consultado sozinho.', input: true, value: cur.name || '', placeholder: 'Ex.: São Paulo', confirmLabel: 'Buscar agora' });
+    if (v == null) return null;
+    const q = String(v).trim();
+    if (!q) { UI.toast('Digite o nome de uma cidade', 1800); return null; }
+    try {
+      const r = await fetch('https://geocoding-api.open-meteo.com/v1/search?count=1&language=pt&format=json&name=' + encodeURIComponent(q));
+      const j = await r.json();
+      const hit = (j.results || [])[0];
+      if (!hit) { UI.toast('Não encontrei “' + q + '”. Tente outro nome.', 2400); return null; }
+      Store.set('weatherCity', { name: hit.name + (hit.admin1 ? ', ' + hit.admin1 : ''), lat: hit.latitude, lon: hit.longitude });
+      return await refreshWeather(true);
+    } catch (e) { UI.toast('Sem conexão com a internet agora', 2200); return null; }
+  }
+  async function refreshWeather(quiet) {
+    const c = Store.get('weatherCity');
+    if (!c || !c.name) return chooseCity();
+    try {
+      const r = await fetch('https://api.open-meteo.com/v1/forecast?latitude=' + c.lat + '&longitude=' + c.lon + '&current=temperature_2m,weather_code&daily=temperature_2m_max,temperature_2m_min&timezone=auto&forecast_days=1');
+      const j = await r.json();
+      const cur = j.current || {}, dl = j.daily || {};
+      Store.set('weather', { city: c.name, temp: Math.round(Number(cur.temperature_2m)), code: Number(cur.weather_code) || 0, min: Math.round(Number((dl.temperature_2m_min || [])[0])), max: Math.round(Number((dl.temperature_2m_max || [])[0])), at: Date.now() });
+      if (!quiet) UI.toast('Clima atualizado', 1400);
+      return Store.get('weather');
+    } catch (e) { UI.toast('Não deu para atualizar o clima agora', 2200); return null; }
+  }
   function renderWidgets() {
     const host = qs('widgets');
     if (!host) return;
@@ -550,13 +676,56 @@ const Desktop = (() => {
     const usedPct = total > 0 ? Math.max(0, Math.min(100, Math.round((1 - free / total) * 100))) : 0;
     const name = Store.get('fullName') || Store.get('username') || '';
     const batt = Number(info.batteryLevel);
+    const hasBatt = Number.isFinite(batt) && batt >= 0;
+    const ramT = Number(info.ramTotal) || 0, ramA = Number(info.ramAvail) || 0;
+    const ramPct = ramT > 0 ? Math.max(0, Math.min(100, Math.round((1 - ramA / ramT) * 100))) : null;
+    const diskPct = total > 0 ? usedPct : null;
+    const battPct = hasBatt ? Math.max(0, Math.min(100, Math.round(batt))) : null;
+    const levels = [ramPct, diskPct, battPct].filter((x) => x != null);
+    const top = levels.length ? Math.max.apply(null, levels) : 0;
+    const mood = !levels.length ? 'Sem leitura' : (top < 70 ? 'Tranquilo' : (top < 90 ? 'Atenção' : 'No limite'));
+    const ring = (r, pct, color, label) => {
+      const c = 2 * Math.PI * r;
+      const v = pct == null ? 0 : pct;
+      return `<circle cx="24" cy="24" r="${r}" fill="none" stroke="rgba(120,140,160,.22)" stroke-width="3.4"/><circle cx="24" cy="24" r="${r}" fill="none" stroke="${color}" stroke-width="3.4" stroke-linecap="round" stroke-dasharray="${(c * v / 100).toFixed(1)} ${c.toFixed(1)}" transform="rotate(-90 24 24)" opacity="${pct == null ? 0.25 : 1}"><title>${label}</title></circle>`;
+    };
+    const ev = nextEvent();
+    const w = Store.get('weather') || null;
+    const wCity = Store.get('weatherCity') || null;
+    const wl = w ? weatherLabel(w.code) : ['', 'cloud'];
+    const wWhen = w && w.at ? new Date(w.at).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }) : '';
     const model = info.model || 'Android';
     const hello = name ? 'Olá, ' + name.split(' ')[0] : 'Bem-vindo';
+    const pulseLine = [ramPct != null ? 'RAM ' + ramPct + '%' : null, battPct != null ? 'Bateria ' + battPct + '%' : null].filter(Boolean).join(' · ');
     host.innerHTML = `
       <button class="wg wg-clock" data-open="clock" aria-label="Abrir Relógio">
         <span class="wg-time">${U.fmtClock(d)}</span>
         <span class="wg-date">${U.esc(U.fmtLockDate(d))}</span>
         <span class="wg-hi">${U.esc(hello)}</span>
+      </button>
+      <button class="wg wg-pulse" data-open="system-monitor" aria-label="Pulso do Mamute: ${mood}. Abrir o Monitor do Sistema">
+        <span class="pl-ring"><svg viewBox="0 0 48 48" aria-hidden="true">${ring(20, ramPct, 'var(--accent)', 'Memória RAM')}${ring(15, diskPct, '#ff9f0a', 'Armazenamento')}${ring(10, battPct, '#30d158', 'Bateria')}</svg></span>
+        <span class="pl-txt"><span class="wg-k">${Icons.sym('cpu')} Pulso</span><b>${mood}</b><small>${pulseLine || 'Toque para ver o Monitor'}</small></span>
+      </button>
+      <div class="wg wg-weather" role="group" aria-label="Clima">
+        ${w && wCity ? `
+          <button class="wg-w-main" data-wx="city" aria-label="Trocar a cidade do clima">
+            <span class="wg-k">${Icons.sym(wl[1])} Clima</span>
+            <b>${Math.round(Number(w.temp))}° ${U.esc(wl[0])}</b>
+            <small>${U.esc(w.city)}${wWhen ? ' · ' + wWhen : ''}</small>
+          </button>
+          <button class="wg-w-refresh" data-wx="refresh" aria-label="Atualizar o clima agora">${Icons.sym('refresh')}</button>
+        ` : `
+          <button class="wg-w-main" data-wx="city" aria-label="Escolher a cidade do clima">
+            <span class="wg-k">${Icons.sym('sun')} Clima</span>
+            <b>Escolher cidade</b>
+            <small>Internet só quando você atualizar</small>
+          </button>
+        `}
+      </div>
+      <button class="wg wg-agenda" data-open="calendar" aria-label="Abrir o Calendário">
+        <span class="wg-k">${Icons.sym('calendar')} Agenda</span>
+        ${ev ? `<b>${U.esc(ev.title)}</b><small>${U.esc(ev.when)}${ev.time ? ' · ' + U.esc(ev.time) : ''}</small>` : `<b>Nada marcado</b><small>Toque para abrir o Calendário</small>`}
       </button>
       <button class="wg wg-disk" data-open="disk-utility" aria-label="Abrir Utilitário de Disco">
         <span class="wg-k">${Icons.sym('harddrive')} Armazenamento</span>
@@ -567,13 +736,18 @@ const Desktop = (() => {
       <button class="wg wg-dev" data-open="settings:device" aria-label="Ver dados do aparelho">
         <span class="wg-k">${Icons.sym('cpu')} Aparelho</span>
         <b>${U.esc(String(model))}</b>
-        <small>${info.android ? 'Android ' + U.esc(String(info.android)) : 'Android'}${info.cores ? ' · ' + info.cores + ' núcleos' : ''}${Number.isFinite(batt) && batt >= 0 ? ' · ' + Math.round(batt) + '%' : ''}</small>
+        <small>${info.android ? 'Android ' + U.esc(String(info.android)) : 'Android'}${info.cores ? ' · ' + info.cores + ' núcleos' : ''}${hasBatt ? ' · ' + Math.round(batt) + '%' : ''}</small>
       </button>`;
-    host.querySelectorAll('.wg').forEach((b) => b.addEventListener('click', () => {
+    host.querySelectorAll('.wg[data-open]').forEach((b) => b.addEventListener('click', () => {
       U.haptic(6);
       const t = b.dataset.open;
       if (t.indexOf('settings:') === 0) WM.open('settings', { pane: t.split(':')[1] });
       else WM.open(t);
+    }));
+    host.querySelectorAll('[data-wx]').forEach((b) => b.addEventListener('click', (e) => {
+      e.stopPropagation(); U.haptic(6);
+      if (b.dataset.wx === 'refresh') refreshWeather(false);
+      else chooseCity();
     }));
   }
 
@@ -607,15 +781,20 @@ const Desktop = (() => {
     return Math.max(0.94, Math.min(1.12, Math.round(k * 1000) / 1000));
   }
   function applyScale() {
-    const k = uiScale();
+    const k = Math.round(uiScale() * U.clamp((Number(Store.get('uiScale')) || 100) / 100, 0.5, 1.5) * densityFactor() * 1000) / 1000;
     const root = document.documentElement;
     if (root.style.getPropertyValue('--ui') !== String(k)) root.style.setProperty('--ui', String(k));
-    root.dataset.ui = k < 0.98 ? 'sm' : (k > 1.08 ? 'lg' : 'md');
+    root.dataset.ui = k < 0.9 ? 'xs' : (k < 0.98 ? 'sm' : (k > 1.08 ? 'lg' : 'md'));
+  }
+  function densityFactor() {
+    const d = Store.get('uiDensity') || 'comfortable';
+    return d === 'compact' ? 0.9 : (d === 'expanded' ? 1.12 : 1);
   }
   function dockWant() {
     const want = Number(Store.get('dockSize')) || 50;
     const land = window.innerWidth > window.innerHeight && window.innerHeight <= 520;
-    return (land ? Math.min(want, 38) : want) * uiScale();
+    const k = Math.round(uiScale() * U.clamp((Number(Store.get('uiScale')) || 100) / 100, 0.5, 1.5) * densityFactor() * 1000) / 1000;
+    return (land ? Math.min(want, 38) : want) * k;
   }
 
   function layoutDock() {
@@ -624,7 +803,8 @@ const Desktop = (() => {
     if (!dock || !dock.children.length) return;
     const want = dockWant();
     const size = Math.round(Math.max(26, Math.min(want, dockMaxSize())));
-    const gap = Math.max(3, Math.min(Math.round(want * 0.16), Math.round(size * 0.18)));
+    const extra = Math.max(0, Math.min(18, Number(Store.get('dockGap')) || 0));
+    const gap = Math.max(2, Math.min(Math.round(want * 0.16) + extra, Math.round(size * 0.45)));
     state.dockSize = size;
     dock.style.setProperty('--dock-size', size + 'px');
     dock.style.setProperty('--dock-gap', gap + 'px');
@@ -649,6 +829,8 @@ const Desktop = (() => {
     if (!it) return;
     const id = it.dataset.app;
     U.haptic(8);
+    const da = qs('dock-area');
+    if (da && Store.get('dockAutoHide')) { clearTimeout(dockPeekTimer); da.classList.remove('peek'); }
     if (id === 'launchpad') { bounce(it); openLaunchpad(); return; }
     bounce(it);
     if (id === 'trash') { WM.open('finder', { path: FS.join(FS.home(), '.Trash') }); return; }
@@ -683,6 +865,14 @@ const Desktop = (() => {
   }
   function resetDockMag() {
     document.querySelectorAll('.dock-item').forEach((it) => { it.style.transform = ''; });
+  }
+  let dockPeekTimer = null;
+  function peekDock(ms) {
+    const da = qs('dock-area');
+    if (!da) return;
+    da.classList.add('peek');
+    clearTimeout(dockPeekTimer);
+    dockPeekTimer = setTimeout(() => da.classList.remove('peek'), ms || 4200);
   }
 
   /* ---------------------------------------------------------------- desktop icons */
@@ -739,12 +929,98 @@ const Desktop = (() => {
 
   /* ---------------------------------------------------------------- overlays */
   function closeOverlays() {
-    const lp = qs('launchpad'), sp = qs('spotlight'), cc = qs('control-center');
+    const lp = qs('launchpad'), sp = qs('spotlight'), cc = qs('control-center'), mc = qs('mission');
     if (lp) { lp.classList.add('hidden'); lp.innerHTML = ''; }
     if (sp) { sp.classList.add('hidden'); sp.innerHTML = ''; }
     if (cc) { cc.classList.add('hidden'); }
+    if (mc) { mc.classList.add('hidden'); mc.innerHTML = ''; }
+    const nc = qs('notif-center');
+    if (nc) { nc.classList.add('hidden'); nc.innerHTML = ''; }
+    const nBtn = qs('mb-notif'); if (nBtn) nBtn.classList.remove('open');
     const ccBtn = qs('mb-cc'); if (ccBtn) ccBtn.classList.remove('open');
+    const wBtn = qs('mb-windows'); if (wBtn) wBtn.classList.remove('open');
     state.overlay = null;
+  }
+
+  /* ---- Visão de Janelas (Mission Control) ---- */
+  function winStateText(w) {
+    if (w.minimized) return 'Minimizada';
+    if (w.snap === 'left') return 'Metade esquerda';
+    if (w.snap === 'right') return 'Metade direita';
+    if (w.maximized) return 'Tela inteira';
+    if (w.snap === 'tile') return 'Lado a lado';
+    return 'Aberta';
+  }
+  function renderMission() {
+    const el = qs('mission');
+    if (!el) return;
+    const all = WM.list().filter((w) => !w.closing);
+    const vis = all.filter((w) => !w.minimized).sort((a, b) => (+b.el.style.zIndex) - (+a.el.style.zIndex));
+    const min = all.filter((w) => w.minimized);
+    const cards = vis.concat(min).map((w, i) => {
+      const name = (w.def && w.def.name) || w.appId;
+      const title = (w.titleEl && w.titleEl.textContent || '').trim() || name;
+      const ico = Icons.app((w.def && w.def.icon) || w.appId);
+      return `<div class="mc-card${w.minimized ? ' min' : ''}${w === WM.focused() ? ' act' : ''}" data-win="${w.id}" style="animation-delay:${Math.min(i * 24, 200)}ms">
+        <button class="mc-main" data-mc-act="focus" data-win="${w.id}">
+          <span class="mc-ico">${ico}</span>
+          <span class="mc-txt"><span class="mc-app">${U.esc(name)}</span><span class="mc-title">${U.esc(title)}</span></span>
+          <span class="mc-state">${winStateText(w)}</span>
+        </button>
+        <div class="mc-btns">
+          <button data-mc-act="focus" data-win="${w.id}">${Icons.sym('expand', '', 2.2)}Focar</button>
+          <button data-mc-act="min" data-win="${w.id}">${Icons.sym('minus', '', 2.4)}Minimizar</button>
+          <button data-mc-act="close" data-win="${w.id}" class="danger">${Icons.sym('xmark', '', 2.4)}Fechar</button>
+        </div>
+      </div>`;
+    }).join('');
+    const body = all.length ? `<div class="mc-grid">${cards}</div>` : `<div class="mc-empty"><div class="mc-empty-ico">${Icons.sym('windows', '', 1.6)}</div><div class="mc-empty-t">Nenhuma janela aberta</div><div class="mc-empty-s">Abra apps pelo Launchpad ou pelo Dock — eles aparecem aqui para você organizar.</div><button class="mc-btn primary" data-mc-act="launchpad">${Icons.sym('grid')}Abrir Launchpad</button></div>`;
+    el.innerHTML = `
+      <div class="mc-head">
+        <div class="mc-h-title"><span class="mc-h-ico">${Icons.sym('windows', '', 1.8)}</span><div><div class="mc-h-name">Visão de Janelas</div><div class="mc-h-sub">${all.length ? all.length + (all.length === 1 ? ' janela aberta' : ' janelas abertas') + ' · toque para focar, arraste para mover' : 'Sua área de trabalho está limpa'}</div></div></div>
+        <div class="mc-actions">
+          <button class="mc-btn" data-mc-act="arrange" data-mode="side" ${all.length < 1 ? 'disabled' : ''}>${Icons.sym('windows', '', 2)}Lado a lado</button>
+          <button class="mc-btn" data-mc-act="arrange" data-mode="grid" ${all.length < 1 ? 'disabled' : ''}>${Icons.sym('grid', '', 2)}Grade</button>
+          <button class="mc-btn" data-mc-act="arrange" data-mode="cascade" ${all.length < 1 ? 'disabled' : ''}>${Icons.sym('copy', '', 2)}Cascata</button>
+          <button class="mc-btn" data-mc-act="arrange" data-mode="stack" ${all.length < 1 ? 'disabled' : ''}>${Icons.sym('expand', '', 2.2)}Empilhar</button>
+          <button class="mc-btn" data-mc-act="minall" ${all.length < 1 ? 'disabled' : ''}>${Icons.sym('minus', '', 2.4)}Minimizar todas</button>
+          <button class="mc-btn primary" data-mc-act="close-all-mission">${Icons.sym('check', '', 2.4)}Concluir</button>
+        </div>
+      </div>
+      ${body}`;
+  }
+  function openMission() {
+    const el = qs('mission');
+    if (!el) return;
+    if (state.overlay === 'mission') { closeMission(); return; }
+    closeOverlays();
+    state.overlay = 'mission';
+    renderMission();
+    el.classList.remove('hidden');
+    const b = qs('mb-windows'); if (b) b.classList.add('open');
+    if (window.WM) WM.syncBack();
+  }
+  function closeMission() {
+    const el = qs('mission');
+    if (!el || el.classList.contains('hidden')) return;
+    el.classList.add('hidden'); el.innerHTML = '';
+    state.overlay = null;
+    const b = qs('mb-windows'); if (b) b.classList.remove('open');
+    if (window.WM) WM.syncBack();
+  }
+  function syncNotifDot() {
+    const b = qs('mb-cc');
+    if (b) b.classList.toggle('has-notif', (state.notifUnread || 0) > 0);
+  }
+  function syncWindowsBadge() {
+    const b = qs('mb-windows');
+    if (!b) return;
+    const n = WM.list().filter((w) => !w.closing).length;
+    b.classList.toggle('has-wins', n > 0);
+    b.setAttribute('aria-label', n ? `Janelas abertas: ${n}` : 'Nenhuma janela aberta');
+    const c = b.querySelector('.mb-win-count');
+    if (c) c.textContent = String(n);
+    if (state.overlay === 'mission') renderMission();
   }
 
   /* ---- Launchpad ---- */
@@ -808,6 +1084,27 @@ const Desktop = (() => {
       }
     };
     walk(home, 0);
+    // Notas (título e conteúdo) e eventos do calendário também entram na busca.
+    try {
+      const nr = FS.read(FS.join(home, 'Library', 'Notes', 'notes.json'));
+      if (nr && nr.ok) {
+        (JSON.parse(nr.data || '[]') || []).forEach((n) => {
+          if (!n || out.length > 20) return;
+          if (String(n.title || '').toLowerCase().includes(ql) || String(n.body || '').toLowerCase().includes(ql)) {
+            out.push({ kind: 'note', title: n.title || 'Nota', sub: 'Nota · Notas Mamute', ico: Icons.app('notes'), run: () => WM.open('notes') });
+          }
+        });
+      }
+      const er = FS.read(FS.join(home, 'Library', 'Calendar', 'events.json'));
+      if (er && er.ok) {
+        (JSON.parse(er.data || '[]') || []).forEach((e) => {
+          if (!e || out.length > 20) return;
+          if (String(e.title || '').toLowerCase().includes(ql)) {
+            out.push({ kind: 'event', title: e.title, sub: 'Evento · ' + e.date + (e.time ? ' ' + e.time : ''), ico: Icons.app('calendar'), run: () => WM.open('calendar') });
+          }
+        });
+      }
+    } catch (e) {}
     // Sem buscador próprio: o texto livre vira pesquisa no Chrome/Firefox padrão do aparelho.
     out.push({ kind: 'web', title: `Pesquisar “${q}” no navegador`, sub: `Abre no ${(Native.defaultBrowser && Native.defaultBrowser()) || 'Chrome ou Firefox'}`, ico: Icons.sym('globe', 'sys'), run: () => Native.openUrl('https://www.google.com/search?q=' + encodeURIComponent(q)) });
     return out.slice(0, 15);
@@ -885,6 +1182,9 @@ const Desktop = (() => {
           <button data-a="dark" class="${Store.get('dark') ? 'on' : ''}">${Icons.sym('moon')}Escuro</button>
           <button data-a="lock">${Icons.sym('lock')}Bloquear</button>
           <button data-a="widgets" class="${Store.get('widgets') !== false ? 'on' : ''}">${Icons.sym('grid')}Widgets</button>
+          <button data-a="dnd" class="${Store.get('dnd') ? 'on' : ''}" aria-pressed="${Store.get('dnd') ? 'true' : 'false'}" aria-label="Não Perturbe" title="Não Perturbe">${Icons.sym('moon')}Silêncio</button>
+          <button data-a="eco" class="${Store.get('eco') ? 'on' : ''}" aria-pressed="${Store.get('eco') ? 'true' : 'false'}" aria-label="Economia de energia" title="Economia de energia">${Icons.sym('cpu')}Eco</button>
+          <button data-a="notif" aria-label="Central de Notificações" title="Central de Notificações">${Icons.sym('bell')}Avisos${(Store.data.notifHistory || []).length ? `<b class="cc-nbadge">${Math.min(99, (Store.data.notifHistory || []).length)}</b>` : ''}</button>
         </div>
       </div>
       <div class="cc-card wide cc-brilho">
@@ -920,10 +1220,66 @@ const Desktop = (() => {
     if (window.WM) WM.syncBack();
   }
 
+  /* ---- Central de Notificações (histórico) ---- */
+  /* Notificações do Android (1.4.0, opcional): lidas pelo NotificationListenerService e
+     mostradas aqui, na Central. Nada sai do aparelho. */
+  function androidNotifs() {
+    try { const r = Native.androidNotifs(); return { enabled: !!(r && r.enabled), list: (r && r.list) || [] }; } catch (e) { return { enabled: false, list: [] }; }
+  }
+  function androidNotifHtml() {
+    const a = androidNotifs();
+    if (!a.enabled) {
+      return `<div class="nc-and"><div class="nc-and-head"><span class="nc-and-ico">${Icons.sym('bell', '', 1.8)}</span><div><b>Notificações dos apps</b><small>Opcional: mostre aqui as notificações do WhatsApp, Gmail e outros. Elas são lidas no próprio aparelho.</small></div><button class="nc-btn primary" data-nc="and-on">Ativar</button></div></div>`;
+    }
+    return `<div class="nc-and"><div class="nc-and-head"><span class="nc-and-ico on">${Icons.sym('bell', '', 1.8)}</span><div><b>Notificações dos apps</b><small>${a.list.length ? a.list.length + ' lida(s) do Android · só neste aparelho' : 'Ligado. Quando um app notificar, aparece aqui.'}</small></div><button class="nc-btn" data-nc="and-clear" ${a.list.length ? '' : 'disabled'}>Limpar</button></div></div>`;
+  }
+  function renderNotifCenter() {
+    const el = qs('notif-center');
+    if (!el) return;
+    const hist = Array.isArray(Store.data.notifHistory) ? Store.data.notifHistory : [];
+    const and = androidNotifs();
+    const andRows = and.enabled ? and.list.slice(0, 20).map((n) => `<div class="nc-row"><span class="nc-ico">${Icons.sym('bell', '', 2)}</span><span class="nc-body"><span class="nc-t">${U.esc(n.app || n.pkg || '')}${n.title ? ' · ' + U.esc(n.title) : ''}</span>${n.text ? `<span class="nc-s">${U.esc(n.text)}</span>` : ''}</span><span class="nc-time">Android</span></div>`).join('') : '';
+    const rows = hist.map((h) => `<div class="nc-row"><span class="nc-ico">${Icons.sym(h.icon || 'bell', '', 2)}</span><span class="nc-body"><span class="nc-t">${U.esc(h.title || '')}</span>${h.text ? `<span class="nc-s">${U.esc(h.text)}</span>` : ''}</span><span class="nc-time">${U.esc(U.timeAgo(h.time))}</span></div>`).join('');
+    const total = hist.length + (and.enabled ? and.list.length : 0);
+    el.innerHTML = `
+      <div class="nc-card">
+        <div class="nc-head">
+          <span class="nc-h-ico">${Icons.sym('bell', '', 1.9)}</span>
+          <div class="nc-h-txt"><div class="nc-title">Central de Notificações</div><div class="nc-sub">${total ? total + (total === 1 ? ' aviso' : ' avisos') + ' neste aparelho' : 'Nada por aqui'}</div></div>
+          <button class="nc-btn" data-nc="clear" ${hist.length ? '' : 'disabled'}>Limpar</button>
+          <button class="nc-btn primary" data-nc="close">Fechar</button>
+        </div>
+        ${androidNotifHtml()}
+        ${total ? `<div class="nc-list">${andRows}${rows}</div>` : `<div class="nc-empty"><div class="nc-empty-ico">${Icons.sym('bell', '', 1.6)}</div><div class="nc-empty-t">Sem notificações</div><div class="nc-empty-s">Atualizações, downloads e avisos do sistema ficam guardados aqui. O histórico fica só no aparelho.</div></div>`}
+        <div class="nc-foot">${Store.get('dnd') ? 'Não Perturbe está ligado: os avisos continuam guardados aqui, sem aparecer na tela.' : 'Toque em Não Perturbe na Central de Controle para silenciar os avisos na tela.'}</div>
+      </div>`;
+  }
+  function openNotifCenter() {
+    const el = qs('notif-center');
+    if (!el) return;
+    if (state.overlay === 'notif') { closeNotifCenter(); return; }
+    closeOverlays();
+    state.overlay = 'notif';
+    state.notifUnread = 0;
+    syncNotifDot();
+    renderNotifCenter();
+    el.classList.remove('hidden');
+    if (window.WM) WM.syncBack();
+  }
+  function closeNotifCenter() {
+    const el = qs('notif-center');
+    if (!el || el.classList.contains('hidden')) return;
+    el.classList.add('hidden'); el.innerHTML = '';
+    state.overlay = null;
+    if (window.WM) WM.syncBack();
+  }
+
   function closeTopOverlay() {
     if (state.overlay === 'spotlight') { closeSpotlight(); return true; }
     if (state.overlay === 'launchpad') { closeLaunchpad(); return true; }
     if (state.overlay === 'cc') { closeCC(); return true; }
+    if (state.overlay === 'notif') { closeNotifCenter(); return true; }
+    if (state.overlay === 'mission') { closeMission(); return true; }
     return false;
   }
 
@@ -978,6 +1334,50 @@ const Desktop = (() => {
     qs('mb-search').addEventListener('click', () => openSpotlight());
     qs('mb-cc').addEventListener('click', (e) => { e.stopPropagation(); openCC(); });
     qs('mb-wifi').addEventListener('click', (e) => { e.stopPropagation(); openCC(); });
+    const aiBtn = qs('mb-ai');
+    if (aiBtn) aiBtn.addEventListener('click', (e) => { e.stopPropagation(); U.haptic(8); WM.open('freefall'); });
+    const wb = qs('mb-windows');
+    if (wb) wb.addEventListener('click', (e) => { e.stopPropagation(); U.haptic(8); openMission(); });
+
+    // Dock com ocultação automática: um toque perto da borda inferior mostra o Dock
+    document.addEventListener('pointerdown', (e) => {
+      if (!Store.get('dockAutoHide') || state.overlay) return;
+      if (e.clientY >= window.innerHeight - 28) peekDock();
+    }, true);
+
+    // Visão de Janelas: ações
+    const mc = qs('mission');
+    if (mc) {
+      mc.addEventListener('click', (e) => {
+        const btn = e.target.closest('[data-mc-act]');
+        if (btn) {
+          const act = btn.dataset.mcAct;
+          U.haptic(8);
+          if (act === 'close-all-mission') { closeMission(); return; }
+          if (act === 'launchpad') { closeMission(); openLaunchpad(); return; }
+          if (act === 'arrange') {
+            const n = WM.arrange(btn.dataset.mode);
+            closeMission();
+            const msg = btn.dataset.mode === 'side' ? 'Janelas lado a lado' : btn.dataset.mode === 'grid' ? 'Janelas em grade' : btn.dataset.mode === 'cascade' ? 'Janelas em cascata' : 'Janelas empilhadas';
+            UI.toast(n ? msg : 'Nenhuma janela para organizar', 1500);
+            return;
+          }
+          if (act === 'minall') {
+            WM.visible().forEach((w) => WM.minimize(w));
+            closeMission();
+            UI.toast('Todas as janelas minimizadas', 1400);
+            return;
+          }
+          const w = WM.list().find((x) => x.id === btn.dataset.win);
+          if (!w) { renderMission(); return; }
+          if (act === 'focus') { closeMission(); if (w.minimized) WM.restore(w); else WM.focus(w); }
+          else if (act === 'min') { WM.minimize(w); renderMission(); }
+          else if (act === 'close') { WM.close(w); renderMission(); }
+          return;
+        }
+        if (e.target === mc) closeMission();
+      });
+    }
 
     // Lock screen
     qs('lock-form').addEventListener('submit', (e) => { e.preventDefault(); tryUnlock(); });
@@ -1025,6 +1425,9 @@ const Desktop = (() => {
         const k = a.dataset.a;
         if (k === 'dark') { Store.set('dark', !Store.get('dark')); renderCC(); }
         else if (k === 'widgets') { Store.set('widgets', Store.get('widgets') === false); renderCC(); UI.toast(Store.get('widgets') !== false ? 'Widgets da Área de Trabalho ligados' : 'Widgets escondidos', 1400); }
+        else if (k === 'dnd') { Store.set('dnd', !Store.get('dnd')); renderCC(); UI.toast(Store.get('dnd') ? 'Não Perturbe ligado: avisos silenciados' : 'Não Perturbe desligado', 1400); }
+        else if (k === 'eco') { Store.set('eco', !Store.get('eco')); renderCC(); UI.toast(Store.get('eco') ? 'Economia de energia ligada' : 'Economia de energia desligada', 1400); }
+        else if (k === 'notif') { closeCC(); openNotifCenter(); }
         else if (k === 'lock') { closeCC(); lock(); }
         else if (k === 'update') { closeCC(); WM.open('update'); maybeCheck(); }
       }
@@ -1043,6 +1446,42 @@ const Desktop = (() => {
       if (state.overlay !== 'cc') return;
       if (e.target.closest && (e.target.closest('#control-center') || e.target.closest('#mb-cc'))) return;
       closeCC();
+    }, true);
+
+    // Central de Notificações
+    Bus.on('native', (e) => {
+      if (!e) return;
+      if (e.event === 'androidNotifAccess' && state.overlay === 'notif') renderNotifCenter();
+      if (e.event === 'androidNotif' && e.notif) {
+        const n = e.notif;
+        const line = (n.app || 'App') + (n.title ? ' · ' + n.title : '') + (n.text ? ': ' + n.text : '');
+        if (!Store.get('dnd')) { setTimeout(() => UI.notify({ title: 'Notificação do Android', text: line, icon: 'bell', app: 'settings' }), 0); }
+        const hist = Array.isArray(Store.data.notifHistory) ? Store.data.notifHistory : [];
+        hist.unshift({ title: 'Notificação do Android', text: line, icon: 'bell', at: Date.now() });
+        Store.data.notifHistory = hist.slice(0, 60);
+        Store._scheduleSave();
+        if (state.overlay === 'notif') renderNotifCenter();
+      }
+    });
+    const ncEl = qs('notif-center');
+    if (ncEl) ncEl.addEventListener('click', (e) => {
+      const b = e.target.closest('[data-nc]');
+      if (!b) { if (e.target === ncEl) closeNotifCenter(); return; }
+      if (b.dataset.nc === 'close') { closeNotifCenter(); return; }
+      if (b.dataset.nc === 'and-on') { Native.openNotifAccess(); UI.toast('Ligue o Mamute OS em Acesso às notificações', 'bell'); return; }
+      if (b.dataset.nc === 'and-clear') { Native.androidNotifsClear(); renderNotifCenter(); UI.toast('Notificações do Android limpas', 'trash'); return; }
+      if (b.dataset.nc === 'clear') {
+        Store.data.notifHistory = [];
+        Store._scheduleSave();
+        state.notifUnread = 0; syncNotifDot();
+        renderNotifCenter();
+        UI.toast('Histórico de notificações limpo');
+      }
+    });
+    document.addEventListener('pointerdown', (e) => {
+      if (state.overlay !== 'notif') return;
+      if (e.target.closest && (e.target.closest('#notif-center') || e.target.closest('#mb-cc'))) return;
+      closeNotifCenter();
     }, true);
 
     // Desktop background long-press / right-click
@@ -1068,17 +1507,23 @@ const Desktop = (() => {
     });
 
     // Bus wiring
-    Bus.on('wm:focus', () => { renderMenubar(); syncDock(); });
-    Bus.on('wm:change', () => { syncDock(); });
+    Bus.on('wm:focus', () => { renderMenubar(); syncDock(); syncWindowsBadge(); });
+    Bus.on('wm:change', () => { syncDock(); syncWindowsBadge(); });
     Bus.on('update', (st) => { syncUpdate(st || UpdateManager.snapshot()); });
     Bus.on('store', (d) => {
       if (!d) return;
       const k = d.key;
-      if (k === 'dark' || k === 'accent') applyTheme();
+      if (k === 'dark' || k === 'accent' || k === 'accentCustom' || k === 'skin') applyTheme();
+      else if (k === 'allowPortrait') applyOrientation();
+      else if (k === 'dockIco') applyLook();
+      else if (k === 'weather' || k === 'weatherCity') renderWidgets();
       else if (k === 'wallpaper') applyWallpaper();
       else if (k === 'brightness') applyBrightness();
-      else if (k === 'dockSize' || k === 'dockMag') { layoutDock(); resetDockMag(); }
-      else if (k === 'wifi' || k === 'bluetooth' || k === 'airdrop') { if (state.overlay === 'cc') renderCC(); }
+      else if (k === 'dockSize' || k === 'dockMag' || k === 'dockGap') { layoutDock(); resetDockMag(); }
+      else if (k === 'uiScale') { layoutDock(); resetDockMag(); applyLook(); }
+      else if (k === 'dockAutoHide') { applyLook(); layoutDock(); }
+      else if (k === 'uiDensity' || k === 'fontScale' || k === 'iconScale' || k === 'highContrast' || k === 'reduceMotion' || k === 'eco' || k === 'appZoom') { applyLook(); if (k === 'eco') resetDockMag(); }
+      else if (k === 'dnd' || k === 'wifi' || k === 'bluetooth' || k === 'airdrop') { if (state.overlay === 'cc') renderCC(); }
       else if (k === 'fullName' || k === 'avatar' || k === 'password') { if (state.locked) renderLock(); renderWidgets(); }
       else if (k === 'widgets') { renderWidgets(); if (state.overlay === 'cc') renderCC(); }
     });
@@ -1091,19 +1536,23 @@ const Desktop = (() => {
     const refreshIcons = U.debounce(() => renderDesktopIcons(), 120);
     Bus.on('fs', (d) => { if (d && d.path === FS.join(FS.home(), 'Área de Trabalho')) refreshIcons(); });
 
-    window.addEventListener('resize', () => { layoutDock(); resetDockMag(); });
+    window.addEventListener('resize', () => { layoutDock(); resetDockMag(); applyOrientation(); });
   }
 
   /* ---------------------------------------------------------------- init */
   function init(opts = {}) {
     applyTheme();
+    applyLook();
     applyWallpaper();
     applyBrightness();
 
     qs('mb-apple').innerHTML = Icons.mammoth();
     qs('mb-search').innerHTML = Icons.sym('search');
+    const aiBtn = qs('mb-ai'); if (aiBtn) aiBtn.innerHTML = Icons.sym('sparkles');
     qs('mb-cc').innerHTML = ICON_CC;
     qs('mb-wifi').innerHTML = Icons.sym('wifi');
+    const wb = qs('mb-windows');
+    if (wb) wb.innerHTML = `${Icons.sym('windows', '', 2)}<span class="mb-win-count">0</span>`;
     const ui = qs('mb-update').querySelector('.mb-upd-ico');
     if (ui) ui.innerHTML = Icons.sym('downloadCircle');
 
@@ -1116,6 +1565,7 @@ const Desktop = (() => {
     updateBattery();
     setInterval(updateBattery, 30000);
     syncUpdate(UpdateManager.snapshot());
+    syncWindowsBadge();
 
     if (opts.skipBoot) {
       qs('boot').classList.add('hidden');
@@ -1127,7 +1577,8 @@ const Desktop = (() => {
 
   return {
     init, lock, unlock, showDesktop, renderMenubar, renderDesktopIcons, renderWidgets, layoutDock, dockMaxSize,
-    openLaunchpad, openSpotlight, openCC, closeOverlays, closeTopOverlay, state,
+    openLaunchpad, openSpotlight, openCC, openNotifCenter, closeNotifCenter, openMission, closeMission, closeOverlays, closeTopOverlay, state,
+    applyTheme, applyLook, applyOrientation, chooseCity, refreshWeather, nextEvent,
   };
 })();
 window.Desktop = Desktop;

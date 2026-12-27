@@ -12,6 +12,7 @@
    ========================================================================== */
 (() => {
   const PROVIDERS = {
+    offline: { name: 'Offline (regras no aparelho, sem internet)', models: ['regras'], key: false, vision: false },
     demo: { name: 'Demo (sem chave)', models: ['demo'], key: false, vision: false },
     openai: { name: 'OpenAI', models: ['gpt-4o-mini', 'gpt-4o', 'gpt-4.1-mini'], key: true, vision: true },
     gemini: { name: 'Google Gemini', models: ['gemini-2.0-flash', 'gemini-1.5-flash'], key: true, vision: true },
@@ -194,6 +195,115 @@ Use no máximo 6 ações por resposta e apenas ids da lista. Se o pedido já est
     return { say, actions: acts };
   }
 
+  /* ---------------------------------------------------------------- Offline (1.4.0)
+     Regras locais, sem chave e sem internet. Não é um modelo de linguagem: entende
+     comandos e perguntas simples e é honesto quando não sabe. */
+  function calcExpr(src) {
+    let raw = String(src || '');
+    const q = raw.match(/[-+0-9(][0-9+\-*/().%^,xX×÷:\s]*[0-9).%xX×]?/);
+    if (q && /[0-9]/.test(q[0])) raw = q[0];
+    const s = raw.replace(/[xX×]/g, '*').replace(/[÷:]/g, '/').replace(/,/g, '.').replace(/\s+/g, '').replace(/[?=]+$/g, '');
+    if (!/^[0-9+\-*/().%^]+$/.test(s) || s.length > 60) return null;
+    let i = 0;
+    const peek = () => s[i];
+    function num() { let j = i; while (i < s.length && /[0-9.]/.test(s[i])) i++; if (j === i) throw 0; return parseFloat(s.slice(j, i)); }
+    function factor() {
+      if (peek() === '-') { i++; return -factor(); }
+      if (peek() === '+') { i++; return factor(); }
+      if (peek() === '(') { i++; const v = expr(); if (peek() !== ')') throw 0; i++; return v; }
+      const v = num();
+      if (peek() === '%') { i++; return v / 100; }
+      return v;
+    }
+    function power() { let v = factor(); if (peek() === '^') { i++; v = Math.pow(v, power()); } return v; }
+    function term() { let v = power(); while (peek() === '*' || peek() === '/') { const o = s[i++]; const r = power(); v = o === '*' ? v * r : v / r; } return v; }
+    function expr() { let v = term(); while (peek() === '+' || peek() === '-') { const o = s[i++]; const r = term(); v = o === '+' ? v + r : v - r; } return v; }
+    try { const v = expr(); if (i !== s.length || !isFinite(v)) return null; return Math.round(v * 1e10) / 1e10; } catch (e) { return null; }
+  }
+  function notesPath() { return FS.join(FS.home(), 'Library/Notes/notes.json'); }
+  function eventsPath() { return FS.join(FS.home(), 'Library/Calendar/events.json'); }
+  function readArr(path) { try { const r = FS.read(path); const a = r && r.ok ? JSON.parse(r.data) : []; return Array.isArray(a) ? a : []; } catch (e) { return []; } }
+  function writeArr(path, arr) { try { FS.ensureDir(FS.dirname(path)); FS.write(path, JSON.stringify(arr)); return true; } catch (e) { return false; } }
+  function ymd(d) { const p = (n) => (n < 10 ? '0' + n : '' + n); return d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate()); }
+  function offlinePlan(text, runMode) {
+    const canWrite = runMode !== 'dry' && runMode !== 'guide';
+    const t = clean(text);
+    let m;
+    const acts = [];
+    const after = [];
+    let say = '';
+    const dev = (() => { try { return Native.deviceInfo() || {}; } catch (e) { return {}; } })();
+    if (/\b(quem e voce|quem é você|o que voce e|o que você e|voce e uma ia|você é uma ia|voce usa internet|você usa internet|qual modelo|que modelo)\b/.test(t)) {
+      say = 'Sou o modo Offline do Freefall: regras que rodam dentro do aparelho, sem internet, sem chave e sem modelo de linguagem. Entendo comandos como abrir apps, criar nota, marcar lembrete, fazer contas, ver bateria e memória e procurar arquivos. Para conversa livre, escolha um provedor com chave (OpenAI, Gemini, OpenRouter, Anthropic) ou um servidor local.';
+    } else if ((m = t.match(/(?:quanto (?:e|é|vale)|qual (?:e|é) o (?:resultado|valor) de|calcul(?:e|a)|conta|resolver)\s*[:]?\s*(.+)$/)) && calcExpr(m[1]) !== null) {
+      say = m[1].trim().replace(/[?=\s]+$/, '') + ' = ' + String(calcExpr(m[1])).replace('.', ',');
+    } else if (/^(?:\s*[-+0-9(].*[+\-*/xX×÷^].*)$/.test(text.trim()) && calcExpr(text) !== null) {
+      say = text.trim() + ' = ' + String(calcExpr(text)).replace('.', ',');
+    } else if (/\b(que dia (e|é)|data de hoje|hoje (e|é) que dia|qual (e|é) a data)\b/.test(t)) {
+      say = 'Hoje é ' + new Date().toLocaleDateString('pt-BR', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }) + '.';
+    } else if (/\b(bateria|carga|quanta carga)\b/.test(t) && !/\b(volume|brilho)\b/.test(t)) {
+      say = dev.batteryLevel != null ? 'A bateria está em ' + dev.batteryLevel + '%' + (dev.batteryCharging ? ' e está carregando.' : '.') : 'Não consegui ler a bateria agora.';
+    } else if (/\b(memoria ram|memória ram|quanta ram|ram livre|memoria livre|memória livre)\b/.test(t)) {
+      say = dev.ramAvail != null ? 'RAM: ' + U.fmtBytes(dev.ramAvail) + ' livres de ' + U.fmtBytes(dev.ramTotal) + '.' : 'Não consegui ler a memória agora.';
+    } else if ((m = String(text || '').trim().match(/^(?:criar nota|nova nota|anotar|anota|anote|escrever nota|escreve nota)\s*[:]?\s*(.+)$/i))) {
+      const body = String(m[1]).trim();
+      const title = body.length > 34 ? body.slice(0, 34).trim() + '…' : body;
+      if (!canWrite) { say = 'Criaria a nota "' + title + '" (nada foi gravado neste modo).'; acts.push({ cmd: 'open', app: 'notes' }); }
+      else {
+        const arr = readArr(notesPath());
+        const now = Date.now();
+        arr.unshift({ id: U.uid(), title, body, created: now, updated: now });
+        if (writeArr(notesPath(), arr)) { say = 'Nota criada: "' + title + '".'; acts.push({ cmd: 'open', app: 'notes' }); after.push(() => Bus.emit('fs', { path: notesPath() })); }
+        else say = 'Não consegui gravar a nota.';
+      }
+    } else if ((m = String(text || '').trim().match(/^(?:lembrete|lembrar|me lembre|me lembra|lembre-me|evento|agendar|agenda)\s*(?:(?:de|para|que)\s+)?[:]?\s*(.+)$/i))) {
+      let rest = String(m[1]).trim();
+      const now = new Date(); let date = ymd(now); let time = '09:00';
+      const tm = rest.match(/\b(\d{1,2})[:h](\d{2})\b/); if (tm) { time = (tm[1].length < 2 ? '0' : '') + tm[1] + ':' + tm[2]; rest = rest.replace(tm[0], '').trim(); }
+      const rl = () => rest.toLowerCase();
+      if (/\bdepois de amanh(?:a|ã)(?![\w])/.test(rl())) { const d = new Date(now); d.setDate(d.getDate() + 2); date = ymd(d); rest = rest.replace(/\bdepois de amanh(?:a|ã)(?![\w])/i, '').trim(); }
+      else if (/\bamanh(?:a|ã)(?![\w])/.test(rl())) { const d = new Date(now); d.setDate(d.getDate() + 1); date = ymd(d); rest = rest.replace(/\bamanh(?:a|ã)(?![\w])/i, '').trim(); }
+      else if (/\bhoje\b/.test(rl())) { rest = rest.replace(/\bhoje\b/i, '').trim(); }
+      const dm = rest.match(/\b(\d{1,2})[\/\-](\d{1,2})(?:[\/\-](\d{2,4}))?\b/);
+      if (dm) { const y = dm[3] ? (dm[3].length === 2 ? '20' + dm[3] : dm[3]) : String(now.getFullYear()); date = y + '-' + ('0' + dm[1]).slice(-2) + '-' + ('0' + dm[2]).slice(-2); rest = rest.replace(dm[0], '').trim(); }
+      rest = rest.replace(/^(de|para|que|as|às|a|à)\s+/i, '').replace(/^(de|para|que|as|às|a|à)\s+/i, '').replace(/^[-–—:,.;]+\s*/, '').replace(/[,.;]+$/, '').trim();
+      if (!rest) say = 'Diga o que devo lembrar. Ex.: "lembrete amanhã 08:30 tomar água".';
+      else if (!canWrite) { say = 'Marcaria o lembrete ' + rest + ' para ' + date.split('-').reverse().join('/') + ' às ' + time + ' (nada foi gravado neste modo).'; acts.push({ cmd: 'open', app: 'calendar' }); }
+      else {
+        const arr = readArr(eventsPath()); arr.push({ id: U.uid(), date, title: rest, time });
+        if (writeArr(eventsPath(), arr)) { say = 'Lembrete marcado para ' + date.split('-').reverse().join('/') + ' às ' + time + ': ' + rest + '.'; acts.push({ cmd: 'open', app: 'calendar' }); after.push(() => Bus.emit('fs', { path: eventsPath() })); }
+        else say = 'Não consegui gravar o lembrete.';
+      }
+    } else if ((m = t.match(/^(?:procurar|procure|buscar|busque|achar|ache|encontrar|encontre)\s+(?:o |a )?(?:arquivo|pasta|documento)?\s*[:]?\s*(.+)$/))) {
+      const q = String(m[1]).replace(/["']/g, '').trim().toLowerCase();
+      const hits = [];
+      const walk = (p, depth) => {
+        if (depth > 4 || hits.length >= 6) return;
+        const r = FS.list(p); if (!r || !r.ok) return;
+        (r.entries || []).forEach((e) => {
+          if (hits.length >= 6) return;
+          if (e.name.charAt(0) === '.') return;
+          if (e.name.toLowerCase().includes(q)) hits.push(FS.join(p, e.name));
+          if (e.dir && !['node_modules', 'Backups Mamute', 'Mamute Cloud'].includes(e.name)) walk(FS.join(p, e.name), depth + 1);
+        });
+      };
+      if (q) walk(FS.home(), 0);
+      if (hits.length) { say = 'Encontrei ' + hits.length + ' item(ns): ' + hits.slice(0, 4).map((h) => FS.basename(h)).join(', ') + '.'; const first = hits[0]; after.push(() => { if (window.openPath) window.openPath(first); }); }
+      else say = 'Não achei nada com "' + q + '" na pasta Mamute OS.';
+    } else if (/\b(agenda de hoje|compromissos de hoje|o que tenho hoje)\b/.test(t)) {
+      const today = ymd(new Date());
+      const evs = readArr(eventsPath()).filter((e) => e.date === today).sort((a, b) => String(a.time || '').localeCompare(String(b.time || '')));
+      say = evs.length ? 'Hoje: ' + evs.map((e) => (e.time || '') + ' ' + e.title).join('; ') + '.' : 'Você não tem lembretes para hoje.';
+    }
+    if (say) return { say, actions: acts, after };
+    const d = demoPlan(text);
+    if (/^No modo Demo eu entendo/.test(d.say || '')) {
+      d.say = 'No modo Offline eu entendo comandos simples: abrir e fechar apps, tema claro/escuro, volume, brilho, instalar apps, criar nota, marcar lembrete, fazer contas, ver bateria e RAM e procurar arquivos. Para conversa livre, escolha um provedor com chave.';
+    }
+    d.after = after;
+    return d;
+  }
+
   /* ---------------------------------------------------------------- AI providers */
   function buildRequest(provider, model, key, baseUrl, sys, userText, image) {
     if (provider === 'openai' || provider === 'openrouter' || provider === 'custom') {
@@ -202,7 +312,7 @@ Use no máximo 6 ações por resposta e apenas ids da lista. Se o pedido já est
           : (baseUrl.replace(/\/+$/, '') + (/\/chat\/completions$/.test(baseUrl) ? '' : '/chat/completions'));
       const headers = { 'Content-Type': 'application/json' };
       if (key) headers.Authorization = 'Bearer ' + key;
-      if (provider === 'openrouter') { headers['HTTP-Referer'] = 'https://github.com/f31093268-afk/ABC'; headers['X-Title'] = 'Mamute OS Freefall'; }
+      if (provider === 'openrouter') { headers['HTTP-Referer'] = 'https://github.com/f31093268-afk/Mamute-OS-beta'; headers['X-Title'] = 'Mamute OS Freefall'; }
       const user = image ? [{ type: 'text', text: userText }, { type: 'image_url', image_url: { url: 'data:image/jpeg;base64,' + image } }] : userText;
       return { url, headers, body: JSON.stringify({ model, temperature: 0.1, max_tokens: 650, messages: [{ role: 'system', content: sys }, { role: 'user', content: user }] }) };
     }
@@ -404,7 +514,9 @@ Use no máximo 6 ações por resposta e apenas ids da lista. Se o pedido já est
               <div class="ff-card-title">${Icons.sym('cursor')} Modo de ação</div>
               <div class="ff-mode-grid">${MODE_ORDER.map((m) => `<button type="button" class="ff-mode" data-mode="${m}"><b>${MODES[m].name}</b><small>${MODES[m].desc}</small></button>`).join('')}</div>
               <small class="ff-mode-note">${Icons.sym('info')} O modo Demo só funciona em Dry-run e Guide. Para Background e Drive, use um modelo com chave. Pressione <b>Esc</b> duas vezes (ou o botão Parar) para interromper.</small>
+              <small class="ff-mode-note ff-offline-note">${Icons.sym('cpu')} <b>Offline</b>: regras no aparelho, sem chave e sem internet — abre apps, cria notas, marca lembretes, faz contas e procura arquivos. Não é um modelo de linguagem; para conversa livre use um provedor com chave.</small>
             </div>
+            <div class="ff-credit">Ajudado por (o_o)</div>
           </aside>
           <div class="ff-main">
             <div class="ff-ask">
@@ -535,20 +647,21 @@ Use no máximo 6 ações por resposta e apenas ids da lista. Se o pedido já est
           if (!ok) return;
           Store.set('driveAllowed', true);
         }
-        if (p !== 'demo' && !saveCfg()) return;
+        if (p !== 'demo' && p !== 'offline' && !saveCfg()) return;
         resetLog();
         stopFlag = false;
         setBusy(true);
         const runMode = mode;
-        log('info', `${MODES[runMode].name} · ${p === 'demo' ? 'Demo' : (PROVIDERS[p].name + ' · ' + (modelIn.value.trim() || PROVIDERS[p].models[0]))}`);
+        log('info', `${MODES[runMode].name} · ${p === 'demo' ? 'Demo' : p === 'offline' ? 'Offline (regras locais, sem internet)' : (PROVIDERS[p].name + ' · ' + (modelIn.value.trim() || PROVIDERS[p].models[0]))}`);
         try {
-          if (p === 'demo') {
-            const plan = demoPlan(text);
+          if (p === 'demo' || p === 'offline') {
+            const plan = p === 'offline' ? offlinePlan(text, runMode) : demoPlan(text);
             if (plan.say) { sayEl.textContent = plan.say; log('say', plan.say); }
             for (const a of plan.actions) {
               if (stopFlag) break;
               await execute(a, runMode, log, {});
             }
+            if (Array.isArray(plan.after)) plan.after.forEach((fn) => { try { fn(); } catch (e) {} });
             if (plan.actions.length && runMode === 'dry') log('dry', 'Dry-run: nada foi clicado ou digitado.');
             if (plan.actions.length && runMode === 'guide') log('point', 'Guide: só mostrei onde ficaria; nada foi alterado.');
           } else {

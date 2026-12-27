@@ -524,7 +524,7 @@ const Shell = (() => {
   def('uname', 'Informações do sistema', 'uname [-a] [-m] [-r]', (args, stdin, sess, io) => {
     const a = args.join(' ');
     const d = devInfo();
-    const real = `Mamute OS 1.3.0; Android ${d.android || '?'} (kernel ${d.kernel || '?'})`;
+    const real = `Mamute OS 1.4.0; Android ${d.android || '?'} (kernel ${d.kernel || '?'})`;
     if (a.includes('a')) io.out(`Darwin ${sess.host} 24.4.0 Darwin Kernel Version 24.4.0: ${real} ${arch()}\n`);
     else if (a.includes('m')) io.out(arch() + '\n');
     else if (a.includes('r')) io.out('24.4.0\n');
@@ -669,7 +669,7 @@ const Shell = (() => {
       ['WebView', String(d.webview || '—').slice(0, 64)],
       ['Pasta Mamute OS', d.mamutePath || FS.home()],
       ['Tamanho da pasta', humanSize(Number(d.mamuteSize) || 0)],
-      ['Versão do app', 'Mamute OS 1.3.0 (5)'],
+      ['Versão do app', 'Mamute OS 1.4.0 (6)'],
     ];
     io.out(`${B}Sistema Mamute OS — dados reais do aparelho${R}\n`);
     rows.forEach(([k, v]) => io.out(`${BYEL}${pad(k, 22)}${R}${v}\n`));
@@ -684,7 +684,7 @@ const Shell = (() => {
       'ro.build.version.release': d.android || '', 'ro.build.version.sdk': String(d.sdk || ''),
       'ro.build.version.security_patch': d.patch || '', 'ro.product.cpu.abi': d.abi || '',
       'persist.sys.locale': d.locale || '', 'ro.kernel.version': d.kernel || '',
-      'mamute.version': '1.3.0', 'mamute.path': d.mamutePath || FS.home(),
+      'mamute.version': '1.4.0', 'mamute.path': d.mamutePath || FS.home(),
     };
     if (args[0]) {
       const v = props[args[0]];
@@ -727,18 +727,167 @@ const Shell = (() => {
     return 0;
   });
 
-  def('file', 'Diz que tipo de arquivo é', 'file caminho…', (args, stdin, sess, io) => {
+  def('file', 'Diz o tipo real de um arquivo (Windows, macOS, Linux ou web)', 'file caminho…', (args, stdin, sess, io) => {
     if (!args.length) { io.err('usage: file caminho ...\n'); return 1; }
     let code = 0;
     args.forEach((a) => {
       const full = FS.resolve(sess.cwd, a); const st = FS.stat(full);
       if (!st.exists) { io.out(`${a}: cannot open (No such file or directory)\n`); code = 1; return; }
       if (st.dir) { io.out(`${a}: directory\n`); return; }
-      const k = FS.kindOf(FS.basename(full));
-      const label = { text: 'UTF-8 Unicode text', image: 'image data', audio: 'audio data', video: 'video data', app: 'Mamute application bundle' }[k] || 'data';
-      io.out(`${a}: ${label}\n`);
+      if (typeof MamuteFiles === 'undefined') { io.out(`${a}: ${FS.describe({ name: FS.basename(full) })}\n`); return; }
+      const rb = FS.readBytes(full, 8 * 1024 * 1024);
+      if (!rb.ok) { io.out(`${a}: cannot open (${rb.error || 'erro'})\n`); code = 1; return; }
+      const info = MamuteFiles.detect(FS.basename(full), rb.bytes);
+      const det = (info.details || []).slice(0, 2).map((d) => d.v).join(', ');
+      const plat = info.platform && info.platform !== 'Todos' ? ` [${info.platform}]` : '';
+      io.out(`${a}: ${info.label}${plat}${det ? ' (' + det + ')' : ''} · ${info.signature} · ${info.sizeText}${info.executable ? ' · somente inspeção' : ''}\n`);
     });
     return code;
+  });
+
+  /* ------------------------------------------------------------ arquivos compactados e binários */
+  function binFile(arg, sess, io, cmd) {
+    const full = FS.resolve(sess.cwd, arg);
+    const st = FS.stat(full);
+    if (!st.exists) { io.err(`${cmd}: ${arg}: No such file or directory\n`); return null; }
+    if (st.dir) { io.err(`${cmd}: ${arg}: É uma pasta\n`); return null; }
+    const r = FS.readBytes(full, 24 * 1024 * 1024);
+    if (!r.ok) { io.err(`${cmd}: ${arg}: ${r.error || 'não foi possível ler'}\n`); return null; }
+    return { full, bytes: r.bytes, name: FS.basename(full), dir: FS.dirname(full) };
+  }
+  def('unzip', 'Lista ou extrai um arquivo ZIP de verdade', 'unzip [-l] [-o] [-d pasta] arquivo.zip', (args, stdin, sess, io) => {
+    const flags = []; let dest = null; let target = null;
+    for (let i = 0; i < args.length; i++) {
+      const a = args[i];
+      if (a === '-d') { dest = args[++i]; continue; }
+      if (a.startsWith('-') && a.length > 1) { flags.push(a.slice(1)); continue; }
+      target = a;
+    }
+    if (!target) { io.err('usage: unzip [-l] [-o] [-d pasta] arquivo.zip\n'); return 1; }
+    const f = binFile(target, sess, io, 'unzip'); if (!f) return 1;
+    const fl = flags.join('');
+    const extract = /o/.test(fl) && !/l/.test(fl);
+    try {
+      const list = MamuteArchive.list(f.bytes, f.name);
+      const entries = list.entries || [];
+      if (list.unsupported) { io.err(`unzip: ${target}: formato ${list.format} não suportado para extração (use ZIP, TAR, TAR.GZ ou GZ)\n`); return 1; }
+      if (!extract) {
+        io.out(`${B}Archive:  ${f.name}${R}\n  Length      Name\n---------  ----\n`);
+        entries.forEach((e) => io.out(`${pad(String(e.size || 0), 9)}  ${e.name}\n`));
+        const files = entries.filter((e) => !e.dir);
+        io.out(`---------                     -------\n${pad(String(files.reduce((s, e) => s + (e.size || 0), 0)), 9)}  ${files.length} file(s)\n`);
+        io.out(`${D}Para extrair: unzip -o ${target} [-d pasta]${R}\n`);
+        return 0;
+      }
+      const outDir = dest ? FS.resolve(sess.cwd, dest) : sess.cwd;
+      if (!FS.exists(outDir)) FS.mkdir(outDir);
+      const r = MamuteArchive.extractTo(f.bytes, f.name, outDir);
+      io.out(`Archive:  ${f.name}\n  inflating: ${r.files} arquivo(s) em ${FS.basename(r.target)} (${humanSize(r.bytes)})\n`);
+      return 0;
+    } catch (e) { io.err(`unzip: ${target}: ${e.message || e}\n`); return 1; }
+  });
+  def('zip', 'Cria um arquivo ZIP de verdade', 'zip [-r] destino.zip item…', (args, stdin, sess, io) => {
+    const rest = args.filter((a) => !(a.startsWith('-') && a.length > 1));
+    if (rest.length < 2) { io.err('usage: zip [-r] destino.zip item…\n'); return 1; }
+    const out = rest[0].toLowerCase().endsWith('.zip') ? rest[0] : rest[0] + '.zip';
+    const outFull = FS.resolve(sess.cwd, out);
+    const paths = rest.slice(1).map((a) => FS.resolve(sess.cwd, a));
+    for (const p of paths) if (!FS.exists(p)) { io.err(`zip: ${FS.basename(p)}: No such file or directory\n`); return 1; }
+    try {
+      const r = MamuteArchive.compress(paths, outFull, 'zip');
+      io.out(`  adding: ${r.files} arquivo(s)${r.dirs ? ' e ' + r.dirs + ' pasta(s)' : ''} → ${out} (${humanSize(r.size)})\n`);
+      return 0;
+    } catch (e) { io.err(`zip: ${e.message || e}\n`); return 1; }
+  });
+  def('tar', 'Cria, lista ou extrai arquivos TAR e TAR.GZ', 'tar -cf|-xf|-tf|-czf|-xzf|-tzf arquivo.tar[.gz] [itens…]', (args, stdin, sess, io) => {
+    if (!args.length) { io.err('usage: tar -c|-x|-t [-z] [-f] arquivo.tar[.gz] [itens…]\n'); return 1; }
+    let flags = ''; let rest = args.slice();
+    if (rest[0].startsWith('-')) { flags = rest.shift().slice(1); } else if (/^[cxt][a-z]*$/.test(rest[0])) { flags = rest.shift(); }
+    let dest = null;
+    if (/f/.test(flags) && rest.length) dest = rest.shift();
+    const mode = /c/.test(flags) ? 'c' : /x/.test(flags) ? 'x' : /t/.test(flags) ? 't' : '';
+    const gz = /z/.test(flags);
+    if (!mode || !dest) { io.err('tar: informe -c (criar), -x (extrair) ou -t (listar) e o arquivo (-f). Ex.: tar -czf backup.tar.gz Documentos\n'); return 1; }
+    if (mode === 'c') {
+      const paths = rest.map((a) => FS.resolve(sess.cwd, a));
+      if (!paths.length) { io.err('tar: informe os itens para empacotar\n'); return 1; }
+      for (const p of paths) if (!FS.exists(p)) { io.err(`tar: ${FS.basename(p)}: Cannot stat: No such file or directory\n`); return 1; }
+      try {
+        const r = MamuteArchive.compress(paths, FS.resolve(sess.cwd, dest), gz ? 'tar.gz' : 'tar');
+        io.out(`a ${r.files} arquivo(s)${r.dirs ? ' e ' + r.dirs + ' pasta(s)' : ''} → ${dest} (${humanSize(r.size)})\n`);
+        return 0;
+      } catch (e) { io.err(`tar: ${e.message || e}\n`); return 1; }
+    }
+    const f = binFile(dest, sess, io, 'tar'); if (!f) return 1;
+    try {
+      if (mode === 't') {
+        const list = MamuteArchive.list(f.bytes, f.name);
+        if (list.unsupported) { io.err(`tar: ${dest}: não parece ser um arquivo TAR\n`); return 1; }
+        list.entries.forEach((e) => io.out(`${e.dir ? 'd' : '-'} ${pad(String(e.size || 0), 9)} ${e.name}\n`));
+        io.out(`${D}${list.format} · ${list.entries.length} item(ns)${R}\n`);
+        return 0;
+      }
+      const entries = MamuteArchive.extract(f.bytes, f.name);
+      let n = 0;
+      entries.forEach((e) => {
+        const rel = MamuteArchive.safeName(e.name);
+        if (!rel) return;
+        const full = FS.join(sess.cwd, rel);
+        if (e.dir) { if (!FS.exists(full)) FS.mkdir(full); return; }
+        const par = FS.dirname(full);
+        if (!FS.exists(par)) FS.mkdir(par);
+        if (FS.writeBytes(full, e.data || new Uint8Array(0)).ok) n++;
+      });
+      io.out(`x ${n} arquivo(s) extraído(s) em ${FS.basename(sess.cwd) || '/'}\n`);
+      return 0;
+    } catch (e) { io.err(`tar: ${dest}: ${e.message || e}\n`); return 1; }
+  });
+  def('gzip', 'Compacta um arquivo em GZIP (o original é mantido)', 'gzip arquivo…', (args, stdin, sess, io) => {
+    if (!args.length) { io.err('usage: gzip arquivo…\n'); return 1; }
+    let code = 0;
+    args.forEach((a) => {
+      if (a.toLowerCase().endsWith('.gz')) { io.err(`gzip: ${a}: already has .gz suffix -- unchanged\n`); code = 1; return; }
+      const f = binFile(a, sess, io, 'gzip'); if (!f) { code = 1; return; }
+      try {
+        const gz = MamuteArchive.gzip(f.bytes, f.name);
+        const out = FS.uniquePath(f.dir, f.name + '.gz');
+        FS.writeBytes(out, gz);
+        io.out(`${f.name} → ${FS.basename(out)} (${humanSize(f.bytes.length)} → ${humanSize(gz.length)})\n`);
+      } catch (e) { io.err(`gzip: ${a}: ${e.message || e}\n`); code = 1; }
+    });
+    return code;
+  });
+  def('gunzip', 'Descompacta um arquivo .gz (o .gz é mantido)', 'gunzip arquivo.gz', (args, stdin, sess, io) => {
+    if (!args.length) { io.err('usage: gunzip arquivo.gz\n'); return 1; }
+    let code = 0;
+    args.forEach((a) => {
+      const f = binFile(a, sess, io, 'gunzip'); if (!f) { code = 1; return; }
+      try {
+        const g = MamuteArchive.gunzip(f.bytes);
+        const out = FS.uniquePath(f.dir, f.name.replace(/\.(gz|gzip)$/i, '') || 'arquivo');
+        FS.writeBytes(out, g.data);
+        io.out(`${f.name} → ${FS.basename(out)} (${humanSize(f.bytes.length)} → ${humanSize(g.data.length)})\n`);
+      } catch (e) { io.err(`gunzip: ${a}: ${e.message || e}\n`); code = 1; }
+    });
+    return code;
+  });
+  def('hexdump', 'Mostra os bytes de um arquivo (assinatura em hexadecimal)', 'hexdump [-n bytes] arquivo', (args, stdin, sess, io) => {
+    let n = 256; let target = null;
+    for (let i = 0; i < args.length; i++) { if (args[i] === '-n' || args[i] === '-l') { n = Math.max(16, parseInt(args[++i], 10) || 256); } else if (!args[i].startsWith('-')) target = args[i]; }
+    if (!target) { io.err('usage: hexdump [-n bytes] arquivo\n'); return 1; }
+    const f = binFile(target, sess, io, 'hexdump'); if (!f) return 1;
+    MamuteFiles.hexdump(f.bytes, n).forEach((l) => io.out(l + '\n'));
+    if (f.bytes.length > n) io.out(`${D}… ${f.bytes.length} bytes no total${R}\n`);
+    return 0;
+  });
+  def('xxd', 'Mostra o arquivo em hexadecimal (igual ao hexdump)', 'xxd [-l bytes] arquivo', (args, stdin, sess, io) => {
+    let n = 256; let target = null;
+    for (let i = 0; i < args.length; i++) { if (args[i] === '-l' || args[i] === '-n') { n = Math.max(16, parseInt(args[++i], 10) || 256); } else if (!args[i].startsWith('-')) target = args[i]; }
+    if (!target) { io.err('usage: xxd [-l bytes] arquivo\n'); return 1; }
+    const f = binFile(target, sess, io, 'xxd'); if (!f) return 1;
+    MamuteFiles.hexdump(f.bytes, n).forEach((l) => io.out(l + '\n'));
+    if (f.bytes.length > n) io.out(`${D}… ${f.bytes.length} bytes no total${R}\n`);
+    return 0;
   });
 
   /* ------------------------------------------------------------ Loja Mamute */
@@ -842,7 +991,7 @@ const Shell = (() => {
     const info = [
       `${BGRN}${B}${sess.user}${R}@${BGRN}${B}${sess.host}${R}`,
       `${GRY}-----------------------${R}`,
-      `${BYEL}SO${R}: Mamute OS 1.3.0 · Android ${dev.android || '?'}`,
+      `${BYEL}SO${R}: Mamute OS 1.4.0 · Android ${dev.android || '?'}`,
       `${BYEL}Host${R}: ${host}`,
       `${BYEL}Kernel${R}: ${dev.kernel || '?'} ${arch()}`,
       `${BYEL}Uptime${R}: ${upStr(bootMs(sess))}`,

@@ -65,6 +65,7 @@ public class Bridge {
     private String importKind;
 
     Bridge(MainActivity act, WebView web) {
+        INSTANCE = this;
         this.act = act;
         this.web = web;
         this.prefs = act.getSharedPreferences("macsim", Context.MODE_PRIVATE);
@@ -174,6 +175,8 @@ public class Bridge {
     @JavascriptInterface public String fsStat(String path) { return Fs.stat(act, path); }
     @JavascriptInterface public String fsRead(String path) { return Fs.read(act, path); }
     @JavascriptInterface public String fsWrite(String path, String content) { return Fs.write(act, path, content); }
+    @JavascriptInterface public String fsReadB64(String path, int maxBytes) { return Fs.readB64(act, path, maxBytes); }
+    @JavascriptInterface public String fsWriteB64(String path, String b64) { return Fs.writeB64(act, path, b64); }
     @JavascriptInterface public String fsMkdir(String path) { return Fs.mkdir(act, path); }
     @JavascriptInterface public String fsDelete(String path) { return Fs.delete(act, path); }
     @JavascriptInterface public String fsMove(String from, String to) { return Fs.move(act, from, to); }
@@ -540,5 +543,161 @@ public class Bridge {
     @JavascriptInterface
     public void backHandled() {
         // Called by the web UI right before it consumes a back press; nothing to do.
+    }
+
+    // ---------------------------------------------------------------- notificações do Android (1.4.0)
+    private static Bridge INSTANCE = null;
+
+    public static void onAndroidNotification(JSONObject n) {
+        Bridge b = INSTANCE;
+        if (b == null || n == null) return;
+        try {
+            JSONObject e = new JSONObject();
+            e.put("event", "androidNotif");
+            e.put("notif", n);
+            b.emit(e);
+        } catch (Exception x) { }
+    }
+
+    @JavascriptInterface
+    public String androidNotifs() {
+        try {
+            JSONObject o = new JSONObject();
+            o.put("ok", true);
+            o.put("enabled", MamuteNotifyService.enabled(act));
+            o.put("list", new JSONArray(MamuteNotifyService.listJson()));
+            return o.toString();
+        } catch (Exception e) { return "{\"ok\":false,\"enabled\":false,\"list\":[]}"; }
+    }
+
+    @JavascriptInterface
+    public void androidNotifsClear() { MamuteNotifyService.clear(); }
+
+    /** Abre a tela do Android "Acesso às notificações" para o usuário ligar o Mamute OS. */
+    @JavascriptInterface
+    public void openNotifAccess() {
+        try { act.startActivity(new Intent("android.settings.ACTION_NOTIFICATION_LISTENER_SETTINGS")); }
+        catch (Exception e) {
+            try { act.startActivity(new Intent(android.provider.Settings.ACTION_SETTINGS)); } catch (Exception e2) { }
+        }
+    }
+
+    // ---------------------------------------------------------------- Security Mamute (1.4.0)
+    private static final int REQUEST_VPN = 7043;
+    private String pendingVpnPkgs = null;
+
+    /** Apps instalados de verdade, com as permissões sensíveis que cada um declara. */
+    @JavascriptInterface
+    public String securityApps() {
+        try {
+            android.content.pm.PackageManager pm = act.getPackageManager();
+            java.util.List<android.content.pm.ApplicationInfo> apps = pm.getInstalledApplications(0);
+            JSONArray arr = new JSONArray();
+            for (android.content.pm.ApplicationInfo ai : apps) {
+                JSONObject o = new JSONObject();
+                o.put("pkg", ai.packageName);
+                o.put("label", String.valueOf(pm.getApplicationLabel(ai)));
+                o.put("system", (ai.flags & android.content.pm.ApplicationInfo.FLAG_SYSTEM) != 0);
+                JSONArray perms = new JSONArray();
+                try {
+                    android.content.pm.PackageInfo pi = pm.getPackageInfo(ai.packageName, android.content.pm.PackageManager.GET_PERMISSIONS);
+                    if (pi.requestedPermissions != null) {
+                        for (String p : pi.requestedPermissions) {
+                            String sn = p.replace("android.permission.", "");
+                            if (sn.equals("INTERNET") || sn.equals("RECORD_AUDIO") || sn.equals("CAMERA") || sn.equals("READ_CONTACTS")
+                                    || sn.equals("WRITE_CONTACTS") || sn.equals("READ_SMS") || sn.equals("RECEIVE_SMS") || sn.equals("READ_CALL_LOG")
+                                    || sn.equals("READ_PHONE_STATE") || sn.equals("BODY_SENSORS") || sn.equals("POST_NOTIFICATIONS")
+                                    || sn.equals("ACCESS_FINE_LOCATION") || sn.equals("ACCESS_COARSE_LOCATION") || sn.equals("ACCESS_BACKGROUND_LOCATION")
+                                    || sn.equals("READ_EXTERNAL_STORAGE") || sn.equals("WRITE_EXTERNAL_STORAGE") || sn.equals("READ_MEDIA_IMAGES")
+                                    || sn.equals("READ_MEDIA_VIDEO") || sn.equals("READ_MEDIA_AUDIO")) perms.put(sn);
+                        }
+                    }
+                } catch (Exception e) { /* app sem permissões legíveis */ }
+                o.put("perms", perms);
+                arr.put(o);
+            }
+            JSONObject out = new JSONObject();
+            out.put("ok", true);
+            out.put("apps", arr);
+            return out.toString();
+        } catch (Exception e) {
+            return "{\"ok\":false,\"error\":" + JSONObject.quote(String.valueOf(e.getMessage())) + "}";
+        }
+    }
+
+    private void emitFirewall(String state) {
+        JSONObject o = new JSONObject();
+        try {
+            o.put("event", "firewall");
+            o.put("state", state);
+            o.put("running", FirewallService.running);
+            o.put("blocked", new JSONArray(new java.util.ArrayList<String>(FirewallService.blocked)));
+        } catch (Exception e) {}
+        emit(o);
+    }
+
+    /** Liga o firewall: pede o consentimento de VPN do Android e sobe o FirewallService. */
+    @JavascriptInterface
+    public void firewallStart(final String pkgsCsv) {
+        pendingVpnPkgs = pkgsCsv == null ? "" : pkgsCsv;
+        act.runOnUiThread(() -> {
+            try {
+                Intent prep = android.net.VpnService.prepare(act);
+                if (prep != null) act.startActivityForResult(prep, REQUEST_VPN);
+                else onVpnResult(REQUEST_VPN, android.app.Activity.RESULT_OK);
+            } catch (Exception e) { emitFirewall("error"); }
+        });
+    }
+
+    public void onVpnResult(int requestCode, int resultCode) {
+        if (requestCode != REQUEST_VPN) return;
+        if (resultCode == android.app.Activity.RESULT_OK && pendingVpnPkgs != null) {
+            try {
+                Intent svc = new Intent(act, FirewallService.class);
+                svc.setAction(FirewallService.ACTION_START);
+                svc.putExtra(FirewallService.EXTRA_PACKAGES, pendingVpnPkgs);
+                act.startService(svc);
+                emitFirewall("on");
+            } catch (Exception e) { emitFirewall("error"); }
+        } else emitFirewall("off");
+        pendingVpnPkgs = null;
+    }
+
+    @JavascriptInterface
+    public void firewallStop() {
+        try {
+            Intent svc = new Intent(act, FirewallService.class);
+            svc.setAction(FirewallService.ACTION_STOP);
+            act.startService(svc);
+        } catch (Exception e) {}
+        FirewallService.running = false;
+        FirewallService.blocked.clear();
+        emitFirewall("off");
+    }
+
+    @JavascriptInterface
+    public String firewallStatus() {
+        try {
+            JSONObject o = new JSONObject();
+            o.put("running", FirewallService.running);
+            o.put("blocked", new JSONArray(new java.util.ArrayList<String>(FirewallService.blocked)));
+            return o.toString();
+        } catch (Exception e) { return "{\"running\":false,\"blocked\":[]}"; }
+    }
+
+    // ---------------------------------------------------------------- orientação (1.4.0)
+    // Paisagem é o padrão (sensorLandscape no manifesto). "Permitir retrato" nos Ajustes
+    // solta a tela para o sensor (FULL_SENSOR), então o aparelho gira sozinho e o WebView
+    // continua com o mesmo estado (configChanges inclui orientation/screenSize).
+    @JavascriptInterface
+    public void setOrientation(final String mode) {
+        act.runOnUiThread(() -> {
+            try {
+                int want = android.content.pm.ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE;
+                if ("sensor".equals(mode)) want = android.content.pm.ActivityInfo.SCREEN_ORIENTATION_FULL_SENSOR;
+                else if ("portrait".equals(mode)) want = android.content.pm.ActivityInfo.SCREEN_ORIENTATION_PORTRAIT;
+                if (act.getRequestedOrientation() != want) act.setRequestedOrientation(want);
+            } catch (Exception e) { /* mantém a orientação atual */ }
+        });
     }
 }

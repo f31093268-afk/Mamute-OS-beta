@@ -18,8 +18,10 @@ function makeMockNative() {
   const parentOf = (p) => { const ps = parts(p); const name = ps.pop(); let n = root; for (const k of ps) { if (!n.c[k]) n.c[k] = { t: 'd', c: {}, m: Date.now() }; n = n.c[k]; } return { parent: n, name }; };
   const ok = (o = {}) => JSON.stringify(Object.assign({ ok: true }, o));
   const err = (e) => JSON.stringify({ ok: false, error: e });
-  const size = (n) => n.t === 'd' ? Object.values(n.c).reduce((s, k) => s + size(k), 0) : (n.d || '').length;
+  const size = (n) => n.t === 'd' ? Object.values(n.c).reduce((s, k) => s + size(k), 0) : (n.b ? Math.floor(n.b.length * 3 / 4) - (n.b.endsWith('==') ? 2 : n.b.endsWith('=') ? 1 : 0) : (n.d || '').length);
   const clone = (n) => JSON.parse(JSON.stringify(n));
+  const b64enc = (str) => { const bytes = new TextEncoder().encode(String(str == null ? '' : str)); let s = ''; for (let i = 0; i < bytes.length; i++) s += String.fromCharCode(bytes[i]); return btoa(s); };
+  const b64dec = (b64) => { const bin = atob(String(b64 || '')); const bytes = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i); return new TextDecoder().decode(bytes); };
 
   const M = {
     prefGet(k, d) { const v = localStorage.getItem('abcmock:pref:' + k); return v == null ? d : v; },
@@ -30,8 +32,18 @@ function makeMockNative() {
       return ok({ path: '/' + parts(p).join('/'), entries: Object.entries(n.c).map(([name, k]) => ({ name, dir: k.t === 'd', size: k.t === 'd' ? 0 : size(k), mtime: k.m || Date.now(), hidden: name.startsWith('.') })) });
     },
     fsStat(p) { const n = node(p); return ok({ exists: !!n, dir: n ? n.t === 'd' : false, size: n ? size(n) : 0, mtime: n ? (n.m || Date.now()) : 0, name: parts(p).pop() || '/' }); },
-    fsRead(p) { const n = node(p); if (!n) return err('Arquivo não encontrado: ' + p); if (n.t === 'd') return err('É uma pasta'); return ok({ data: n.d || '', size: (n.d || '').length }); },
-    fsWrite(p, c) { const { parent, name } = parentOf(p); const old = parent.c[name]; parent.c[name] = { t: 'f', d: String(c == null ? '' : c), m: Date.now() }; if (old && old.t === 'd') { /* replaced */ } save(); return ok(); },
+    fsRead(p) { const n = node(p); if (!n) return err('Arquivo não encontrado: ' + p); if (n.t === 'd') return err('É uma pasta'); if (n.b) return err('Arquivo binário'); return ok({ data: n.d || '', size: (n.d || '').length }); },
+    fsWrite(p, c) { const { parent, name } = parentOf(p); parent.c[name] = { t: 'f', d: String(c == null ? '' : c), m: Date.now() }; save(); return ok(); },
+    fsReadB64(p, maxBytes) {
+      const n = node(p); if (!n) return err('Arquivo não encontrado: ' + p); if (n.t === 'd') return err('É uma pasta');
+      const full = n.b ? n.b : b64enc(n.d || '');
+      const total = size(n);
+      const lim = maxBytes > 0 ? Math.min(Number(maxBytes), 24 * 1024 * 1024) : 24 * 1024 * 1024;
+      let out = full, truncated = false;
+      if (total > lim) { out = full.slice(0, Math.ceil(lim / 3) * 4); truncated = true; }
+      return ok({ data: out, size: total, read: truncated ? lim : total, truncated });
+    },
+    fsWriteB64(p, b64) { const { parent, name } = parentOf(p); parent.c[name] = { t: 'f', b: String(b64 || '').replace(/\s+/g, ''), m: Date.now() }; save(); return ok({ size: size(parent.c[name]) }); },
     fsMkdir(p) { const n = node(p); if (n) return n.t === 'd' ? ok() : err('Já existe um arquivo com esse nome'); parentOf(p); save(); return ok(); },
     fsDelete(p) { const { parent, name } = parentOf(p); if (!parent.c[name]) return err('Não existe'); delete parent.c[name]; save(); return ok(); },
     fsMove(a, b) { const na = node(a); if (!na) return err('Não existe'); const { parent, name } = parentOf(b); parent.c[name] = na; const pa = parentOf(a); delete pa.parent.c[pa.name]; save(); return ok(); },
@@ -40,12 +52,12 @@ function makeMockNative() {
     deviceInfo() {
       return JSON.stringify({ model: 'Pixel 8 (pré-visualização)', manufacturer: 'Google', brand: 'google', device: 'shiba', product: 'shiba', hardware: 'shiba', board: 'shiba', android: '15', sdk: 35, patch: '2025-01-05', kernel: '6.1.0', uptime: Date.now() % 86400000, locale: 'pt_BR', ramTotal: 8 * 1024 ** 3, ramAvail: 4 * 1024 ** 3, cores: 8, abi: 'arm64-v8a', abis: ['arm64-v8a', 'armeabi-v7a'], screenW: 1080, screenH: 2400, density: 2.75, densityDpi: 440, batteryLevel: 86, batteryCharging: false, batteryTemp: 31.5, webview: 'Chrome/130', deviceTotal: 128 * 1024 ** 3, deviceFree: 64 * 1024 ** 3, appData: 148 * 1024 ** 2, sandbox: 24 * 1024 ** 2, mamutePath: '/Android/data/br.com.abc.macsim/files/Mamute OS', mamuteSize: 24 * 1024 ** 2, external: true });
     },
-    appInfo() { return JSON.stringify({ versionName: '1.3.0', versionCode: 5, package: 'br.com.abc.macsim', repo: 'f31093268-afk/ABC', canInstall: true, installed: Date.now() - 86400000 }); },
+    appInfo() { return JSON.stringify({ versionName: '1.4.0', versionCode: 6, package: 'br.com.abc.macsim', repo: 'f31093268-afk/Mamute-OS-beta', canInstall: true, installed: Date.now() - 86400000 }); },
     canInstallPackages() { return true; },
     updateCheck() {
       setTimeout(() => {
         const has = localStorage.getItem('abcmock:hasUpdate') === '1';
-        M._emit({ event: 'check', ok: true, hasUpdate: has, latestVersion: has ? '1.4.0' : '1.3.0', latestTag: has ? 'v1.4.0' : 'v1.3.0', currentVersion: '1.3.0', notes: has ? 'Novidades desta versão:\n• Loja Mamute com instalar e desinstalar de verdade\n• Freefall Mamute: assistente de IA que vê a tela e age\n• Configuração inicial e pasta Mamute OS' : '', apkUrl: 'mock://update.apk', apkName: has ? 'Mamute-v1.4.0.apk' : 'Mamute-v1.3.0.apk', apkSize: 19000000, htmlUrl: 'https://github.com/f31093268-afk/ABC/releases' });
+        M._emit({ event: 'check', ok: true, hasUpdate: has, latestVersion: has ? '1.5.0' : '1.4.0', latestTag: has ? 'v1.5.0' : 'v1.4.0', currentVersion: '1.4.0', notes: has ? 'Novidades desta versão:\n• Visualizador Mamute: ZIP, TAR, GZ, imagens, PDF e inspeção de arquivos de Windows, macOS e Linux\n• Encaixe de janelas lado a lado e Visão de Janelas\n• Consumo zero: sem anúncios, sem compras, sem rede em segundo plano' : '', apkUrl: 'mock://update.apk', apkName: has ? 'Mamute-v1.5.0.apk' : 'Mamute-v1.4.0.apk', apkSize: 19000000, htmlUrl: 'https://github.com/f31093268-afk/Mamute-OS-beta/releases' });
       }, 700);
     },
     updateDownload(url, name, digest) {
@@ -73,6 +85,38 @@ function makeMockNative() {
     },
     captureScreen(id) { setTimeout(() => M._emit({ event: 'capture', id, ok: false, error: 'Prévia no navegador' }), 60); },
     setBackIntercept() {},
+    /* Security Mamute (prévia no navegador): lista fictícia + firewall simulado. */
+    _fw: { running: false, blocked: [] },
+    securityApps() {
+      return JSON.stringify({ ok: true, preview: true, apps: [
+        { pkg: 'com.whatsapp', label: 'WhatsApp', system: false, perms: ['INTERNET', 'RECORD_AUDIO', 'CAMERA', 'READ_CONTACTS', 'ACCESS_FINE_LOCATION', 'POST_NOTIFICATIONS'] },
+        { pkg: 'com.android.chrome', label: 'Chrome', system: false, perms: ['INTERNET', 'RECORD_AUDIO', 'CAMERA', 'ACCESS_FINE_LOCATION', 'ACCESS_COARSE_LOCATION'] },
+        { pkg: 'com.instagram.android', label: 'Instagram', system: false, perms: ['INTERNET', 'RECORD_AUDIO', 'CAMERA', 'READ_CONTACTS', 'ACCESS_FINE_LOCATION', 'READ_EXTERNAL_STORAGE', 'POST_NOTIFICATIONS'] },
+        { pkg: 'com.google.android.gm', label: 'Gmail', system: false, perms: ['INTERNET', 'READ_CONTACTS', 'POST_NOTIFICATIONS'] },
+        { pkg: 'org.telegram.messenger', label: 'Telegram', system: false, perms: ['INTERNET', 'RECORD_AUDIO', 'CAMERA', 'READ_CONTACTS', 'POST_NOTIFICATIONS'] },
+        { pkg: 'com.zhiliaoapp.musically', label: 'TikTok', system: false, perms: ['INTERNET', 'RECORD_AUDIO', 'CAMERA', 'READ_CONTACTS', 'ACCESS_FINE_LOCATION', 'READ_PHONE_STATE'] },
+        { pkg: 'com.spotify.music', label: 'Spotify', system: false, perms: ['INTERNET', 'RECORD_AUDIO', 'READ_EXTERNAL_STORAGE', 'POST_NOTIFICATIONS'] },
+        { pkg: 'com.facebook.katana', label: 'Facebook', system: false, perms: ['INTERNET', 'RECORD_AUDIO', 'CAMERA', 'READ_CONTACTS', 'ACCESS_FINE_LOCATION', 'READ_CALL_LOG'] },
+        { pkg: 'com.android.camera2', label: 'Câmera', system: true, perms: ['CAMERA', 'RECORD_AUDIO', 'ACCESS_FINE_LOCATION', 'READ_EXTERNAL_STORAGE'] },
+        { pkg: 'com.android.settings', label: 'Configurações', system: true, perms: ['ACCESS_FINE_LOCATION', 'POST_NOTIFICATIONS'] },
+      ] });
+    },
+    firewallStart(csv) {
+      const pk = String(csv || '').split(',').filter(Boolean);
+      setTimeout(() => {
+        if (!pk.length) { M._emit({ event: 'firewall', state: 'off', running: false, blocked: [] }); return; }
+        M._fw = { running: true, blocked: pk };
+        M._emit({ event: 'firewall', state: 'on', running: true, blocked: pk, preview: true });
+      }, 120);
+    },
+    firewallStop() {
+      M._fw = { running: false, blocked: [] };
+      setTimeout(() => M._emit({ event: 'firewall', state: 'off', running: false, blocked: [] }), 40);
+    },
+    firewallStatus() { return JSON.stringify({ running: M._fw.running, blocked: M._fw.blocked, preview: true }); },
+    androidNotifs() { return JSON.stringify({ ok: true, enabled: !!M._notifAccess, list: M._notifAccess ? [{ pkg: 'com.whatsapp', app: 'WhatsApp', title: 'Prévia', text: 'Notificação de exemplo na prévia do navegador', at: Date.now() }] : [], preview: true }); },
+    androidNotifsClear() {},
+    openNotifAccess() { M._notifAccess = true; setTimeout(() => M._emit({ event: 'androidNotifAccess', enabled: true }), 80); },
     _emit(o) { if (window.__nativeEvent) window.__nativeEvent(JSON.stringify(o)); },
   };
   return M;
@@ -98,6 +142,8 @@ const Native = {
   fsStat(path) { return this._json(window.Native.fsStat(path), { ok: false, error: 'ponte indisponível' }); },
   fsRead(path) { return this._json(window.Native.fsRead(path), { ok: false, error: 'ponte indisponível' }); },
   fsWrite(path, c) { return this._json(window.Native.fsWrite(path, c), { ok: false, error: 'ponte indisponível' }); },
+  fsReadB64(path, maxBytes) { try { return this._json(window.Native.fsReadB64(path, maxBytes || 0), { ok: false, error: 'ponte indisponível' }); } catch (e) { return { ok: false, error: 'ponte indisponível' }; } },
+  fsWriteB64(path, b64) { try { return this._json(window.Native.fsWriteB64(path, b64), { ok: false, error: 'ponte indisponível' }); } catch (e) { return { ok: false, error: 'ponte indisponível' }; } },
   fsMkdir(path) { return this._json(window.Native.fsMkdir(path), { ok: false, error: 'ponte indisponível' }); },
   fsDelete(path) { return this._json(window.Native.fsDelete(path), { ok: false, error: 'ponte indisponível' }); },
   fsMove(a, b) { return this._json(window.Native.fsMove(a, b), { ok: false, error: 'ponte indisponível' }); },
@@ -105,7 +151,7 @@ const Native = {
   fsUsage(path) { return this._json(window.Native.fsUsage(path), { ok: false, error: 'ponte indisponível' }); },
 
   deviceInfo() { return this._json(window.Native.deviceInfo(), {}); },
-  appInfo() { return this._json(window.Native.appInfo(), { versionName: '1.3.0', versionCode: 5, repo: 'f31093268-afk/ABC' }); },
+  appInfo() { return this._json(window.Native.appInfo(), { versionName: '1.4.0', versionCode: 6, repo: 'f31093268-afk/Mamute-OS-beta' }); },
   canInstallPackages() { try { return !!window.Native.canInstallPackages(); } catch (e) { return true; } },
 
   updateCheck() { try { window.Native.updateCheck(); } catch (e) { Bus.emit('native', { event: 'check', ok: false, error: 'Não foi possível iniciar a verificação.' }); } },
@@ -120,6 +166,20 @@ const Native = {
   aiRequest(id, url, headers, body) { try { window.Native.aiRequest(id, url, JSON.stringify(headers || {}), body || ''); } catch (e) { Bus.emit('native', { event: 'ai', id, ok: false, error: 'Ponte de IA indisponível' }); } },
   captureScreen(id) { try { window.Native.captureScreen(id); } catch (e) { Bus.emit('native', { event: 'capture', id, ok: false, error: 'Captura indisponível' }); } },
   setBackIntercept(on) { try { window.Native.setBackIntercept(!!on); } catch (e) {} },
+  /* 1.4.0: 'landscape' (padrão, paisagem travada) ou 'sensor' (retrato opcional ligado nos Ajustes). */
+  /* Notificações do Android (1.4.0) */
+  androidNotifs() { try { return this._json(window.Native.androidNotifs(), { ok: false, enabled: false, list: [] }); } catch (e) { return { ok: false, enabled: false, list: [] }; } },
+  androidNotifsClear() { try { if (window.Native.androidNotifsClear) window.Native.androidNotifsClear(); } catch (e) {} },
+  openNotifAccess() { try { if (window.Native.openNotifAccess) window.Native.openNotifAccess(); } catch (e) {} },
+  /* Security Mamute (1.4.0) */
+  securityApps() { try { return this._json(window.Native.securityApps(), { ok: false, apps: [] }); } catch (e) { return { ok: false, apps: [] }; } },
+  firewallStart(csv) { try { if (window.Native.firewallStart) window.Native.firewallStart(String(csv || '')); } catch (e) {} },
+  firewallStop() { try { if (window.Native.firewallStop) window.Native.firewallStop(); } catch (e) {} },
+  firewallStatus() { try { return this._json(window.Native.firewallStatus(), { running: false, blocked: [] }); } catch (e) { return { running: false, blocked: [] }; } },
+  setOrientation(mode) {
+    try { this._orientation = mode; window.Native.setOrientation(mode); }
+    catch (e) { try { window.__orientation = mode; } catch (e2) {} }
+  },
 };
 
 /* ------------------------------------------------------------------ Store */
@@ -171,6 +231,33 @@ const Store = {
     driveAllowed: false,
     lastUpdateCheck: 0,
     terminalHistory: '[]',
+    // --- 1.4.0: interface, foco, privacidade e perfis ---
+    uiScale: 100,
+    uiDensity: 'comfortable',
+    fontScale: 100,
+    iconScale: 100,
+    dockGap: 0,
+    dockAutoHide: false,
+    highContrast: false,
+    reduceMotion: false,
+    eco: false,
+    dnd: false,
+    accentCustom: '',
+    appZoom: {},
+    recent: [],
+    notifHistory: [],
+    profiles: [],
+    backupAuto: false,
+    cloudOn: false,
+    cloudFolder: '',
+    cloudLast: 0,
+    // --- 1.4.0: tema Mamute, retrato opcional, ícones do Dock, clima e segurança ---
+    skin: 'classic',
+    allowPortrait: false,
+    dockIco: 'color',
+    weatherCity: null,
+    weather: null,
+    vault: null,
   },
   data: {},
   _saveTimer: null,
@@ -204,6 +291,12 @@ const Store = {
     Object.assign(this.data, obj);
     this._scheduleSave();
     Object.keys(obj).forEach((k) => Bus.emit('store', { key: k, value: obj[k] }));
+  },
+  addRecent(path) {
+    if (!path || typeof path !== 'string') return;
+    const cur = Array.isArray(this.data.recent) ? this.data.recent.slice() : [];
+    const next = [path].concat(cur.filter((p) => p !== path)).slice(0, 12);
+    this.set('recent', next);
   },
   _scheduleSave() {
     clearTimeout(this._saveTimer);

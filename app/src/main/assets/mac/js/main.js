@@ -6,6 +6,7 @@
      ?skipboot=1&unlock=1&open=terminal&run=neofetch;ls&theme=light&wall=sonoma
      &pane=about&update=1&hasupdate=1&cc=1&launchpad=1&spotlight=1&nofirst=1
      &setup=1&step=N&reopen=1  (configuração inicial)
+     &open=viewer&file=<caminho>&mission=1&snap=left|right|max&arrange=side|grid|cascade|stack
      &noapps=1  (não inicializa a Loja)
    ========================================================================== */
 (() => {
@@ -75,6 +76,8 @@
 
   /* ---------------------------------------------------------------- updates */
   UpdateManager.autoCheck();
+  // Backup automático (se ligado em Ajustes › Energia e Foco): no máximo um por dia.
+  setTimeout(() => { try { if (Store.get('setupDone') && window.MamuteBackup) MamuteBackup.autoRun(); } catch (e) {} }, 1600);
 
   /* ---------------------------------------------------------------- preview hooks */
   function applyPreview() {
@@ -84,23 +87,44 @@
       if (open === 'settings' && params.get('pane')) WM.open('settings', { pane: params.get('pane') });
       else if (open === 'terminal' && params.get('run')) WM.open('terminal', { run: params.get('run').split(';') });
       else if (open === 'finder' && params.get('path')) WM.open('finder', { path: params.get('path') });
+      else if (open === 'viewer' && params.get('file')) WM.open('viewer', { path: params.get('file') });
       else WM.open(open);
       if (has('max')) { const w = WM.focused(); if (w) WM.toggleZoom(w); }
+      const snap = params.get('snap');
+      if (snap && window.WM && WM.snap) { const w = WM.focused(); if (w) WM.snap(w, snap, true); }
+      if (has('arrange') && WM.arrange) WM.arrange(params.get('arrange'));
     }
+    if (has('mission')) setTimeout(() => Desktop.openMission(), 60);
     if (has('setup')) {
       const step = Number(params.get('step') || 0) || 0;
       setTimeout(() => { if (window.Setup) Setup.open({ step, reopen: has('reopen'), onDone: () => {} }); }, 160);
     }
     if (has('cc')) Desktop.openCC();
+    if (has('notifcenter')) Desktop.openNotifCenter();
     if (has('launchpad')) Desktop.openLaunchpad();
     if (has('spotlight')) Desktop.openSpotlight();
     if (params.get('sheet') === 'rename') {
       UI.sheet({ title: 'Renomear', message: 'Digite o novo nome para “Bem-vindo ao Mamute.txt”.', input: true, value: 'Bem-vindo ao Mamute.txt', confirmLabel: 'Renomear', selectBase: true });
     }
     if (has('kbd')) { setTimeout(() => onViewport(), 80); }
+    if (has('tromba')) setTimeout(() => { if (window.MamuteTromba) MamuteTromba.open(); }, 220);
   }
   if (has('skipboot') && has('unlock')) setTimeout(applyPreview, 90);
 
   /* ---------------------------------------------------------------- debug */
-  window.__debug = { WM, UI, Store, FS, Desktop, UpdateManager, Shell, Bus, Setup, StoreApps, Native };
+  window.__debug = { WM, UI, Store, FS, Desktop, UpdateManager, Shell, Bus, Setup, StoreApps, Native, MamuteArchive, MamuteFiles, AppRegistry, Viewer, MamuteBackup, Tromba: window.MamuteTromba };
+  /* ---------------------------------------------------------------- desempenho (1.4.0)
+     Quando o Mamute sai da tela (outro app na frente ou tela apagada), as animações e
+     os papéis de parede animados pausam; ao voltar, retomam. Pesa menos a bateria. */
+  let pausedNow = false;
+  function setPaused(p) {
+    if (p === pausedNow) return;
+    pausedNow = p;
+    document.documentElement.classList.toggle('paused', p);
+    try { if (Desktop && Desktop.setPaused) Desktop.setPaused(p); } catch (e) {}
+  }
+  document.addEventListener('visibilitychange', () => setPaused(document.hidden));
+  window.addEventListener('blur', () => setPaused(true));
+  window.addEventListener('focus', () => setPaused(false));
+  if (params.get('paused') === '1') setPaused(true);
 })();

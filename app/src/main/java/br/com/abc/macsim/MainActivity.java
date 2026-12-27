@@ -142,6 +142,7 @@ public class MainActivity extends Activity {
             videoChooser = null;
         }
         if (bridge != null) bridge.onImportResult(requestCode, resultCode, data);
+        if (bridge != null) bridge.onVpnResult(requestCode, resultCode);
     }
 
     @Override

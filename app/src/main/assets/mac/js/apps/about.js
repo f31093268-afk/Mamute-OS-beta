@@ -77,7 +77,7 @@
       'Aplicativo',
       '  Mamute ' + (a.versionName || '1.0.0') + ' (build ' + (a.versionCode || 1) + ')',
       '  Pacote: ' + (a.package || 'br.com.abc.macsim'),
-      '  Atualizações: ' + (a.repo || 'f31093268-afk/ABC'),
+      '  Atualizações: ' + (a.repo || 'f31093268-afk/Mamute-OS-beta'),
       '',
       'Aparelho hospedeiro',
       '  Modelo: ' + (d.model || '—'),
@@ -209,6 +209,18 @@
           </div>
         </div>
 
+        <div class="group ab-card ab-credits">
+          <div class="row">
+            <div class="row-ico green">${Icons.sym('user')}</div>
+            <div class="row-main"><div class="row-title">Desenvolvedores</div><div class="row-sub">Mamute OS</div></div>
+            <div class="row-val ab-dev">Cauê</div>
+          </div>
+          <div class="row">
+            <div class="row-ico purple">${Icons.sym('sparkles')}</div>
+            <div class="row-main"><div class="row-title">Mamute AI</div><div class="row-sub">Freefall</div></div>
+            <div class="row-val">Ajudado por (o_o)</div>
+          </div>
+        </div>
         <div class="ab-actions">
           <button class="btn" data-act="report">${Icons.sym('doc')}Relatório do Sistema…</button>
           <button class="btn primary" data-act="update">${Icons.sym('downloadCircle')}Atualizações Mamute…</button>
