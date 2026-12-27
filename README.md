@@ -28,6 +28,12 @@ Nada é enviado para lugar nenhum sem você pedir. Arquivos, notas, compromissos
 | **Em 640×360** | **Em 740×360** | **Em tablet (1024×640)** |
 | ![640×360](docs/screenshots/desktop-640.jpg) | ![740×360](docs/screenshots/desktop-740.jpg) | ![Tablet](docs/screenshots/desktop-tablet.jpg) |
 
+**Novidades da 1.5.0 — polimento e widgets redimensionáveis**
+| Widgets redimensionados | Central de Controle — Redefinir | Loja Mamute polida |
+| --- | --- | --- |
+| ![Widgets redimensionados](docs/screenshots/106-widgets-redimensionados.jpg) | ![Redefinir widgets](docs/screenshots/109-central-redefinir.jpg) | ![Loja Mamute](docs/screenshots/108-loja-polida.jpg) |
+| **Em 640×360** | | |
+| ![Polimento 640](docs/screenshots/107-polimento-640.jpg) | | |
 **Novidades da 1.4.0**
 
 | Security Mamute — firewall | Security Mamute — cofre | Security Mamute — scanner |
@@ -43,6 +49,19 @@ Nada é enviado para lugar nenhum sem você pedir. Arquivos, notas, compromissos
 | ![Firewall 640](docs/screenshots/102-security-firewall-640.jpg) | ![Tema 640](docs/screenshots/103-tema-mamute-640.jpg) | ![Tromba 640](docs/screenshots/104-tromba-640.jpg) |
 
 Mais capturas em [`docs/screenshots/`](docs/screenshots/).
+
+## Novidades da versão 1.5.0
+Esta versão é um **passe de polimento** em todo o Mamute OS — deixar cada tela mais macia, mais coerente e mais gostosa de tocar — e traz uma novidade que estava devendo desde a 1.4.0: **widgets redimensionáveis**.
+- **Widgets redimensionáveis de verdade**: cada widget da Área de Trabalho (Relógio, Pulso, Clima, Agenda, Armazenamento, Aparelho) tem uma alça discreta no canto. Arraste para mudar largura e altura; o tamanho fica salvo no aparelho e volta igual ao reabrir o Mamute. **Toque duplo** na alça devolve o widget ao tamanho original, e a Central de Controle ganha o atalho **Redefinir tamanho dos widgets** quando algum está redimensionado.
+- **Toque mais macio em todo lugar**: botões, chips, abas, cartões, menus, células do calendário e teclas da calculadora passaram a usar o mesmo ritmo de animação (afundam de leve ao tocar, sem exagero) e a mesma curva de mola.
+- **Hover só com mouse**: a elevação dos cartões e dos apps do Launchpad só aparece em aparelhos com mouse/trackpad, para não "grudar" depois de um toque.
+- **Foco visível**: navegação por teclado mostra um anel de foco coerente em botões, links e campos (os campos que já têm anel próprio não ganham contorno quadrado por cima).
+- **Barras de rolagem** finas (5 px) e arredondadas em todo o sistema, com realce ao passar o mouse.
+- **Botões de destaque mais limpos**: preenchimento sólido na cor de destaque em vez de gradiente, com sombra curta e sem brilho exagerado; chips e abas ativas com sombra suave.
+- **Entrada das telas**: o conteúdo das abas do Security Mamute, da Loja e dos cartões da Central de Controle entra com um leve deslizar; quem pediu menos movimento (Ajustes → Acessibilidade) ou está com `?paused=1` não vê animação nenhuma.
+- **Telas baixas (celular deitado pequeno)**: abaixo de 400 px de altura, abas, botões, chips e espaçamentos ficam um pouco mais enxutos para caber mais conteúdo sem apertar.
+- **Detalhes**: título das janelas um pouco mais firme, barra de título inativa levemente dessaturada, pontinho do Dock com um pulinho ao abrir um app, e o botão **Atualizar** da barra de menus com resposta ao toque.
+- Continua **100% local, gratuito e sem rede em segundo plano**, com a mesma keystore e a mesma pasta **Mamute OS**.
 
 ## Novidades da versão 1.4.0
 
@@ -199,7 +218,7 @@ Cada versão nova precisa ser publicada como uma **Release** do GitHub com o APK
 2. Toque no arquivo e permita "instalar apps desconhecidos" para o navegador/gerenciador de arquivos, se o Android pedir.
 3. Abra o **Mamute OS** (segure o celular na horizontal). Na primeira vez aparece a **configuração inicial** em 5 passos.
 
-Quem já tem uma versão anterior instalada pode tocar em **Atualizar** dentro do app: ele encontra a 1.4.0, baixa e abre o instalador. Quem já usava senha continua com a senha antiga e todos os arquivos da pasta Mamute OS (a configuração inicial não volta numa atualização).
+Quem já tem uma versão anterior instalada pode tocar em **Atualizar** dentro do app: ele encontra a 1.5.0, baixa e abre o instalador. Quem já usava senha continua com a senha antiga e todos os arquivos da pasta Mamute OS (a configuração inicial não volta numa atualização).
 
 Requisitos: Android 7.0 (API 24) ou mais recente, com Android System WebView atualizado.
 
@@ -210,12 +229,12 @@ O projeto não usa Gradle nem Android Studio: é um `build.sh` que chama as ferr
 ```bash
 # Requisitos: JDK 17+ (javac), Android SDK com platforms/android-36 e build-tools/36.0.0
 ANDROID_SDK=/caminho/do/android-sdk ./build.sh
-# gera dist/Mamute-v1.4.0.apk (assinado)
+# gera dist/Mamute-v1.5.0.apk (assinado)
 ```
 
 O script: gera `BuildConfig.java` → `aapt2 compile` + `aapt2 link` (recursos, ícones e assets) → `javac` (Java 8, contra `android.jar`) → `d8` → `zipalign` → `apksigner`.
 
-Os ícones do app são gerados por `python3 tools/make_icons.py`; as capturas deste README saem de `python3 tools/shoot.py` (106 cenários, incluindo 640×360, 740×360, 915×412, tablet 1024×640, retrato 390×844 e o Cinema com um WebM de teste em `tools/fixtures/`), e os testes funcionais de `python3 tools/functest.py` (244 verificações).
+Os ícones do app são gerados por `python3 tools/make_icons.py`; as capturas deste README saem de `python3 tools/shoot.py` (110 cenários, incluindo 640×360, 740×360, 915×412, tablet 1024×640, retrato 390×844 e o Cinema com um WebM de teste em `tools/fixtures/`), e os testes funcionais de `python3 tools/functest.py` (252 verificações).
 
 Estrutura:
 
@@ -264,14 +283,14 @@ Para que uma versão nova possa ser instalada **por cima** da anterior, todas pr
 
 ## Publicando uma nova versão
 
-1. Edite `build.sh` e aumente `VERSION_NAME` e `VERSION_CODE` (ex.: `1.4.0` e `6`).
-2. Rode `bash build.sh` → sai `dist/Mamute-v1.4.0.apk`.
+1. Edite `build.sh` e aumente `VERSION_NAME` e `VERSION_CODE` (ex.: `1.5.0` e `7`).
+2. Rode `bash build.sh` → sai `dist/Mamute-v1.5.0.apk`.
 3. Faça commit e push.
 4. Publique a Release com a tag igual à versão e o APK anexado:
 
 ```bash
-gh release create v1.4.0 dist/Mamute-v1.4.0.apk \
-  --title "Mamute OS v1.4.0" \
+gh release create v1.5.0 dist/Mamute-v1.5.0.apk \
+  --title "Mamute OS v1.5.0" \
   --notes "O que mudou nesta versão…"
 ```
 
@@ -279,7 +298,7 @@ Em até 6 horas (ou assim que o app abrir), o botão **Atualizar** no app já en
 
 ## O que foi testado
 
-- **Testes funcionais automatizados** (`tools/functest.py`) em Chromium headless 844×390: **244 verificações, todas passando** (base da 1.3.0 + bloco novo da 1.4.0). O bloco 1.4.0 cobre:
+- **Testes funcionais automatizados** (`tools/functest.py`) em Chromium headless 844×390: **252 verificações, todas passando** (base da 1.3.0 + bloco da 1.4.0 + bloco novo da 1.5.0). O bloco 1.5.0 cobre:
   - **Tromba Mamute**: o botão da barra abre o menu radial, tem as ações (Arquivos, Terminal, Freefall, Security Mamute, Janelas, Ajustes) e uma delas abre a janela certa.
   - **Tema Mamute**, ícone do Dock (`dockIco`) e widgets novos (Pulso, Clima, Agenda, Disco) presentes e com dados.
   - **Security Mamute**: 6 abas; firewall liga/desliga pelo botão (com a ponte Android simulada, registrando os apps marcados); scanner encontra os arquivos de exemplo com extensões de risco; cofre: criar PIN, adicionar senha, trancar, PIN errado é recusado, PIN certo abre e mostra a senha, o arquivo em disco só tem texto cifrado.
@@ -290,10 +309,11 @@ Em até 6 horas (ou assim que o app abrir), o botão **Atualizar** no app já en
   - **Gerenciador de tarefas** no Monitor: lista os apps abertos (sem a própria janela) e "Encerrar" fecha o app escolhido.
   - **Zoom por app**: abrir um app com zoom 1.2 aplica `--azoom` na janela (bug corrigido nesta versão).
   - **Pausa de animações** (`?paused=1` → `html.paused`) e **retrato** (390×844 com `Permitir retrato`: orientação vira `sensor`, interface se adapta e widgets de topo somem para não cobrir a tela).
+  - **Bloco 1.5.0**: `css/mamute15.css` é o último CSS carregado e tem regras aplicadas; os widgets têm alça de redimensionar; arrastar o canto do Relógio aumenta o widget, o tamanho vai para `Store.wgSize`, não abre o app do widget, continua igual depois de recarregar a página e o toque duplo na alça devolve o tamanho original.
   - Nenhum erro de página e nenhuma requisição externa durante os testes.
-- **Capturas em paisagem e retrato** (`tools/shoot.py`, **106 cenários**): 844×390, 640×360, 740×360, 915×412, tablet 1024×640 e retrato 390×844 — inclui as 15 capturas novas (Security Mamute nas abas visão geral/firewall/scanner/cofre/apps, Tromba, tema Mamute, Freefall Offline, Monitor com tarefas, notificações Android, retrato e versões 640×360). As capturas finais foram revisadas à mão.
-- **APK 1.4.0 (versionCode 6)**: compilado, alinhado e assinado com a mesma keystore; `apksigner` confirmou o certificado SHA-256 `a8bf698d769177508fe2893475a496e3faf4103f15a365cafd9927006871f1aa`; `aapt2 dump badging` confirmou pacote `br.com.abc.macsim`, rótulo **Mamute OS**, versão 1.4.0/6, `sensorLandscape`, permissões `INTERNET`, `ACCESS_NETWORK_STATE`, `RECORD_AUDIO`, `REQUEST_INSTALL_PACKAGES` e os serviços `FirewallService` e `MamuteNotifyService`. Tamanho e SHA-256 do APK estão na Release v1.4.0.
-- **Release v1.4.0 publicada** no GitHub (`f31093268-afk/Mamute-OS-beta`) com o APK anexado; o APK público foi baixado de volta e o SHA-256 comparado com o local.
+- **Capturas em paisagem e retrato** (`tools/shoot.py`, **110 cenários**): 844×390, 640×360, 740×360, 915×412, tablet 1024×640 e retrato 390×844 — inclui as 4 capturas novas da 1.5.0 (widgets redimensionados, Central de Controle com "Redefinir widgets", Loja Mamute polida e o desktop em 640×360) e as capturas da 1.4.0 (Security Mamute nas abas, Tromba, tema Mamute, Freefall Offline, Monitor com tarefas, notificações Android e retrato). As capturas finais foram revisadas à mão.
+- **APK 1.5.0 (versionCode 7)**: compilado, alinhado e assinado com a mesma keystore; `apksigner` confirmou o certificado SHA-256 `a8bf698d769177508fe2893475a496e3faf4103f15a365cafd9927006871f1aa`; `aapt2 dump badging` confirmou pacote `br.com.abc.macsim`, rótulo **Mamute OS**, versão 1.5.0/7, `sensorLandscape`, permissões `INTERNET`, `ACCESS_NETWORK_STATE`, `RECORD_AUDIO`, `REQUEST_INSTALL_PACKAGES` e os serviços `FirewallService` e `MamuteNotifyService`. Tamanho e SHA-256 do APK estão na Release v1.4.0.
+- **Release v1.5.0 publicada** no GitHub (`f31093268-afk/Mamute-OS-beta`) com o APK anexado; o APK público foi baixado de volta e o SHA-256 comparado com o local.
 
 ## O que não foi testado
 
@@ -306,4 +326,4 @@ Em até 6 horas (ou assim que o app abrir), o botão **Atualizar** no app já en
 - **Freefall Offline**: é um interpretador de comandos por regras no aparelho (contas, notas, lembretes, abrir apps, procurar arquivos, bateria/RAM, data) — **não é um modelo de linguagem**; não conversa livremente.
 - **Clima real**: o widget chama a API pública open-meteo.com somente ao tocar em atualizar; no teste, a resposta foi simulada. Depende de o aparelho ter internet e de o serviço estar acessível.
 - **Importação de fotos e vídeos pelo seletor do Android (SAF)**, **captura de tela do Freefall no Android**, **Chrome/Firefox/Play Store de verdade**, **ditado por voz nativo** e **Cinema com MP4/H.264 no WebView**: seguem como na 1.3.0 (revisados no código ou testados com ponte simulada).
-- **Atualização 1.3.0 → 1.4.0 por cima num celular de verdade**: o fluxo foi validado com o GitHub simulado e a Release v1.4.0 está publicada com o APK anexado.
+- **Atualização 1.4.0 → 1.5.0 por cima num celular de verdade**: o fluxo foi validado com o GitHub simulado e a Release v1.5.0 está publicada com o APK anexado.

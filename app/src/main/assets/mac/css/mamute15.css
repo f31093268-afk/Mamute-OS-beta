@@ -1,0 +1,169 @@
+/* ==========================================================================
+   Mamute OS — mamute15.css (v1.5.0)
+   Passe de polimento: fluidez, consistência e acabamento.
+   Carregado por último. Só refina detalhes (ritmo de animação, resposta ao
+   toque, foco visível, barras de rolagem, cartões, abas, widgets) sem mudar
+   a estrutura das telas.
+   ========================================================================== */
+
+:root {
+  --t-press: .13s;
+  --t-ui: .2s;
+  --spring-press: cubic-bezier(.2, .85, .3, 1.02);
+  --ease-soft: cubic-bezier(.25, .8, .35, 1);
+}
+
+/* ---------------------------------------------------------------- 1. ritmo único de transição */
+.btn, .sec-btn, .sec-tab, .st-tab, .st-cat, .ck, .menu-item, .mb-item, .nc-btn, .nc-card,
+.cc-mini button, .cc-toggle, .theme-preview button, .dockico-seg button, .segmented button,
+.fd-item, .fd-side-item, .nt-item, .cal-cell, .swatch, .sa-card, .st-card, .sec-row {
+  transition:
+    transform var(--t-press) var(--spring-press),
+    background-color .18s ease,
+    border-color .18s ease,
+    color .15s ease,
+    box-shadow var(--t-ui) ease,
+    opacity .15s ease,
+    filter .15s ease;
+}
+
+/* resposta ao toque: afunda de leve, sem exagero */
+.btn:active, .sec-btn:active, .sec-tab:active, .st-tab:active, .st-cat:active,
+.menu-item:active, .mb-item:active, .cc-mini button:active, .cc-toggle:active,
+.theme-preview button:active, .dockico-seg button:active, .segmented button:active,
+.fd-item:active, .fd-side-item:active, .nt-item:active, .swatch:active, .nc-btn:active {
+  transform: scale(.955);
+}
+.cal-cell:active { transform: scale(.94); }
+.ck:active { transform: scale(.94); }
+.st-card:active { transform: scale(.992); }
+
+/* elevação suave só em aparelhos com mouse/trackpad (evita hover preso no toque) */
+@media (hover: hover) and (pointer: fine) {
+  .btn:hover, .sec-btn:hover { filter: brightness(1.05); }
+  .btn.primary:hover, .sec-btn.primary:hover { filter: brightness(1.07); }
+  .st-card:hover, .sec-row:not(.static):hover, .sa-card:hover, .wg:hover { transform: translateY(-1px); }
+  .lp-app:hover svg.icon { transform: scale(1.07) translateY(-2px); }
+  .st-card:hover .st-card-ico { transform: scale(1.05); }
+}
+
+/* ---------------------------------------------------------------- 2. foco visível e consistente */
+:where(button, a[href], [tabindex], summary):focus-visible {
+  outline: 2px solid rgba(10, 132, 255, .82);
+  outline-offset: 2px;
+}
+input:focus-visible, textarea:focus-visible, select:focus-visible {
+  outline: 2px solid rgba(10, 132, 255, .55);
+  outline-offset: 0;
+}
+/* campos que já têm anel/borda de foco própria não ganham contorno quadrado por cima */
+.field-input:focus-visible, .su-input:focus-visible, .ff-input:focus-visible, .ff-text:focus-visible,
+.sa-searchrow input:focus-visible, .sp-input-row input:focus-visible, .lp-search input:focus-visible,
+.st-search input:focus-visible, .tb-item:focus-visible, .sb-search input:focus-visible { outline: none; }
+.sp-box:focus-within .sp-input-row { box-shadow: inset 0 -1.5px 0 var(--accent); }
+.st-search:focus-within, .lp-search:focus-within, .sa-searchrow:focus-within { border-color: rgba(10, 132, 255, .6); }
+html[data-skin="mamute"] :where(button, a[href], [tabindex]):focus-visible { outline-color: rgba(194, 106, 36, .85); }
+html[data-skin="mamute"] :where(input, textarea, select):focus-visible { outline-color: rgba(194, 106, 36, .55); }
+
+/* ---------------------------------------------------------------- 3. barras de rolagem finas e discretas */
+::-webkit-scrollbar { width: 5px; height: 5px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb {
+  background: rgba(132, 136, 148, .40); border: 0; border-radius: 99px;
+  background-clip: border-box;
+}
+::-webkit-scrollbar-thumb:hover { background: rgba(132, 136, 148, .66); }
+::-webkit-scrollbar-corner { background: transparent; }
+
+/* ---------------------------------------------------------------- 4. botões e chips: preenchimento mais limpo */
+.btn.primary, .sec-btn.primary {
+  background: var(--accent);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, .16), inset 0 .5px 0 rgba(255, 255, 255, .24);
+  text-shadow: none;
+}
+.st-cat.on, .sec-tab.on {
+  box-shadow: 0 2px 7px rgba(0, 0, 0, .16), inset 0 .5px 0 rgba(255, 255, 255, .22);
+}
+.st-cat:not(.on) { border-color: rgba(127, 127, 140, .10); }
+
+/* ---------------------------------------------------------------- 5. cartões: mesmo raio, mesma sombra em repouso */
+.st-card, .sa-card, .sec-alert, .sec-row {
+  transition: transform var(--t-press) var(--spring-press), box-shadow var(--t-ui) ease, border-color .18s ease, background-color .18s ease;
+}
+.st-card-ico { transition: transform var(--t-ui) var(--spring-press); }
+
+/* entrada suave do conteúdo ao trocar de aba (sem prender o transform depois) */
+@keyframes m15-in { from { opacity: 0; transform: translateY(5px); } to { opacity: 1; transform: none; } }
+.sec-body > *, .sa-body > *, .cc-card { animation: m15-in .24s var(--ease-soft) backwards; }
+.sec-body > *:nth-child(2), .sa-body > *:nth-child(2) { animation-delay: .03s; }
+.sec-body > *:nth-child(3), .sa-body > *:nth-child(3) { animation-delay: .06s; }
+.sec-body > *:nth-child(4), .sa-body > *:nth-child(4) { animation-delay: .09s; }
+
+/* ---------------------------------------------------------------- 6. janelas */
+.win-title { font-weight: 600; letter-spacing: -.012em; }
+.win.inactive .win-titlebar { filter: saturate(.86); }
+.win-resize { transition: opacity .18s ease; }
+.win-resize:hover, .win.resizing .win-resize { opacity: 1; }
+
+/* ---------------------------------------------------------------- 7. barra de menus e dock */
+.mb-item:active { transform: scale(.96); }
+.mb-update { transition: transform var(--t-press) var(--spring-press), filter .15s ease, background-color .18s ease; }
+.mb-update:active { transform: scale(.96); }
+.dock-item .dot { transition: opacity .2s ease, transform .2s var(--spring); }
+.dock-item.running .dot { transform: scale(1.15); }
+
+/* ---------------------------------------------------------------- 8. widgets: acabamento + redimensionar pelo canto */
+#widgets { align-items: flex-start; }
+#widgets .wg { max-width: 86vw; }
+.wg.wg-custom { justify-content: center; }
+.wg.wg-custom .wg-k { margin-bottom: 1px; }
+.wg-resize {
+  position: absolute; right: 0; bottom: 0; width: 22px; height: 22px;
+  display: block; padding: 0; cursor: nwse-resize; touch-action: none;
+  opacity: .5; transition: opacity .18s ease; z-index: 4;
+  color: currentColor;
+}
+.wg-resize::after {
+  content: ""; position: absolute; right: 4px; bottom: 4px; width: 8px; height: 8px;
+  border-right: 1.6px solid currentColor; border-bottom: 1.6px solid currentColor;
+  border-bottom-right-radius: 3px; opacity: .55;
+}
+.wg:hover .wg-resize, .wg-resize:active, .wg.wg-resizing .wg-resize { opacity: 1; }
+.wg.wg-resizing {
+  transition: none; z-index: 6; cursor: nwse-resize;
+  box-shadow: 0 14px 34px rgba(0, 0, 0, .26), 0 0 0 1.5px var(--accent);
+  -webkit-user-select: none; user-select: none;
+}
+.wg.wg-resizing .wg-w-main, .wg.wg-resizing .wg-w-refresh { pointer-events: none; }
+
+/* link discreto na Central de Controle para devolver os widgets ao tamanho original */
+.cc-wgreset {
+  display: inline-flex; align-items: center; gap: 5px; margin-top: 7px; padding: 3px 4px;
+  align-self: flex-start; white-space: nowrap; max-width: 100%;
+  border: 0; background: none; color: var(--accent); font: inherit; font-size: 11px; font-weight: 600;
+  cursor: pointer; border-radius: 6px;
+}
+.cc-wgreset svg { width: 13px; height: 13px; }
+.cc-wgreset:active { transform: scale(.96); }
+
+/* ---------------------------------------------------------------- 9. telas baixas (celular deitado pequeno) */
+@media (orientation: landscape) and (max-height: 400px) {
+  .sec-tab { height: 26px; font-size: 11.5px; padding: 0 9px; }
+  .sec-btn { height: 29px; padding: 0 11px; }
+  .sec-btn.sm { height: 24px; }
+  .st-cat { height: 21px; font-size: 10px; }
+  #widgets { gap: 6px; }
+  .wg { border-radius: 14px; }
+  .sec-body { padding: 8px 10px 12px; }
+}
+
+/* ---------------------------------------------------------------- 10. menos movimento quando pedido */
+html.rm .sec-body > *, html.rm .sa-body > *, html.rm .cc-card { animation: none; }
+@media (prefers-reduced-motion: reduce) {
+  .sec-body > *, .sa-body > *, .cc-card { animation: none; }
+  .btn:active, .sec-btn:active, .sec-tab:active, .st-tab:active, .st-cat:active,
+  .menu-item:active, .mb-item:active, .cc-mini button:active, .cc-toggle:active,
+  .theme-preview button:active, .dockico-seg button:active, .segmented button:active,
+  .fd-item:active, .fd-side-item:active, .nt-item:active, .swatch:active, .nc-btn:active,
+  .cal-cell:active, .ck:active, .st-card:active { transform: none; }
+}

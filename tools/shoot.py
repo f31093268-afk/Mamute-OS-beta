@@ -126,6 +126,10 @@ SCENARIOS = [
     ("103-tema-mamute-640", "?skipboot=1&unlock=1&nofirst=1", 1500, "Store.setMany({ skin: 'mamute', dark: false });", 640, 360, 2),
     ("104-tromba-640", "?skipboot=1&unlock=1&nofirst=1&tromba=1", 1500, "", 640, 360, 2),
     ("105-security-scanner-640", "?skipboot=1&unlock=1&nofirst=1&open=security", 1700, '''document.querySelector('.win[data-app="security"] .sec-tab[data-tab="scan"]').click(); setTimeout(() => { const b = document.querySelector('.win[data-app="security"] [data-act="scan"]'); if (b) b.click(); }, 450);''', 640, 360, 2),
+    ("106-widgets-redimensionados", "?skipboot=1&unlock=1&nofirst=1", 1500, "Store.set('wgSize', { clock: { w: 322, h: 100 }, pulse: { w: 250, h: 70 } }); Desktop.renderWidgets();", 844, 390, 2),
+    ("107-polimento-640", "?skipboot=1&unlock=1&nofirst=1", 1500, "", 640, 360, 2),
+    ("108-loja-polida", "?skipboot=1&unlock=1&nofirst=1&open=store", 1500, "", 844, 390, 2),
+    ("109-central-redefinir", "?skipboot=1&unlock=1&nofirst=1&cc=1", 1500, "Store.set('wgSize', { clock: { w: 300, h: 92 } }); Desktop.renderWidgets(); Desktop.openCC(); Desktop.openCC();", 844, 390, 2),
 ]
 
 # name -> extra wait after feeding the sample WebM to the Cinema app

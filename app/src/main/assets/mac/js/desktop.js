@@ -698,16 +698,16 @@ const Desktop = (() => {
     const hello = name ? 'Olá, ' + name.split(' ')[0] : 'Bem-vindo';
     const pulseLine = [ramPct != null ? 'RAM ' + ramPct + '%' : null, battPct != null ? 'Bateria ' + battPct + '%' : null].filter(Boolean).join(' · ');
     host.innerHTML = `
-      <button class="wg wg-clock" data-open="clock" aria-label="Abrir Relógio">
+      <button class="wg wg-clock" data-wg="clock" data-open="clock" aria-label="Abrir Relógio">
         <span class="wg-time">${U.fmtClock(d)}</span>
         <span class="wg-date">${U.esc(U.fmtLockDate(d))}</span>
         <span class="wg-hi">${U.esc(hello)}</span>
       </button>
-      <button class="wg wg-pulse" data-open="system-monitor" aria-label="Pulso do Mamute: ${mood}. Abrir o Monitor do Sistema">
+      <button class="wg wg-pulse" data-wg="pulse" data-open="system-monitor" aria-label="Pulso do Mamute: ${mood}. Abrir o Monitor do Sistema">
         <span class="pl-ring"><svg viewBox="0 0 48 48" aria-hidden="true">${ring(20, ramPct, 'var(--accent)', 'Memória RAM')}${ring(15, diskPct, '#ff9f0a', 'Armazenamento')}${ring(10, battPct, '#30d158', 'Bateria')}</svg></span>
         <span class="pl-txt"><span class="wg-k">${Icons.sym('cpu')} Pulso</span><b>${mood}</b><small>${pulseLine || 'Toque para ver o Monitor'}</small></span>
       </button>
-      <div class="wg wg-weather" role="group" aria-label="Clima">
+      <div class="wg wg-weather" data-wg="weather" role="group" aria-label="Clima">
         ${w && wCity ? `
           <button class="wg-w-main" data-wx="city" aria-label="Trocar a cidade do clima">
             <span class="wg-k">${Icons.sym(wl[1])} Clima</span>
@@ -723,17 +723,17 @@ const Desktop = (() => {
           </button>
         `}
       </div>
-      <button class="wg wg-agenda" data-open="calendar" aria-label="Abrir o Calendário">
+      <button class="wg wg-agenda" data-wg="agenda" data-open="calendar" aria-label="Abrir o Calendário">
         <span class="wg-k">${Icons.sym('calendar')} Agenda</span>
         ${ev ? `<b>${U.esc(ev.title)}</b><small>${U.esc(ev.when)}${ev.time ? ' · ' + U.esc(ev.time) : ''}</small>` : `<b>Nada marcado</b><small>Toque para abrir o Calendário</small>`}
       </button>
-      <button class="wg wg-disk" data-open="disk-utility" aria-label="Abrir Utilitário de Disco">
+      <button class="wg wg-disk" data-wg="disk" data-open="disk-utility" aria-label="Abrir Utilitário de Disco">
         <span class="wg-k">${Icons.sym('harddrive')} Armazenamento</span>
         <b>${free > 0 ? gb(free) + ' livres' : 'Dados do aparelho'}</b>
         <span class="wg-bar"><i style="width:${usedPct}%"></i></span>
         <small>${total > 0 ? 'de ' + gb(total) : 'Consulte o Utilitário de Disco'}${info.mamuteSize ? ' · Mamute OS: ' + mb(info.mamuteSize) : ''}</small>
       </button>
-      <button class="wg wg-dev" data-open="settings:device" aria-label="Ver dados do aparelho">
+      <button class="wg wg-dev" data-wg="dev" data-open="settings:device" aria-label="Ver dados do aparelho">
         <span class="wg-k">${Icons.sym('cpu')} Aparelho</span>
         <b>${U.esc(String(model))}</b>
         <small>${info.android ? 'Android ' + U.esc(String(info.android)) : 'Android'}${info.cores ? ' · ' + info.cores + ' núcleos' : ''}${hasBatt ? ' · ' + Math.round(batt) + '%' : ''}</small>
@@ -749,6 +749,79 @@ const Desktop = (() => {
       if (b.dataset.wx === 'refresh') refreshWeather(false);
       else chooseCity();
     }));
+    applyWgSizes(host);
+    bindWgResize(host);
+  }
+  /* v1.5.0 — widgets redimensionáveis: arraste o canto para mudar o tamanho; fica salvo.
+     Toque duplo no canto devolve o widget ao tamanho original. */
+  function applyWgSizes(host) {
+    const sizes = Store.get('wgSize') || {};
+    host.querySelectorAll('.wg[data-wg]').forEach((el) => {
+      const s = sizes[el.dataset.wg];
+      if (s && Number(s.w)) el.style.width = Math.round(Number(s.w)) + 'px';
+      if (s && Number(s.h)) el.style.height = Math.round(Number(s.h)) + 'px';
+      el.classList.toggle('wg-custom', !!(s && (Number(s.w) || Number(s.h))));
+      if (!el.querySelector('.wg-resize')) {
+        const h = document.createElement('span');
+        h.className = 'wg-resize'; h.setAttribute('aria-hidden', 'true');
+        el.appendChild(h);
+      }
+    });
+  }
+  function bindWgResize(host) {
+    if (host._wgResizeBound) return;
+    host._wgResizeBound = true;
+    let drag = null;
+    const saveSize = (id, w, h) => {
+      const all = Object.assign({}, Store.get('wgSize') || {});
+      if (w && h) all[id] = { w: Math.round(w), h: Math.round(h) };
+      else delete all[id];
+      Store.set('wgSize', all);
+    };
+    host.addEventListener('pointerdown', (e) => {
+      const h = e.target && e.target.closest ? e.target.closest('.wg-resize') : null;
+      if (!h) return;
+      const el = h.closest('.wg');
+      if (!el || !el.dataset.wg) return;
+      e.preventDefault(); e.stopPropagation();
+      const r = el.getBoundingClientRect();
+      drag = { el, id: el.dataset.wg, pid: e.pointerId, x0: e.clientX, y0: e.clientY, w0: r.width, h0: r.height, w: 0, h: 0 };
+      el.classList.add('wg-resizing');
+      try { h.setPointerCapture(e.pointerId); } catch (err) {}
+      U.haptic(5);
+    }, true);
+    host.addEventListener('pointermove', (e) => {
+      if (!drag || e.pointerId !== drag.pid) return;
+      if (!drag.el.isConnected) { drag = null; return; }
+      e.preventDefault();
+      const maxW = Math.round(Math.min(window.innerWidth * 0.86, 560));
+      const maxH = Math.round(Math.min(window.innerHeight * 0.62, 360));
+      const w = Math.max(136, Math.min(maxW, Math.round(drag.w0 + (e.clientX - drag.x0))));
+      const h = Math.max(40, Math.min(maxH, Math.round(drag.h0 + (e.clientY - drag.y0))));
+      drag.el.style.width = w + 'px'; drag.el.style.height = h + 'px';
+      drag.el.classList.add('wg-custom');
+      drag.w = w; drag.h = h;
+    }, true);
+    const end = (e) => {
+      if (!drag || (e && e.pointerId !== drag.pid)) return;
+      const d = drag; drag = null;
+      d.el.classList.remove('wg-resizing');
+      if (d.w && d.h && d.el.isConnected) { saveSize(d.id, d.w, d.h); U.haptic(8); }
+    };
+    host.addEventListener('pointerup', end, true);
+    host.addEventListener('pointercancel', end, true);
+    host.addEventListener('click', (e) => {
+      if (e.target && e.target.closest && e.target.closest('.wg-resize')) { e.preventDefault(); e.stopPropagation(); }
+    }, true);
+    host.addEventListener('dblclick', (e) => {
+      const h = e.target && e.target.closest ? e.target.closest('.wg-resize') : null;
+      if (!h) return;
+      const el = h.closest('.wg'); if (!el || !el.dataset.wg) return;
+      e.preventDefault(); e.stopPropagation();
+      el.style.width = ''; el.style.height = ''; el.classList.remove('wg-custom');
+      saveSize(el.dataset.wg, 0, 0);
+      UI.toast('Widget no tamanho original', 1400);
+    }, true);
   }
 
   function dockItem(id) {
@@ -1186,6 +1259,7 @@ const Desktop = (() => {
           <button data-a="eco" class="${Store.get('eco') ? 'on' : ''}" aria-pressed="${Store.get('eco') ? 'true' : 'false'}" aria-label="Economia de energia" title="Economia de energia">${Icons.sym('cpu')}Eco</button>
           <button data-a="notif" aria-label="Central de Notificações" title="Central de Notificações">${Icons.sym('bell')}Avisos${(Store.data.notifHistory || []).length ? `<b class="cc-nbadge">${Math.min(99, (Store.data.notifHistory || []).length)}</b>` : ''}</button>
         </div>
+        ${Object.keys(Store.get('wgSize') || {}).length ? `<button class="cc-wgreset" data-a="wgreset" aria-label="Redefinir o tamanho dos widgets">${Icons.sym('restore')}Redefinir widgets</button>` : ''}
       </div>
       <div class="cc-card wide cc-brilho">
         <div class="cc-title">${Icons.sym('sun')}Brilho</div>
@@ -1425,6 +1499,7 @@ const Desktop = (() => {
         const k = a.dataset.a;
         if (k === 'dark') { Store.set('dark', !Store.get('dark')); renderCC(); }
         else if (k === 'widgets') { Store.set('widgets', Store.get('widgets') === false); renderCC(); UI.toast(Store.get('widgets') !== false ? 'Widgets da Área de Trabalho ligados' : 'Widgets escondidos', 1400); }
+        else if (k === 'wgreset') { Store.set('wgSize', {}); renderWidgets(); renderCC(); UI.toast('Widgets no tamanho original', 1400); }
         else if (k === 'dnd') { Store.set('dnd', !Store.get('dnd')); renderCC(); UI.toast(Store.get('dnd') ? 'Não Perturbe ligado: avisos silenciados' : 'Não Perturbe desligado', 1400); }
         else if (k === 'eco') { Store.set('eco', !Store.get('eco')); renderCC(); UI.toast(Store.get('eco') ? 'Economia de energia ligada' : 'Economia de energia desligada', 1400); }
         else if (k === 'notif') { closeCC(); openNotifCenter(); }
