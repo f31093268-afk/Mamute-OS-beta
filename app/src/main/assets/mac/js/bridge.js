@@ -38,14 +38,14 @@ function makeMockNative() {
     fsCopy(a, b) { const na = node(a); if (!na) return err('Não existe'); const { parent, name } = parentOf(b); parent.c[name] = clone(na); save(); return ok(); },
     fsUsage(p) { const n = node(p); return ok({ size: n ? size(n) : 0 }); },
     deviceInfo() {
-      return JSON.stringify({ model: 'Pixel 8 (pré-visualização)', android: '15', sdk: 35, ramTotal: 8 * 1024 ** 3, ramAvail: 4 * 1024 ** 3, cores: 8, abi: 'arm64-v8a', screenW: 1080, screenH: 2400, density: 2.75, webview: 'Chrome/130', deviceTotal: 128 * 1024 ** 3, deviceFree: 64 * 1024 ** 3, appData: 148 * 1024 ** 2, sandbox: 24 * 1024 ** 2 });
+      return JSON.stringify({ model: 'Pixel 8 (pré-visualização)', manufacturer: 'Google', brand: 'google', device: 'shiba', product: 'shiba', hardware: 'shiba', board: 'shiba', android: '15', sdk: 35, patch: '2025-01-05', kernel: '6.1.0', uptime: Date.now() % 86400000, locale: 'pt_BR', ramTotal: 8 * 1024 ** 3, ramAvail: 4 * 1024 ** 3, cores: 8, abi: 'arm64-v8a', abis: ['arm64-v8a', 'armeabi-v7a'], screenW: 1080, screenH: 2400, density: 2.75, densityDpi: 440, batteryLevel: 86, batteryCharging: false, batteryTemp: 31.5, webview: 'Chrome/130', deviceTotal: 128 * 1024 ** 3, deviceFree: 64 * 1024 ** 3, appData: 148 * 1024 ** 2, sandbox: 24 * 1024 ** 2, mamutePath: '/Android/data/br.com.abc.macsim/files/Mamute OS', mamuteSize: 24 * 1024 ** 2, external: true });
     },
-    appInfo() { return JSON.stringify({ versionName: '1.2.0', versionCode: 4, package: 'br.com.abc.macsim', repo: 'f31093268-afk/ABC', canInstall: true, installed: Date.now() - 86400000 }); },
+    appInfo() { return JSON.stringify({ versionName: '1.3.0', versionCode: 5, package: 'br.com.abc.macsim', repo: 'f31093268-afk/ABC', canInstall: true, installed: Date.now() - 86400000 }); },
     canInstallPackages() { return true; },
     updateCheck() {
       setTimeout(() => {
         const has = localStorage.getItem('abcmock:hasUpdate') === '1';
-        M._emit({ event: 'check', ok: true, hasUpdate: has, latestVersion: has ? '1.3.0' : '1.2.0', latestTag: has ? 'v1.3.0' : 'v1.2.0', currentVersion: '1.2.0', notes: has ? 'Novidades desta versão:\n• Modo Cinema Mamute em tela cheia\n• Todos os apps com a marca Mamute\n• Visual Cutefish, senha opcional e ditado no Terminal' : '', apkUrl: 'mock://update.apk', apkName: has ? 'Mamute-v1.3.0.apk' : 'Mamute-v1.2.0.apk', apkSize: 19000000, htmlUrl: 'https://github.com/f31093268-afk/ABC/releases' });
+        M._emit({ event: 'check', ok: true, hasUpdate: has, latestVersion: has ? '1.4.0' : '1.3.0', latestTag: has ? 'v1.4.0' : 'v1.3.0', currentVersion: '1.3.0', notes: has ? 'Novidades desta versão:\n• Loja Mamute com instalar e desinstalar de verdade\n• Freefall Mamute: assistente de IA que vê a tela e age\n• Configuração inicial e pasta Mamute OS' : '', apkUrl: 'mock://update.apk', apkName: has ? 'Mamute-v1.4.0.apk' : 'Mamute-v1.3.0.apk', apkSize: 19000000, htmlUrl: 'https://github.com/f31093268-afk/ABC/releases' });
       }, 700);
     },
     updateDownload(url, name, digest) {
@@ -59,6 +59,19 @@ function makeMockNative() {
     updateInstall(name) { setTimeout(() => M._emit({ event: 'install', ok: true }), 250); },
     openInstallSettings() {},
     openUrl(u) { window.open(u, '_blank'); },
+    openPlayStore(pkg) { window.open('https://play.google.com/store/apps/details?id=' + pkg, '_blank'); },
+    defaultBrowser() { return 'Chrome (pré-visualização)'; },
+    fsUri(path) { return ''; },
+    importFile(mime, dest, kind) {
+      setTimeout(() => M._emit({ event: 'import', ok: false, error: 'A importação real acontece no app Android.', kind: kind || '' }), 80);
+    },
+    aiRequest(id, url, headers, body) {
+      setTimeout(() => {
+        const canned = localStorage.getItem('abcmock:aiResponse') || '{"say":"Pronto.","actions":[]}';
+        M._emit({ event: 'ai', id, ok: true, status: 200, body: JSON.stringify({ choices: [{ message: { content: canned } }] }) });
+      }, 300);
+    },
+    captureScreen(id) { setTimeout(() => M._emit({ event: 'capture', id, ok: false, error: 'Prévia no navegador' }), 60); },
     setBackIntercept() {},
     _emit(o) { if (window.__nativeEvent) window.__nativeEvent(JSON.stringify(o)); },
   };
@@ -92,7 +105,7 @@ const Native = {
   fsUsage(path) { return this._json(window.Native.fsUsage(path), { ok: false, error: 'ponte indisponível' }); },
 
   deviceInfo() { return this._json(window.Native.deviceInfo(), {}); },
-  appInfo() { return this._json(window.Native.appInfo(), { versionName: '1.2.0', versionCode: 4, repo: 'f31093268-afk/ABC' }); },
+  appInfo() { return this._json(window.Native.appInfo(), { versionName: '1.3.0', versionCode: 5, repo: 'f31093268-afk/ABC' }); },
   canInstallPackages() { try { return !!window.Native.canInstallPackages(); } catch (e) { return true; } },
 
   updateCheck() { try { window.Native.updateCheck(); } catch (e) { Bus.emit('native', { event: 'check', ok: false, error: 'Não foi possível iniciar a verificação.' }); } },
@@ -100,6 +113,12 @@ const Native = {
   updateInstall(name) { try { window.Native.updateInstall(name); } catch (e) { Bus.emit('native', { event: 'install', ok: false, error: 'Não foi possível abrir o instalador.' }); } },
   openInstallSettings() { try { window.Native.openInstallSettings(); } catch (e) {} },
   openUrl(u) { try { window.Native.openUrl(u); } catch (e) {} },
+  openPlayStore(pkg) { try { window.Native.openPlayStore(pkg); } catch (e) {} },
+  defaultBrowser() { try { return window.Native.defaultBrowser() || 'Navegador do Android'; } catch (e) { return 'Navegador do Android'; } },
+  fsUri(path) { try { return window.Native.fsUri(path) || ''; } catch (e) { return ''; } },
+  importFile(mime, dest, kind) { try { window.Native.importFile(mime, dest, kind); } catch (e) { Bus.emit('native', { event: 'import', ok: false, error: 'Seletor indisponível' }); } },
+  aiRequest(id, url, headers, body) { try { window.Native.aiRequest(id, url, JSON.stringify(headers || {}), body || ''); } catch (e) { Bus.emit('native', { event: 'ai', id, ok: false, error: 'Ponte de IA indisponível' }); } },
+  captureScreen(id) { try { window.Native.captureScreen(id); } catch (e) { Bus.emit('native', { event: 'capture', id, ok: false, error: 'Captura indisponível' }); } },
   setBackIntercept(on) { try { window.Native.setBackIntercept(!!on); } catch (e) {} },
 };
 
@@ -141,6 +160,15 @@ const Store = {
     bluetooth: true,
     airdrop: true,
     firstBoot: true,
+    setupDone: false,
+    widgets: true,
+    aiProvider: 'demo',
+    aiModel: '',
+    aiKey: '',
+    aiBaseUrl: '',
+    aiMode: 'dry',
+    aiConsent: false,
+    driveAllowed: false,
     lastUpdateCheck: 0,
     terminalHistory: '[]',
   },
@@ -155,6 +183,8 @@ const Store = {
     if (Object.keys(saved).length) {
       if (!Object.prototype.hasOwnProperty.call(saved, 'password')) this.data.password = '1234';
       if (!Object.prototype.hasOwnProperty.call(saved, 'passwordEnabled')) this.data.passwordEnabled = true;
+      // Quem já usava o Mamute antes da configuração inicial já tem perfil: não repetir o assistente.
+      if (!Object.prototype.hasOwnProperty.call(saved, 'setupDone')) this.data.setupDone = true;
     }
     if (!this.data.serial) {
       const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ0123456789';

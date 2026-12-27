@@ -6,7 +6,7 @@
 <meta name="color-scheme" content="dark light">
 <meta name="format-detection" content="telephone=no">
 <link rel="icon" href="data:,">
-<title>Mamute</title>
+<title>Mamute OS</title>
 <link rel="stylesheet" href="css/base.css">
 <link rel="stylesheet" href="css/desktop.css">
 <link rel="stylesheet" href="css/windows.css">
@@ -15,6 +15,7 @@
 <link rel="stylesheet" href="css/refino.css">
 <link rel="stylesheet" href="css/extras.css">
 <link rel="stylesheet" href="css/cutefish.css">
+<link rel="stylesheet" href="css/mamute13.css">
 </head>
 <body>
 <div id="screen">
@@ -23,6 +24,7 @@
 
   <!-- ======================= DESKTOP ======================= -->
   <div id="desktop" class="hidden">
+    <div id="widgets" class="hidden"></div>
     <div id="desktop-icons"></div>
     <div id="windows"></div>
 
@@ -48,6 +50,9 @@
       <div id="dock"></div>
     </div>
   </div>
+
+  <!-- ======================= SETUP (primeira configuração) ======================= -->
+  <div id="setup" class="hidden"></div>
 
   <!-- ======================= OVERLAYS ======================= -->
   <div id="launchpad" class="overlay hidden"></div>
@@ -117,6 +122,9 @@
 <script src="js/apps/about.js"></script>
 <script src="js/apps/update.js"></script>
 <script src="js/apps/system-tools.js"></script>
+<script src="js/apps/store.js"></script>
+<script src="js/apps/freefall.js"></script>
+<script src="js/setup.js"></script>
 <script src="js/desktop.js"></script>
 <script src="js/main.js"></script>
 </body>

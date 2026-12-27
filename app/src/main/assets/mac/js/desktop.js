@@ -145,6 +145,7 @@ const UI = (() => {
       const dis = typeof it.disabled === 'function' ? it.disabled() : it.disabled;
       let ico = '';
       if (it.icon === 'pencil') ico = Icons.pencil();
+      else if (it.appIcon) ico = Icons.app(it.appIcon);
       else if (it.icon) ico = Icons.sym(it.icon) || '';
       else if (it.checked) ico = Icons.sym('check');
       return `<button class="menu-item${it.danger ? ' danger' : ''}${it.checked ? ' checked' : ''}" role="menuitem" data-i="${i}" ${dis ? 'disabled' : ''}>
@@ -236,6 +237,7 @@ function openPath(path, appId) {
   if (k === 'text') WM.open('textedit', { path });
   else if (k === 'image') WM.open('photos', { path });
   else if (k === 'audio') WM.open('music', { path });
+  else if (k === 'video') WM.open('video-player', { path });
   else UI.toast('Não há nenhum app para abrir este tipo de arquivo');
 }
 window.openPath = openPath;
@@ -246,8 +248,13 @@ window.openPath = openPath;
 const Desktop = (() => {
   const ICON_CC = Icons.sym('cc');
 
-  const DOCK_APPS = ['finder', 'launchpad', 'terminal', 'notes', 'music', 'settings'];
-  const LP_ORDER = ['finder', 'launchpad', 'terminal', 'notes', 'textedit', 'calculator', 'calendar', 'clock', 'system-monitor', 'disk-utility', 'video-player', 'music', 'photos', 'settings', 'about', 'update'];
+  const DOCK_APPS = ['finder', 'launchpad', 'store', 'terminal', 'notes', 'music', 'freefall', 'settings'];
+  const LP_ORDER = ['finder', 'launchpad', 'store', 'freefall', 'terminal', 'notes', 'textedit', 'calculator', 'calendar', 'clock', 'system-monitor', 'disk-utility', 'video-player', 'music', 'photos', 'settings', 'about', 'update'];
+  /* Apps do sistema + apps instalados pela Loja Mamute (storeapp:<id>) */
+  function lpApps() {
+    const ids = LP_ORDER.concat(Object.keys(AppRegistry).filter((id) => id.indexOf('storeapp:') === 0));
+    return ids.map((id) => AppRegistry[id]).filter(Boolean);
+  }
 
   const state = { booted: false, locked: false, overlay: null, dockSize: 40, booting: false, menus: [] };
   const qs = (id) => document.getElementById(id);
@@ -316,8 +323,14 @@ const Desktop = (() => {
     if (opts && opts.unlock) {
       showDesktop();
       if (Store.get('firstBoot')) Store.set('firstBoot', false);
-    } else if (!(opts && opts.lock) && !Store.get('passwordEnabled')) {
-      // Sem senha configurada, o Mamute abre direto na Área de Trabalho.
+    } else if (opts && opts.lock) {
+      lock();
+    } else if (!Store.get('setupDone') && window.Setup) {
+      // Primeira vez: a configuração inicial é obrigatória e aparece sobre o desktop.
+      showDesktop();
+      Setup.open({ first: true, onDone: () => enterDesktop() });
+    } else if (!Store.get('passwordEnabled')) {
+      // Sem senha configurada, o Mamute OS abre direto na Área de Trabalho.
       enterDesktop();
     } else {
       lock();
@@ -389,9 +402,9 @@ const Desktop = (() => {
     if (Store.get('firstBoot')) {
       Store.set('firstBoot', false);
       setTimeout(() => UI.notify({
-        title: 'Bem-vindo ao Mamute',
-        text: 'Tudo aqui fica só no seu aparelho. Use o botão Atualizar na barra superior para buscar versões novas.',
-        icon: Icons.app('about'), timeout: 8000,
+        title: 'Bem-vindo ao Mamute OS',
+        text: 'Tudo fica só no seu aparelho, dentro da pasta Mamute OS. A Loja instala e desinstala apps de verdade e o Freefall vê a tela para ajudar.',
+        icon: Icons.app('about'), timeout: 8500,
       }), 950);
     }
   }
@@ -403,6 +416,7 @@ const Desktop = (() => {
     setTimeout(() => d.classList.remove('entering'), 700);
     renderMenubar();
     syncDock();
+    renderWidgets();
     if (window.WM) WM.syncBack();
   }
 
@@ -453,8 +467,11 @@ const Desktop = (() => {
       { label: 'Sobre o Mamute', icon: 'info', action: () => WM.open('about') },
       { sep: true },
       { label: 'Ajustes Mamute…', icon: 'gear', action: () => WM.open('settings') },
+      { label: 'Loja Mamute', appIcon: 'store', action: () => WM.open('store') },
+      { label: 'Freefall Mamute', appIcon: 'freefall', action: () => WM.open('freefall') },
       { label: 'Atualizações Mamute…', icon: 'downloadCircle', action: () => { WM.open('update'); maybeCheck(); } },
       { sep: true },
+      { label: 'Configuração Inicial…', icon: 'sparkles', action: () => { if (window.Setup) Setup.open({ reopen: true, onDone: () => {} }); } },
       { label: 'Bloquear Tela', icon: 'lock', action: () => lock() },
       { label: 'Reiniciar…', icon: 'restart', action: () => confirmRestart() },
       { label: 'Desligar…', icon: 'power', danger: true, action: () => confirmShutdown() },
@@ -498,14 +515,66 @@ const Desktop = (() => {
     sep.className = 'dock-sep';
     dock.appendChild(sep);
     dock.appendChild(dockItem('trash'));
-    dock.addEventListener('click', onDockClick);
-    dock.addEventListener('pointermove', onDockMove);
-    dock.addEventListener('pointerdown', onDockMove);
-    ['pointerleave', 'pointerup', 'pointercancel'].forEach((ev) => dock.addEventListener(ev, resetDockMag));
-    U.longPress(dock, (e) => {
-      const it = e.target.closest('.dock-item');
-      if (it) { showTip(it); }
-    }, { delay: 360 });
+    // Propriedades (não addEventListener) para poder reconstruir o Dock sem duplicar eventos.
+    dock.onclick = onDockClick;
+    dock.onpointermove = onDockMove;
+    dock.onpointerdown = onDockMove;
+    ['pointerleave', 'pointerup', 'pointercancel'].forEach((ev) => { dock['on' + ev] = resetDockMag; });
+    if (!dock._lpBound) {
+      dock._lpBound = true;
+      U.longPress(dock, (e) => {
+        const it = e.target.closest('.dock-item');
+        if (it) { showTip(it); }
+      }, { delay: 360 });
+    }
+  }
+  function rebuildDock() {
+    buildDock();
+    layoutDock();
+    syncDock();
+    resetDockMag();
+  }
+
+  /* ---------------------------------------------------------------- widgets */
+  function renderWidgets() {
+    const host = qs('widgets');
+    if (!host) return;
+    const show = Store.get('widgets') !== false && !state.locked;
+    host.classList.toggle('hidden', !show);
+    if (!show) return;
+    const d = new Date();
+    const info = (() => { try { return Native.deviceInfo() || {}; } catch (e) { return {}; } })();
+    const gb = (n) => { n = Number(n) || 0; if (n <= 0) return '—'; return (n / 1073741824).toFixed(n >= 10 * 1073741824 ? 0 : 1).replace('.', ',') + ' GB'; };
+    const mb = (n) => { n = Number(n) || 0; if (n <= 0) return '—'; return n >= 1073741824 ? gb(n) : Math.round(n / 1048576) + ' MB'; };
+    const total = Number(info.deviceTotal) || 0, free = Number(info.deviceFree) || 0;
+    const usedPct = total > 0 ? Math.max(0, Math.min(100, Math.round((1 - free / total) * 100))) : 0;
+    const name = Store.get('fullName') || Store.get('username') || '';
+    const batt = Number(info.batteryLevel);
+    const model = info.model || 'Android';
+    const hello = name ? 'Olá, ' + name.split(' ')[0] : 'Bem-vindo';
+    host.innerHTML = `
+      <button class="wg wg-clock" data-open="clock" aria-label="Abrir Relógio">
+        <span class="wg-time">${U.fmtClock(d)}</span>
+        <span class="wg-date">${U.esc(U.fmtLockDate(d))}</span>
+        <span class="wg-hi">${U.esc(hello)}</span>
+      </button>
+      <button class="wg wg-disk" data-open="disk-utility" aria-label="Abrir Utilitário de Disco">
+        <span class="wg-k">${Icons.sym('harddrive')} Armazenamento</span>
+        <b>${free > 0 ? gb(free) + ' livres' : 'Dados do aparelho'}</b>
+        <span class="wg-bar"><i style="width:${usedPct}%"></i></span>
+        <small>${total > 0 ? 'de ' + gb(total) : 'Consulte o Utilitário de Disco'}${info.mamuteSize ? ' · Mamute OS: ' + mb(info.mamuteSize) : ''}</small>
+      </button>
+      <button class="wg wg-dev" data-open="settings:device" aria-label="Ver dados do aparelho">
+        <span class="wg-k">${Icons.sym('cpu')} Aparelho</span>
+        <b>${U.esc(String(model))}</b>
+        <small>${info.android ? 'Android ' + U.esc(String(info.android)) : 'Android'}${info.cores ? ' · ' + info.cores + ' núcleos' : ''}${Number.isFinite(batt) && batt >= 0 ? ' · ' + Math.round(batt) + '%' : ''}</small>
+      </button>`;
+    host.querySelectorAll('.wg').forEach((b) => b.addEventListener('click', () => {
+      U.haptic(6);
+      const t = b.dataset.open;
+      if (t.indexOf('settings:') === 0) WM.open('settings', { pane: t.split(':')[1] });
+      else WM.open(t);
+    }));
   }
 
   function dockItem(id) {
@@ -529,17 +598,32 @@ const Desktop = (() => {
 
   /* Tamanho desejado do Dock; em paisagem de celular (tela baixa) fica mais enxuto
      para sobrar altura útil às janelas. */
+  /* Escala automática: usa 844×390 como referência e cresce/encolhe de leve
+     conforme a tela, para nada ficar espremido nem sobrando. */
+  function uiScale() {
+    const w = window.innerWidth, h = window.innerHeight;
+    if (!w || !h) return 1;
+    const k = Math.pow(Math.min(w / 844, h / 390), 0.85);
+    return Math.max(0.94, Math.min(1.12, Math.round(k * 1000) / 1000));
+  }
+  function applyScale() {
+    const k = uiScale();
+    const root = document.documentElement;
+    if (root.style.getPropertyValue('--ui') !== String(k)) root.style.setProperty('--ui', String(k));
+    root.dataset.ui = k < 0.98 ? 'sm' : (k > 1.08 ? 'lg' : 'md');
+  }
   function dockWant() {
     const want = Number(Store.get('dockSize')) || 50;
     const land = window.innerWidth > window.innerHeight && window.innerHeight <= 520;
-    return land ? Math.min(want, 38) : want;
+    return (land ? Math.min(want, 38) : want) * uiScale();
   }
 
   function layoutDock() {
+    applyScale();
     const dock = qs('dock');
     if (!dock || !dock.children.length) return;
     const want = dockWant();
-    const size = Math.max(26, Math.min(want, dockMaxSize()));
+    const size = Math.round(Math.max(26, Math.min(want, dockMaxSize())));
     const gap = Math.max(3, Math.min(Math.round(want * 0.16), Math.round(size * 0.18)));
     state.dockSize = size;
     dock.style.setProperty('--dock-size', size + 'px');
@@ -669,7 +753,7 @@ const Desktop = (() => {
     if (state.overlay === 'launchpad') { closeLaunchpad(); return; }
     closeOverlays();
     state.overlay = 'launchpad';
-    const apps = LP_ORDER.map((id) => AppRegistry[id]).filter(Boolean);
+    const apps = lpApps();
     el.innerHTML = `
       <div class="lp-search">${Icons.sym('search')}<input type="search" placeholder="Pesquisar" autocomplete="off" spellcheck="false" aria-label="Pesquisar apps"></div>
       <div class="lp-grid">${apps.map((a, i) => `<button class="lp-app" data-app="${a.id}" style="animation-delay:${i * 22}ms">${Icons.app(a.id)}<span>${U.esc(a.name)}</span></button>`).join('')}</div>`;
@@ -699,7 +783,7 @@ const Desktop = (() => {
   function spotlightSearch(q) {
     const out = [];
     const ql = q.toLowerCase();
-    const apps = LP_ORDER.map((id) => AppRegistry[id]).filter(Boolean);
+    const apps = lpApps();
     const pushApp = (a) => out.push({ kind: 'app', title: a.name, sub: 'Aplicativo', ico: Icons.app(a.id), run: () => WM.open(a.id) });
     if (!ql) {
       apps.slice(0, 5).forEach(pushApp);
@@ -724,14 +808,16 @@ const Desktop = (() => {
       }
     };
     walk(home, 0);
-    return out.slice(0, 14);
+    // Sem buscador próprio: o texto livre vira pesquisa no Chrome/Firefox padrão do aparelho.
+    out.push({ kind: 'web', title: `Pesquisar “${q}” no navegador`, sub: `Abre no ${(Native.defaultBrowser && Native.defaultBrowser()) || 'Chrome ou Firefox'}`, ico: Icons.sym('globe', 'sys'), run: () => Native.openUrl('https://www.google.com/search?q=' + encodeURIComponent(q)) });
+    return out.slice(0, 15);
   }
 
   function renderSpotlightResults() {
     const res = qs('spotlight').querySelector('.sp-results');
     if (!res) return;
     if (!spItems.length) { res.innerHTML = ''; return; }
-    const kindLabel = { app: 'App', file: 'Arquivo', sys: 'Sistema' };
+    const kindLabel = { app: 'App', file: 'Arquivo', sys: 'Sistema', web: 'Navegador' };
     res.innerHTML = spItems.map((it, i) => `<button class="sp-item${i === spSel ? ' sel' : ''}" data-i="${i}">
       <span class="sp-ico${it.kind === 'sys' ? ' sys' : ''}">${it.ico}</span>
       <span class="sp-txt"><span class="sp-title">${U.esc(it.title)}</span><span class="sp-sub">${U.esc(it.sub)}</span></span>
@@ -752,7 +838,7 @@ const Desktop = (() => {
     if (state.overlay === 'spotlight') { closeSpotlight(); return; }
     closeOverlays();
     state.overlay = 'spotlight';
-    el.innerHTML = `<div class="sp-box"><div class="sp-input-row">${Icons.sym('search')}<input id="sp-input" type="text" placeholder="Buscar no Mamute" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Buscar"></div><div class="sp-results"></div></div>`;
+    el.innerHTML = `<div class="sp-box"><div class="sp-input-row">${Icons.sym('search')}<input id="sp-input" type="text" placeholder="Buscar apps e arquivos — ou pesquisar no navegador" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Buscar"></div><div class="sp-results"></div></div>`;
     el.classList.remove('hidden');
     const input = el.querySelector('#sp-input');
     const res = el.querySelector('.sp-results');
@@ -798,6 +884,7 @@ const Desktop = (() => {
         <div class="cc-mini">
           <button data-a="dark" class="${Store.get('dark') ? 'on' : ''}">${Icons.sym('moon')}Escuro</button>
           <button data-a="lock">${Icons.sym('lock')}Bloquear</button>
+          <button data-a="widgets" class="${Store.get('widgets') !== false ? 'on' : ''}">${Icons.sym('grid')}Widgets</button>
         </div>
       </div>
       <div class="cc-card wide cc-brilho">
@@ -937,6 +1024,7 @@ const Desktop = (() => {
       if (a) {
         const k = a.dataset.a;
         if (k === 'dark') { Store.set('dark', !Store.get('dark')); renderCC(); }
+        else if (k === 'widgets') { Store.set('widgets', Store.get('widgets') === false); renderCC(); UI.toast(Store.get('widgets') !== false ? 'Widgets da Área de Trabalho ligados' : 'Widgets escondidos', 1400); }
         else if (k === 'lock') { closeCC(); lock(); }
         else if (k === 'update') { closeCC(); WM.open('update'); maybeCheck(); }
       }
@@ -991,7 +1079,14 @@ const Desktop = (() => {
       else if (k === 'brightness') applyBrightness();
       else if (k === 'dockSize' || k === 'dockMag') { layoutDock(); resetDockMag(); }
       else if (k === 'wifi' || k === 'bluetooth' || k === 'airdrop') { if (state.overlay === 'cc') renderCC(); }
-      else if (k === 'fullName' || k === 'avatar' || k === 'password') { if (state.locked) renderLock(); }
+      else if (k === 'fullName' || k === 'avatar' || k === 'password') { if (state.locked) renderLock(); renderWidgets(); }
+      else if (k === 'widgets') { renderWidgets(); if (state.overlay === 'cc') renderCC(); }
+    });
+    Bus.on('apps', () => {
+      rebuildDock();
+      renderWidgets();
+      if (state.overlay === 'launchpad') { closeLaunchpad(); setTimeout(openLaunchpad, 220); }
+      if (state.overlay === 'spotlight') { const i = qs('spotlight').querySelector('#sp-input'); if (i) { spItems = spotlightSearch(i.value.trim()); renderSpotlightResults(); } }
     });
     const refreshIcons = U.debounce(() => renderDesktopIcons(), 120);
     Bus.on('fs', (d) => { if (d && d.path === FS.join(FS.home(), 'Área de Trabalho')) refreshIcons(); });
@@ -1031,7 +1126,7 @@ const Desktop = (() => {
   }
 
   return {
-    init, lock, unlock, showDesktop, renderMenubar, renderDesktopIcons, layoutDock, dockMaxSize,
+    init, lock, unlock, showDesktop, renderMenubar, renderDesktopIcons, renderWidgets, layoutDock, dockMaxSize,
     openLaunchpad, openSpotlight, openCC, closeOverlays, closeTopOverlay, state,
   };
 })();

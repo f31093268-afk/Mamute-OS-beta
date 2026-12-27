@@ -234,8 +234,101 @@ const WM = (() => {
     syncBack();
   }
 
+  /* ------------------------------------------------------------ efeito gênio
+     A janela é esticada e sugada em curva até o ícone dela no Dock (e o
+     inverso ao restaurar). Feito com transform + clip-path em polígono
+     (requestAnimationFrame), que roda liso na WebView do Android. */
+  const reducedMotion = () => { try { return window.matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) { return false; } };
+  function dockTarget(win) {
+    let el = null;
+    try { el = document.querySelector(`.dock-item[data-app="${win.appId}"]`); } catch (e) { el = null; }
+    if (!el) el = document.querySelector('#dock-area .dock') || document.getElementById('dock-area');
+    const d = el ? el.getBoundingClientRect() : null;
+    if (d && d.width > 6 && d.height > 6) {
+      return { x: d.left + d.width / 2, y: d.top + d.height / 2, w: Math.max(16, d.width * 0.66), h: Math.max(10, d.height * 0.46) };
+    }
+    return { x: window.innerWidth / 2, y: window.innerHeight - 14, w: 22, h: 12 };
+  }
+  function resetGenie(el) {
+    el.classList.remove('genie', 'genie-min', 'genie-restore');
+    el.style.removeProperty('transform');
+    el.style.removeProperty('clip-path');
+    el.style.removeProperty('-webkit-clip-path');
+    el.style.removeProperty('opacity');
+    el.style.removeProperty('will-change');
+    el.style.removeProperty('transform-origin');
+  }
+  function genie(win, mode, done) {
+    const el = win.el;
+    if (win._genieRaf) { cancelAnimationFrame(win._genieRaf); win._genieRaf = 0; }
+    if (reducedMotion()) {
+      resetGenie(el);
+      if (mode === 'min') el.style.display = 'none';
+      if (done) done();
+      return;
+    }
+    resetGenie(el);
+    const r = el.getBoundingClientRect();
+    const W = Math.max(1, r.width), H = Math.max(1, r.height);
+    const t = dockTarget(win);
+    const dur = (mode === 'min' ? 360 : 430) * (window.__genieSlow || 1);
+    const t0 = performance.now();
+    const endSX = Math.max(0.02, t.w / W);
+    const endSY = Math.max(0.02, t.h / H);
+    const dxEnd = t.x - (r.left + W / 2);
+    const dyEnd = t.y - (r.top + H);
+    const N = 10, M = 6;
+    el.classList.add('genie', mode === 'min' ? 'genie-min' : 'genie-restore');
+    el.style.transformOrigin = '50% 100%';
+    el.style.willChange = 'transform, clip-path, opacity';
+    const ease = (x) => 1 - Math.pow(1 - x, 3);
+    const frame = (now) => {
+      const p = Math.min(1, Math.max(0, (now - t0) / dur));
+      const e = ease(p);
+      const q = mode === 'min' ? e : 1 - e; // 0 = janela inteira, 1 = dentro do ícone
+      if (mode === 'restore' && q <= 0.001) {
+        resetGenie(el);
+        win._genieRaf = 0;
+        if (done) done();
+        return;
+      }
+      const hwB = (W / 2) * (1 - 0.94 * q);
+      const dip = H * 0.26 * q;
+      const pts = [];
+      for (let i = 0; i <= N; i++) {
+        const v = i / N;
+        const hw = (W / 2) * (1 - 0.94 * q * Math.pow(v, 1.5));
+        pts.push([W / 2 - hw, v * H]);
+      }
+      for (let j = 1; j < M; j++) {
+        const u = j / M;
+        pts.push([W / 2 + (2 * u - 1) * hwB, H + dip * Math.sin(Math.PI * u)]);
+      }
+      for (let i = N; i >= 0; i--) {
+        const v = i / N;
+        const hw = (W / 2) * (1 - 0.94 * q * Math.pow(v, 1.5));
+        pts.push([W / 2 + hw, v * H]);
+      }
+      const poly = 'polygon(' + pts.map((pt) => pt[0].toFixed(1) + 'px ' + pt[1].toFixed(1) + 'px').join(',') + ')';
+      el.style.clipPath = poly;
+      el.style.webkitClipPath = poly;
+      el.style.transform = `translate(${(dxEnd * q).toFixed(2)}px, ${(dyEnd * q).toFixed(2)}px) scale(${(1 - (1 - endSX) * q).toFixed(4)}, ${(1 - (1 - endSY) * q).toFixed(4)})`;
+      el.style.opacity = q > 0.8 ? String(Math.max(0.18, 1 - (q - 0.8) / 0.2 * 0.82)) : '1';
+      if (p < 1) {
+        win._genieRaf = requestAnimationFrame(frame);
+      } else {
+        win._genieRaf = 0;
+        resetGenie(el);
+        if (mode === 'min') el.style.display = 'none';
+        if (done) done();
+      }
+    };
+    win._genieRaf = requestAnimationFrame(frame);
+  }
+
   function close(win) {
     if (!win || win.closing) return;
+    if (win._genieRaf) { cancelAnimationFrame(win._genieRaf); win._genieRaf = 0; resetGenie(win.el); }
     if (win.inst && win.inst.onClose) {
       try { if (win.inst.onClose() === false) return; } catch (e) { console.error(e); }
     }
@@ -256,19 +349,8 @@ const WM = (() => {
 
   function minimize(win) {
     if (!win || win.minimized) return;
-    const dockBtn = document.querySelector(`.dock-item[data-app="${win.appId}"]`);
-    const r = win.el.getBoundingClientRect();
-    let tx = 0, ty = window.innerHeight - r.top;
-    if (dockBtn) {
-      const d = dockBtn.getBoundingClientRect();
-      tx = (d.left + d.width / 2) - (r.left + r.width / 2);
-      ty = (d.top + d.height / 2) - (r.top + r.height / 2);
-    }
-    win.el.style.setProperty('--mx', tx + 'px');
-    win.el.style.setProperty('--my', ty + 'px');
-    win.el.classList.add('minimizing');
     win.minimized = true;
-    setTimeout(() => { if (win.minimized) win.el.style.display = 'none'; }, 330);
+    genie(win, 'min');
     if (active === win) {
       const next = wins.filter((w) => !w.minimized && w !== win).sort((a, b) => (+b.el.style.zIndex) - (+a.el.style.zIndex))[0];
       active = null;
@@ -282,10 +364,8 @@ const WM = (() => {
     if (!win || !win.minimized) return;
     win.minimized = false;
     win.el.style.display = '';
-    win.el.classList.remove('minimizing');
-    win.el.classList.add('restoring');
-    setTimeout(() => win.el.classList.remove('restoring'), 320);
     focus(win);
+    genie(win, 'restore');
     Bus.emit('wm:change');
     syncBack();
   }

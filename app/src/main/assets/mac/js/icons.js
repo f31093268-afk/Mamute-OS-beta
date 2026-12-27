@@ -63,6 +63,8 @@ const Icons = (() => {
     memory: '<rect x="2.8" y="7.2" width="18.4" height="9.6" rx="1.8"/><path d="M6.4 10v4M9.6 10v4M12.8 10v4M16 10v4M6 16.8V20M10 16.8V20M14 16.8V20M18 16.8V20"/>',
     harddrive: '<rect x="3" y="4.6" width="18" height="14.8" rx="3"/><circle cx="16.6" cy="16.2" r="1.1" fill="currentColor" stroke="none"/><path d="M6.4 9.4h6"/>',
     globe: '<circle cx="12" cy="12" r="8.8"/><path d="M3.4 12h17.2M12 3.2c2.6 2.6 3.8 5.6 3.8 8.8s-1.2 6.2-3.8 8.8c-2.6-2.6-3.8-5.6-3.8-8.8s1.2-6.2 3.8-8.8z"/>',
+    sparkles: '<path d="M12 3.2l1.8 5 5 1.8-5 1.8-1.8 5-1.8-5-5-1.8 5-1.8z"/><path d="M18.6 15.4l.8 2.2 2.2.8-2.2.8-.8 2.2-.8-2.2-2.2-.8 2.2-.8z"/><path d="M5.2 4.2l.6 1.6 1.6.6-1.6.6-.6 1.6-.6-1.6-1.6-.6 1.6-.6z"/>',
+    store: '<path d="M4.4 8.2h15.2l1.2 11.2a1.8 1.8 0 0 1-1.8 2H5a1.8 1.8 0 0 1-1.8-2z"/><path d="M8.4 10V6.8a3.6 3.6 0 0 1 7.2 0V10"/>',
     link: '<path d="M10 14a4.4 4.4 0 0 0 6.2 0l2.8-2.8a4.4 4.4 0 0 0-6.2-6.2L11.4 6.4"/><path d="M14 10a4.4 4.4 0 0 0-6.2 0L5 12.8a4.4 4.4 0 0 0 6.2 6.2l1.4-1.4"/>',
     bell: '<path d="M6.2 17.2V11a5.8 5.8 0 0 1 11.6 0v6.2l1.6 1.6H4.6z"/><path d="M10 20.4a2.2 2.2 0 0 0 4 0"/>',
     tag: '<path d="M3.6 11.2V4.6a1 1 0 0 1 1-1h6.6l9.2 9.2a1.4 1.4 0 0 1 0 2l-6.6 6.6a1.4 1.4 0 0 1-2 0z"/><circle cx="7.8" cy="7.8" r="1.4" fill="currentColor" stroke="none"/>',
@@ -91,6 +93,9 @@ const Icons = (() => {
     external: '<path d="M13.4 5.2h5.4v5.4"/><path d="M18.8 5.2L11 13"/><path d="M10 6.6H6.4a1.8 1.8 0 0 0-1.8 1.8v9.2a1.8 1.8 0 0 0 1.8 1.8h9.2a1.8 1.8 0 0 0 1.8-1.8V14"/>',
     cc: '<rect x="3" y="3.2" width="18" height="7.6" rx="3.8"/><circle cx="16.2" cy="7" r="2.1" fill="currentColor" stroke="none"/><rect x="3" y="13.2" width="18" height="7.6" rx="3.8"/><circle cx="7.8" cy="17" r="2.1" fill="currentColor" stroke="none"/>',
     mic: '<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.4 11.4a6.6 6.6 0 0 0 13.2 0M12 18v3M8.6 21h6.8"/>',
+    stop: '<rect x="6" y="6" width="12" height="12" rx="2.4" fill="currentColor" stroke="none"/>',
+    chat: '<path d="M4.2 5.4h15.6a1.6 1.6 0 0 1 1.6 1.6v8.2a1.6 1.6 0 0 1-1.6 1.6H10l-4.6 3.6v-3.6H4.2a1.6 1.6 0 0 1-1.6-1.6V7a1.6 1.6 0 0 1 1.6-1.6z"/><path d="M7.6 9.4h8.8M7.6 12.6h5.6"/>',
+    cursor: '<path d="M5.6 3.4l12.8 7.4-5.6 1.4-2.6 5.2z" fill="currentColor" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/>',
   };
 
   function sym(name, cls = '', strokeWidth) {
@@ -476,7 +481,49 @@ const Icons = (() => {
     <rect x=".7" y=".7" width="98.6" height="98.6" rx="49.3" fill="none" stroke="url(#us-rim)" stroke-width="1.4"/>
   `;
 
-  const APPS = ['finder', 'launchpad', 'terminal', 'notes', 'calculator', 'music', 'photos', 'settings', 'trash', 'textedit', 'about', 'update', 'folder', 'doc', 'image', 'disk', 'user'];
+  defs.store = base([['0', '#8EA2FF'], ['.5', '#4F63F2'], ['1', '#1E2A9E']], `
+    <defs><linearGradient id="stbag" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFFFFF"/><stop offset="1" stop-color="#DCE3FF"/></linearGradient></defs>
+    <path d="M35 35c0-9.4 6.2-15.4 15-15.4S65 25.6 65 35" fill="none" stroke="#FFFFFF" stroke-width="5.6" stroke-linecap="round"/>
+    <path d="M23 35h54l4.6 43.6c.4 4-2.4 6.8-6.4 6.8H24.8c-4 0-6.8-2.8-6.4-6.8z" fill="url(#stbag)"/>
+    <path d="M33 49.4c5.4 7.6 28.6 7.6 34 0" fill="none" stroke="#4F63F2" stroke-width="4.4" stroke-linecap="round"/>
+    <circle cx="40" cy="62" r="2.6" fill="#4F63F2"/><circle cx="60" cy="62" r="2.6" fill="#4F63F2"/>
+  `, { gloss: 0.3 });
+
+  defs.freefall = base([['0', '#FFC66B'], ['.48', '#FF7A45'], ['1', '#B62A2A']], `
+    <defs><linearGradient id="ffp" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FFFFFF"/><stop offset="1" stop-color="#FFE3D1"/></linearGradient></defs>
+    <path d="M17 47L83 18L64 82L49 58L17 47Z" fill="url(#ffp)"/>
+    <path d="M83 18L49 58L47 77L57 62" fill="rgba(120,20,10,.22)"/>
+    <path d="M49 58L83 18" stroke="#C43A1E" stroke-width="2.4" stroke-linecap="round" opacity=".55"/>
+    <circle cx="71" cy="72" r="3.4" fill="#FFFFFF" opacity=".9"/>
+  `, { dir: 'diag', gloss: 0.32 });
+
+  defs.browser = base([['0', '#8FD8FF'], ['.5', '#2E9BF5'], ['1', '#0A4FC4']], `
+    <circle cx="50" cy="50" r="29" fill="none" stroke="#FFFFFF" stroke-width="5"/>
+    <path d="M21 50h58M50 21c-11 9-11 49 0 58M50 21c11 9 11 49 0 58" fill="none" stroke="#FFFFFF" stroke-width="3.6" opacity=".85"/>
+    <circle cx="50" cy="50" r="7.4" fill="#FFFFFF"/>
+  `, { gloss: 0.3 });
+
+  const BRANDS = {
+    steam: { c: [['0', '#5B8DEF'], ['.55', '#1B3C7A'], ['1', '#0B1830']], svg: `<circle cx="50" cy="50" r="26" fill="none" stroke="#fff" stroke-width="5"/><circle cx="39" cy="58" r="7" fill="#fff"/><circle cx="61" cy="40" r="8" fill="#fff"/><path d="M44 55L56 44" stroke="#fff" stroke-width="5" stroke-linecap="round"/>` },
+    discord: { c: [['0', '#9AA7FF'], ['.55', '#5865F2'], ['1', '#2B2F8F']], svg: `<path d="M28 38c7-5 15-7 22-7s15 2 22 7c4 11 5 21 2 29-6 4-12 6-18 6l-4-7-4 7c-6 0-12-2-18-6-3-8-2-18 2-29z" fill="#fff"/><circle cx="40" cy="50" r="4.4" fill="#5865F2"/><circle cx="60" cy="50" r="4.4" fill="#5865F2"/><path d="M43 61c4 2.6 10 2.6 14 0" stroke="#5865F2" stroke-width="3" stroke-linecap="round" fill="none"/>` },
+    chrome: { c: [['0', '#FFFFFF'], ['.6', '#EEF3FF'], ['1', '#C9D8F5']], border: 1, svg: `<circle cx="50" cy="50" r="27" fill="#FFFFFF" stroke="rgba(0,0,0,.12)" stroke-width="1.4"/><path d="M50 23a27 27 0 0 1 23.4 13.5H50z" fill="#EA4335"/><path d="M73.4 36.5A27 27 0 0 1 50 77L61.7 56.8z" fill="#FBBC05"/><path d="M50 77A27 27 0 0 1 26.6 36.5L38.3 56.8z" fill="#34A853"/><circle cx="50" cy="50" r="12.5" fill="#4285F4"/><circle cx="50" cy="50" r="12.5" fill="none" stroke="#fff" stroke-width="2.4"/>` },
+    firefox: { c: [['0', '#FFD36B'], ['.5', '#FF7A1A'], ['1', '#5B2A86']], svg: `<path d="M27 63c-3-17 7-37 26-40 13-2 24 4 26 15-8-6-17-4-22 4 12-1 18 5 19 14 1 11-9 21-24 21-15 0-24-6-25-14z" fill="#FFF3E6"/><path d="M33 55c5 9 17 12 28 8-9 2-19-2-23-10z" fill="#FFB020"/>` },
+    spotify: { c: [['0', '#5CE68A'], ['.5', '#1DB954'], ['1', '#0A6B33']], svg: `<circle cx="50" cy="50" r="26" fill="#0E1B14" opacity=".2"/><path d="M34 41c12-4 24-2 34 4M36 51c10-3 20-2 28 3M38 61c8-2 16-2 24 2" fill="none" stroke="#fff" stroke-width="5.2" stroke-linecap="round"/>` },
+    whatsapp: { c: [['0', '#5EF08B'], ['.5', '#25D366'], ['1', '#0C7A3E']], svg: `<path d="M28 50c0-12 10-22 22-22s22 10 22 22-10 22-22 22c-4 0-8-1-11-3l-12 3 3-11c-2-3-2-7-2-11z" fill="#fff"/><path d="M40 42c2 9 9 16 18 18l4-5-7-4-3 3c-3-1-6-4-7-7l3-3-4-7z" fill="#25D366"/>` },
+    telegram: { c: [['0', '#7FD8FF'], ['.5', '#2AABEE'], ['1', '#1368A8']], svg: `<path d="M22 49L78 25 67 78 51 62 42 71 40 55 22 49Z" fill="#fff"/><path d="M40 55L78 25" stroke="#2AABEE" stroke-width="2.6" opacity=".5"/>` },
+    youtube: { c: [['0', '#FF6B6B'], ['.5', '#FF0000'], ['1', '#9E0B0B']], svg: `<rect x="20" y="32" width="60" height="38" rx="12" fill="#fff"/><path d="M44 42v18l15-9z" fill="#FF0000"/>` },
+    instagram: { c: [['0', '#FFD36B'], ['.35', '#FF5F6D'], ['.7', '#C13584'], ['1', '#5B2A86']], dir: 'diag', svg: `<rect x="28" y="28" width="44" height="44" rx="13" fill="none" stroke="#fff" stroke-width="5"/><circle cx="50" cy="50" r="10" fill="none" stroke="#fff" stroke-width="5"/><circle cx="64" cy="36" r="3.2" fill="#fff"/>` },
+    netflix: { c: [['0', '#3A3A40'], ['.5', '#161618'], ['1', '#060607']], svg: `<path d="M36 25h11l17 50H53z" fill="#E50914"/><path d="M64 25H53v50h11z" fill="#B20710"/><path d="M36 25h11v50H36z" fill="#E50914"/>` },
+    twitch: { c: [['0', '#C39BFF'], ['.5', '#9146FF'], ['1', '#4B1D99']], svg: `<path d="M28 23h44v34l-10 10H49L39 77V67H28z" fill="#fff"/><path d="M37 33h8v17h-8zM51 33h8v17h-8z" fill="#9146FF"/>` },
+    gmail: { c: [['0', '#FFFFFF'], ['.6', '#F1F3F8'], ['1', '#D9DEE8']], border: 1, svg: `<path d="M22 34h56v36H22z" fill="#fff" stroke="rgba(0,0,0,.12)" stroke-width="1.6"/><path d="M22 34l28 20 28-20" fill="none" stroke="#EA4335" stroke-width="5" stroke-linejoin="round"/><path d="M22 36v34" stroke="#4285F4" stroke-width="5"/><path d="M78 36v34" stroke="#34A853" stroke-width="5"/>` },
+  };
+  function brand(id) {
+    const b = BRANDS[id];
+    if (!b) return app('store');
+    return wrap(base(b.c, b.svg, { gloss: 0.24, border: b.border || 0, dir: b.dir || 'v', seal: false }));
+  }
+
+  const APPS = ['finder', 'launchpad', 'terminal', 'notes', 'calculator', 'music', 'photos', 'settings', 'trash', 'textedit', 'about', 'update', 'folder', 'doc', 'image', 'disk', 'user', 'store', 'freefall', 'browser'];
 
   function app(name) {
     if (name === 'disk-utility') name = 'disk';
@@ -488,5 +535,5 @@ const Icons = (() => {
     return wrap(d);
   }
 
-  return { sym, apple, mammoth, mammothShapes, pencil, battery, app, defs };
+  return { sym, apple, mammoth, mammothShapes, pencil, battery, app, brand, defs };
 })();

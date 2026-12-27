@@ -18,20 +18,55 @@ import java.io.Writer;
 import java.nio.charset.StandardCharsets;
 
 /**
- * Sandboxed "Macintosh HD" for the simulator. Every path the web UI sees
- * ("/Users/usuario/Documents/...") is mapped to the app's private files
- * directory (files/macdisk). Nothing is ever written outside of it and no
- * path can escape it (".." is rejected).
+ * "Mamute OS" storage. Every path the web UI sees ("/Users/usuario/...") is
+ * mapped inside the app's own files folder "Mamute OS", kept in the
+ * app-specific external files directory when available (Android removes it
+ * together with the app on uninstall) and in the private files directory
+ * otherwise. Nothing is ever written outside of it and no path can escape it
+ * (".." is rejected).
  */
 public final class Fs {
     private static final long MAX_READ = 2L * 1024 * 1024; // 2 MB
+    private static boolean migrated = false;
 
     private Fs() {}
 
     public static File root(Context ctx) {
-        File r = new File(ctx.getFilesDir(), "macdisk");
+        File base = null;
+        try { base = ctx.getExternalFilesDir(null); } catch (Exception ignored) {}
+        if (base == null) base = ctx.getFilesDir();
+        File r = new File(base, "Mamute OS");
+        migrate(ctx, r);
         if (!r.exists()) r.mkdirs();
         return r;
+    }
+
+    /** Moves data from the old "macdisk" folder (1.0–1.2) into "Mamute OS" once. */
+    private static synchronized void migrate(Context ctx, File newRoot) {
+        if (migrated) return;
+        migrated = true;
+        try {
+            File old = new File(ctx.getFilesDir(), "macdisk");
+            if (!old.exists() || old.equals(newRoot)) return;
+            if (!newRoot.exists()) {
+                if (old.renameTo(newRoot)) return;
+                if (copyRec(old, newRoot) && deleteRec(old)) return;
+            }
+            File[] kids = old.listFiles();
+            if (kids != null) {
+                for (File k : kids) {
+                    File dst = new File(newRoot, k.getName());
+                    if (!dst.exists()) {
+                        if (!k.renameTo(dst)) {
+                            try { copyRec(k, dst); deleteRec(k); } catch (Exception ignored) {}
+                        }
+                    }
+                }
+            }
+            // Remove the old folder if everything was moved.
+            File[] left = old.listFiles();
+            if (left == null || left.length == 0) deleteRec(old);
+        } catch (Exception ignored) {}
     }
 
     /** Resolve a virtual absolute path to a real file inside the sandbox, or null if invalid. */
@@ -228,6 +263,9 @@ public final class Fs {
             o.put("deviceFree", free);
             o.put("appData", dirSize(new File(ctx.getFilesDir().getParentFile(), "files")) + dirSize(ctx.getCacheDir()));
             o.put("sandbox", dirSize(root(ctx)));
+            o.put("mamutePath", root(ctx).getAbsolutePath());
+            o.put("mamuteSize", dirSize(root(ctx)));
+            o.put("external", ctx.getExternalFilesDir(null) != null);
         } catch (Exception ignored) {}
         return o;
     }

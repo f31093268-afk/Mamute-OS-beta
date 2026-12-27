@@ -95,7 +95,14 @@ public class MainActivity extends Activity {
                 try {
                     Intent pick = new Intent(Intent.ACTION_OPEN_DOCUMENT);
                     pick.addCategory(Intent.CATEGORY_OPENABLE);
-                    pick.setType("video/*");
+                    String mime = "video/*";
+                    try {
+                        String[] types = params.getAcceptTypes();
+                        if (types != null && types.length > 0 && types[0] != null && !types[0].isEmpty()) {
+                            mime = types[0].split(",")[0].trim();
+                        }
+                    } catch (Exception ignored) {}
+                    pick.setType(mime);
                     pick.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
                     startActivityForResult(Intent.createChooser(pick, "Escolher vídeo"), PICK_LOCAL_VIDEO);
                 } catch (Exception e) {
@@ -134,6 +141,7 @@ public class MainActivity extends Activity {
             videoChooser.onReceiveValue(uri == null ? null : new Uri[]{uri});
             videoChooser = null;
         }
+        if (bridge != null) bridge.onImportResult(requestCode, resultCode, data);
     }
 
     @Override

@@ -210,7 +210,7 @@
           try {
             if (o.app) {
               const q = String(o.app).toLowerCase();
-              let app = Object.values(AppRegistry).find((a) => a.id === q || a.name.toLowerCase() === q || a.name.toLowerCase() === q + '.app');
+              let app = Object.values(AppRegistry).find((a) => a.id === q || a.id === 'storeapp:' + q || a.name.toLowerCase() === q || a.name.toLowerCase() === q + '.app' || a.name.toLowerCase() === q + ' mamute');
               if (!app) { const hits = Object.values(AppRegistry).filter((a) => a.name.toLowerCase().startsWith(q + ' ')); if (hits.length === 1) app = hits[0]; }
               if (app) WM.open(app.id, { path: o.path });
               else printAnsi(`\x1b[33mopen: aplicativo "${o.app}" não encontrado. Use "open -a Arquivos Mamute" ou "ls /Applications".\x1b[0m\n`);

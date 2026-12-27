@@ -53,6 +53,10 @@
     mount(body, win) {
       body.innerHTML = `<section class="app-root extra-system">
         <header class="xs-head"><strong>Recursos do aparelho</strong><span class="chip xs-source"></span></header>
+        <div class="xs-bars">
+          <div class="xs-bar"><span>Memória RAM</span><div class="xs-meter"><i data-bar="ram"></i></div><b data-v="rampct">—</b></div>
+          <div class="xs-bar"><span>Armazenamento</span><div class="xs-meter"><i data-bar="disk"></i></div><b data-v="diskpct">—</b></div>
+        </div>
         <div class="xs-grid">
           <article><span>Memória total</span><b data-v="total">—</b></article>
           <article><span>Memória disponível</span><b data-v="avail">—</b></article>
@@ -60,25 +64,63 @@
           <article><span>Modelo</span><b data-v="model">—</b></article>
           <article><span>Android</span><b data-v="android">—</b></article>
           <article><span>Armazenamento livre</span><b data-v="free">—</b></article>
+          <article><span>Bateria</span><b data-v="batt">—</b></article>
+          <article><span>Temperatura</span><b data-v="temp">—</b></article>
+          <article><span>Pasta Mamute OS</span><b data-v="mamute">—</b></article>
+          <article><span>Ligado há</span><b data-v="uptime">—</b></article>
+          <article><span>Tela</span><b data-v="screen">—</b></article>
+          <article><span>CPU / ABI</span><b data-v="cpu">—</b></article>
         </div>
-        <p class="xs-foot">Atualização periódica. Uso de CPU por processo não é exposto pelo sistema; nenhum valor é inventado.</p>
+        <div class="xs-actions">
+          <button class="btn primary xs-all" type="button">Ver todos os dados do aparelho</button>
+          <button class="btn xs-refresh" type="button">Atualizar agora</button>
+        </div>
+        <p class="xs-foot">Atualização periódica. Uso de CPU por processo não é exposto pelo Android ao app; nenhum valor é inventado.</p>
       </section>`;
       const q = (s) => body.querySelector(s);
       let timer;
+      const upStr = (ms) => {
+        const mins = Math.max(0, Math.floor((Number(ms) || 0) / 60000));
+        const dd = Math.floor(mins / 1440), h = Math.floor((mins % 1440) / 60), m = mins % 60;
+        if (dd > 0) return `${dd}d ${h}h ${m}min`;
+        return h > 0 ? `${h}h ${m}min` : `${m}min`;
+      };
       function render() {
         const d = device();
-        const real = !isPreview() && Number(d.ramTotal) > 0;
+        const real = !isPreview() && (Number(d.ramTotal) > 0 || Number(d.deviceTotal) > 0);
         q('.xs-source').textContent = real ? 'Dados reais do Android' : 'Prévia simulada';
         q('.xs-source').title = real ? 'Valores lidos do aparelho' : 'Valores de exemplo para testar o visual no navegador';
-        q('[data-v="total"]').textContent = real ? bytes(d.ramTotal) : '8 GB (exemplo)';
-        q('[data-v="avail"]').textContent = real ? bytes(d.ramAvail) : '4 GB (exemplo)';
-        q('[data-v="cores"]').textContent = real ? (d.cores || '—') : '8 (exemplo)';
-        q('[data-v="model"]').textContent = real ? (d.model || '—') : 'Pixel 8 (exemplo)';
-        q('[data-v="android"]').textContent = real ? (d.android || '—') : '15 (exemplo)';
-        q('[data-v="free"]').textContent = real ? bytes(d.deviceFree) : '64 GB (exemplo)';
+        const ramT = real ? (Number(d.ramTotal) || 0) : 8 * 1024 ** 3;
+        const ramA = real ? (Number(d.ramAvail) || 0) : 4 * 1024 ** 3;
+        const dT = real ? (Number(d.deviceTotal) || 0) : 128 * 1024 ** 3;
+        const dF = real ? (Number(d.deviceFree) || 0) : 64 * 1024 ** 3;
+        const ex = real ? '' : ' (exemplo)';
+        q('[data-v="total"]').textContent = real ? bytes(d.ramTotal) : '8 GB' + ex;
+        q('[data-v="avail"]').textContent = real ? bytes(d.ramAvail) : '4 GB' + ex;
+        q('[data-v="cores"]').textContent = real ? (d.cores || '—') : '8' + ex;
+        q('[data-v="model"]').textContent = real ? (d.model || '—') : 'Pixel 8' + ex;
+        q('[data-v="android"]').textContent = real ? (d.android || '—') : '15' + ex;
+        q('[data-v="free"]').textContent = real ? bytes(d.deviceFree) : '64 GB' + ex;
+        const ramPct = ramT ? Math.round((ramT - ramA) / ramT * 100) : 0;
+        const diskPct = dT ? Math.round((dT - dF) / dT * 100) : 0;
+        q('[data-bar="ram"]').style.width = `${Math.max(0, Math.min(100, ramPct))}%`;
+        q('[data-bar="disk"]').style.width = `${Math.max(0, Math.min(100, diskPct))}%`;
+        q('[data-v="rampct"]').textContent = `${ramPct}%`;
+        q('[data-v="diskpct"]').textContent = `${diskPct}%`;
+        const hasBatt = real && d.batteryLevel != null && Number(d.batteryLevel) >= 0;
+        q('[data-v="batt"]').textContent = hasBatt ? `${d.batteryLevel}%${d.batteryCharging ? ' · carregando' : ''}` : (real ? '—' : '76%' + ex);
+        const temp = real && Number(d.batteryTemp) > 0 ? `${String(d.batteryTemp).replace('.', ',')} °C` : (real ? '—' : '31,5 °C' + ex);
+        q('[data-v="temp"]').textContent = temp;
+        q('[data-v="mamute"]').textContent = real ? bytes(d.mamuteSize) : '24 MB' + ex;
+        q('[data-v="mamute"]').title = real ? (d.mamutePath || '') : 'Pasta Mamute OS';
+        q('[data-v="uptime"]').textContent = real && Number(d.uptime) > 0 ? upStr(d.uptime) : (real ? '—' : '3h 12min' + ex);
+        q('[data-v="screen"]').textContent = real && d.screenW ? `${d.screenW}×${d.screenH} · ${d.densityDpi || '?'} dpi` : (real ? '—' : '844×390 · 420 dpi' + ex);
+        q('[data-v="cpu"]').textContent = real ? `${d.cores || '—'} núcleos · ${d.abi || '—'}` : '8 núcleos · arm64-v8a' + ex;
       }
       render();
       timer = setInterval(render, 3000);
+      q('.xs-all').onclick = () => { U.haptic(6); WM.open('settings', { pane: 'device' }); };
+      q('.xs-refresh').onclick = () => { U.haptic(6); render(); };
       WM.setTitle(win, 'Monitor Mamute');
       return { refresh: render, destroy() { clearInterval(timer); } };
     },
@@ -92,25 +134,31 @@
 
   registerApp({
     id: 'video-player', name: 'Cinema Mamute', icon: 'video', w: 0.96, h: 0.88, minW: 320, minH: 300, singleton: true,
-    mount(body, win) {
+    mount(body, win, opts) {
       body.innerHTML = `<section class="app-root extra-cinema">
         <div class="xcine-poster">
           <div class="xcine-reel" aria-hidden="true">${Icons.sym('play')}</div>
           <span class="xcine-eyebrow">Cinema Mamute</span>
           <strong>Seu cinema, na tela do aparelho</strong>
-          <p>Abra um vídeo da galeria ou dos arquivos. Tudo é reproduzido localmente e nada é enviado.</p>
+          <p>Abra um vídeo da galeria ou dos arquivos. Os vídeos importados ficam em <b>~/Filmes</b>, dentro da pasta Mamute OS. Tudo é reproduzido localmente e nada é enviado.</p>
           <div class="xcine-actions">
-            <label class="btn primary xcine-pick">Abrir vídeo da galeria<input class="xcine-file" type="file" accept="video/*" aria-label="Escolher vídeo do aparelho"></label>
+            <button class="btn primary xcine-pick" type="button">Abrir vídeo da galeria</button>
+            <input class="xcine-file" type="file" accept="video/*" hidden aria-hidden="true" tabindex="-1">
             <button class="btn xcine-resume hidden" type="button">Continuar vídeo</button>
           </div>
           <small class="xcine-status" aria-live="polite"></small>
+          <div class="xcine-lib" aria-label="Vídeos na pasta Mamute OS"></div>
           <span class="xcine-hint">No modo cinema, os controles aparecem ao tocar na tela e somem sozinhos.</span>
         </div>
       </section>`;
       const q = (s) => body.querySelector(s);
       const fileInput = q('.xcine-file');
+      const pickBtn = q('.xcine-pick');
       const status = q('.xcine-status');
       const resumeBtn = q('.xcine-resume');
+      const libEl = q('.xcine-lib');
+      const FILMES = () => FS.home() + '/Filmes';
+      const nativeImport = () => !isPreview() && window.Native && typeof Native.importFile === 'function';
       let url = null, destroyed = false, hasVideo = false, inOverlay = false, seeking = false;
       let hideTimer = 0;
 
@@ -221,6 +269,19 @@
         status.textContent = 'Vídeo pausado. Toque em Continuar vídeo para voltar ao cinema.';
         if (window.WM && WM.focus) WM.focus(win);
       }
+      function loadUrl(src, name) {
+        if (!src) { status.textContent = 'Não foi possível abrir este vídeo.'; return; }
+        hasVideo = true;
+        video.src = src;
+        video.load();
+        fileLabel.textContent = name || 'Vídeo';
+        status.textContent = '';
+        msg.textContent = '';
+        resumeBtn.classList.remove('hidden');
+        resumeBtn.textContent = 'Continuar vídeo';
+        WM.setTitle(win, 'Cinema Mamute', name || 'Vídeo');
+        enterOverlay(true);
+      }
       function loadFile(f) {
         if (!f) return;
         const isVideo = !f.type || f.type.startsWith('video/') || /\.(mp4|m4v|mkv|mov|webm|ogv|3gp)$/i.test(f.name || '');
@@ -230,17 +291,49 @@
         }
         if (url) URL.revokeObjectURL(url);
         url = URL.createObjectURL(f);
-        hasVideo = true;
-        video.src = url;
-        video.load();
-        fileLabel.textContent = f.name || 'Vídeo';
-        status.textContent = '';
-        msg.textContent = '';
-        resumeBtn.classList.remove('hidden');
-        resumeBtn.textContent = 'Continuar vídeo';
-        WM.setTitle(win, 'Cinema Mamute', f.name || 'Vídeo');
-        enterOverlay(true);
+        loadUrl(url, f.name || 'Vídeo');
       }
+      function pick() {
+        U.haptic(6);
+        if (nativeImport()) {
+          status.textContent = 'Escolha o vídeo no seletor do aparelho…';
+          try { Native.importFile('video/*', FILMES(), 'video'); }
+          catch (e) { status.textContent = 'Não foi possível abrir o seletor de vídeos.'; }
+        } else {
+          fileInput.click();
+        }
+      }
+      function refreshLib() {
+        const dir = FILMES();
+        const r = FS.list(dir);
+        const list = (r && r.ok ? r.entries : []).filter((e) => !e.dir && FS.kindOf(e.name) === 'video');
+        if (!list.length) {
+          libEl.innerHTML = `<span class="xcine-lib-empty">Nenhum vídeo em ~/Filmes ainda. Importe um vídeo do aparelho: ele é copiado para a pasta Mamute OS.</span>`;
+          return;
+        }
+        libEl.innerHTML = `<span class="xcine-lib-title">Vídeos em ~/Filmes (${list.length})</span>` + list.map((e) => {
+          const p = FS.join(dir, e.name);
+          const u = FS.uri(p);
+          return `<button class="xcine-lib-item" type="button" data-src="${U.esc(u)}" data-name="${U.esc(e.name)}"${u ? '' : ' disabled'}>${Icons.sym('play')}<span>${U.esc(e.name)}</span><small>${bytes(e.size)}</small></button>`;
+        }).join('');
+      }
+      pickBtn.addEventListener('click', pick);
+      libEl.addEventListener('click', (e) => {
+        const b = e.target.closest('.xcine-lib-item');
+        if (b && b.dataset.src) { U.haptic(6); loadUrl(b.dataset.src, b.dataset.name); }
+      });
+      const offNative = Bus.on('native', (ev) => {
+        if (!ev || ev.event !== 'import' || ev.kind !== 'video') return;
+        if (ev.ok) {
+          status.textContent = `Vídeo importado: ${ev.name || 'vídeo'}`;
+          refreshLib();
+          const u = ev.path ? FS.uri(ev.path) : '';
+          if (u) loadUrl(u, ev.name);
+        } else if (ev.error) {
+          status.textContent = ev.error;
+        }
+      });
+      const offFs = Bus.on('fs', (ev) => { if (ev && ev.path === FILMES()) refreshLib(); });
       fileInput.addEventListener('change', () => {
         const f = fileInput.files && fileInput.files[0];
         if (f) loadFile(f);
@@ -248,7 +341,7 @@
       });
       resumeBtn.addEventListener('click', () => enterOverlay(true));
       overlay.querySelector('.cinema-exit').addEventListener('click', exitOverlay);
-      overlay.querySelector('.cinema-open').addEventListener('click', () => fileInput.click());
+      overlay.querySelector('.cinema-open').addEventListener('click', () => { exitOverlay(); pick(); });
       playBtn.addEventListener('click', togglePlay);
       bigPlay.addEventListener('click', togglePlay);
       overlay.querySelector('.cinema-back10').addEventListener('click', () => jump(-10));
@@ -296,10 +389,17 @@
         else if (e.key === 'ArrowRight') { e.preventDefault(); jump(10); }
         else if (e.key.toLowerCase() === 'm') { e.preventDefault(); muteBtn.click(); }
       });
+      refreshLib();
       WM.setTitle(win, 'Cinema Mamute');
-      return { destroy() {
+      if (opts && opts.path) {
+        const u = FS.uri(opts.path);
+        if (u) setTimeout(() => { if (!destroyed) loadUrl(u, FS.basename(opts.path)); }, 40);
+        else status.textContent = 'Não foi possível abrir este vídeo. Importe-o novamente pelo botão acima.';
+      }
+      return { pick, refreshLib, destroy() {
         destroyed = true;
         clearTimeout(hideTimer);
+        offNative(); offFs();
         video.pause();
         video.removeAttribute('src');
         video.load();
@@ -309,7 +409,7 @@
     },
     menus(win) {
       return [{ title: 'Vídeo', items: [
-        { label: 'Abrir vídeo…', icon: 'folder', action: () => { const w = WM.byApp('video-player')[0]; if (w) w.bodyEl.querySelector('.xcine-file').click(); } },
+        { label: 'Abrir vídeo…', icon: 'folder', action: () => { const w = WM.byApp('video-player')[0]; if (w && w.inst && w.inst.pick) w.inst.pick(); } },
         { label: 'Continuar no cinema', icon: 'play', action: () => { const w = WM.byApp('video-player')[0]; if (w) { const b = w.bodyEl.querySelector('.xcine-resume'); if (b && !b.classList.contains('hidden')) b.click(); } } },
         { label: 'Fechar', shortcut: '⌘W', action: () => WM.close(win) },
       ] }];
@@ -325,12 +425,20 @@
         <div class="xd-numbers"><span class="xd-used"></span><span class="xd-free"></span></div>
         <div class="xd-card"><span>Dispositivo</span><b class="xd-model"></b></div>
         <div class="xd-card"><span>Dados deste app</span><b class="xd-app"></b></div>
+        <div class="xd-card"><span>Capacidade total</span><b class="xd-total"></b></div>
+        <div class="xd-card"><span>Pasta Mamute OS</span><b class="xd-mamute"></b></div>
+        <div class="xd-card"><span>Apps da Loja instalados</span><b class="xd-apps"></b></div>
+        <code class="xd-path"></code>
+        <div class="xd-actions">
+          <button class="btn primary xd-open" type="button">${Icons.sym('folder')}<span>Abrir pasta Mamute OS</span></button>
+          <button class="btn xd-info" type="button">Dados do aparelho</button>
+        </div>
         <p class="xd-foot">Somente leitura. Nenhuma partição é montada, apagada ou reparada.</p>
       </section>`;
       const q = (s) => body.querySelector(s);
       function render() {
         const d = device();
-        const real = !isPreview() && Number(d.deviceTotal) > 0;
+        const real = !isPreview() && (Number(d.deviceTotal) > 0 || Number(d.ramTotal) > 0);
         const total = real ? Number(d.deviceTotal) : 128 * 1024 ** 3;
         const free = real ? Number(d.deviceFree) : 64 * 1024 ** 3;
         const used = Math.max(0, total - free);
@@ -340,11 +448,19 @@
         q('.xd-meter i').style.width = `${Math.min(100, Math.max(0, total ? used / total * 100 : 0))}%`;
         q('.xd-model').textContent = real ? (d.model || '—') : 'Dispositivo de exemplo';
         q('.xd-app').textContent = real ? bytes(d.appData) : '148 MB (exemplo)';
+        q('.xd-total').textContent = real ? bytes(total) : '128 GB (exemplo)';
+        q('.xd-mamute').textContent = real ? bytes(d.mamuteSize) : '24 MB (exemplo)';
+        const apps = (typeof StoreApps !== 'undefined') ? StoreApps.installed().length : 0;
+        q('.xd-apps').textContent = `${apps} ${apps === 1 ? 'app' : 'apps'}`;
+        q('.xd-path').textContent = real && d.mamutePath ? d.mamutePath : FS.home();
       }
       render();
       const timer = setInterval(render, 5000);
+      q('.xd-open').onclick = () => { U.haptic(6); openPath('/', null); };
+      q('.xd-info').onclick = () => { U.haptic(6); WM.open('settings', { pane: 'device' }); };
+      const offApps = Bus.on('apps', render);
       WM.setTitle(win, 'Disco Mamute');
-      return { destroy() { clearInterval(timer); } };
+      return { destroy() { clearInterval(timer); offApps(); } };
     },
     menus(win) { return [{ title: 'Arquivo', items: [{ label: 'Fechar', shortcut: '⌘W', action: () => WM.close(win) }] }]; },
   });

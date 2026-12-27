@@ -1,0 +1,275 @@
+/* ==========================================================================
+   Mamute OS — apps/store.js
+   Loja Mamute: catálogo de apps de terceiros com ícones próprios. Instalar
+   cria de verdade a pasta /Aplicativos/<id>.app (manifesto + dados) dentro
+   da pasta Mamute OS e registra o app no Launchpad/Dock. Desinstalar apaga
+   a pasta do app e os dados dele do armazenamento.
+   ========================================================================== */
+const StoreApps = (() => {
+  const DIR = '/Aplicativos';
+  const CATALOG = [
+    { id: 'chrome', name: 'Chrome', brand: 'chrome', category: 'Navegadores', url: 'https://www.google.com/chrome/', search: 'https://www.google.com/search?q=', pkg: 'com.android.chrome', desc: 'Navegador do Google. O Mamute OS abre links e pesquisas no Chrome instalado no aparelho.' },
+    { id: 'firefox', name: 'Firefox', brand: 'firefox', category: 'Navegadores', url: 'https://www.mozilla.org/firefox/', search: 'https://www.google.com/search?q=', pkg: 'org.mozilla.firefox', desc: 'Navegador livre da Mozilla. Alternativa ao Chrome para abrir links e pesquisas.' },
+    { id: 'steam', name: 'Steam', brand: 'steam', category: 'Jogos', url: 'https://store.steampowered.com/', search: 'https://store.steampowered.com/search/?term=', pkg: 'com.valvesoftware.android.steam.community', desc: 'Loja e comunidade de jogos da Valve. Abre a loja, a biblioteca e a pesquisa no navegador.' },
+    { id: 'discord', name: 'Discord', brand: 'discord', category: 'Comunicação', url: 'https://discord.com/app', search: 'https://www.google.com/search?q=site%3Adiscord.com+', pkg: 'com.discord', desc: 'Conversas por voz, texto e comunidades. Atalho para o Discord no navegador.' },
+    { id: 'spotify', name: 'Spotify', brand: 'spotify', category: 'Música', url: 'https://open.spotify.com/', search: 'https://open.spotify.com/search/', pkg: 'com.spotify.music', desc: 'Música e podcasts. Pesquisa e abre o player web no navegador padrão.' },
+    { id: 'whatsapp', name: 'WhatsApp', brand: 'whatsapp', category: 'Comunicação', url: 'https://web.whatsapp.com/', search: 'https://www.google.com/search?q=site%3Aweb.whatsapp.com+', pkg: 'com.whatsapp', desc: 'Mensagens. Atalho para o WhatsApp Web; para o app completo use a Play Store.' },
+    { id: 'telegram', name: 'Telegram', brand: 'telegram', category: 'Comunicação', url: 'https://web.telegram.org/', search: 'https://www.google.com/search?q=site%3Atelegram.org+', pkg: 'org.telegram.messenger', desc: 'Mensagens e canais. Abre o Telegram Web no navegador.' },
+    { id: 'instagram', name: 'Instagram', brand: 'instagram', category: 'Comunicação', url: 'https://www.instagram.com/', search: 'https://www.google.com/search?q=site%3Ainstagram.com+', pkg: 'com.instagram.android', desc: 'Fotos e vídeos. Atalho para o Instagram no navegador.' },
+    { id: 'youtube', name: 'YouTube', brand: 'youtube', category: 'Vídeo', url: 'https://www.youtube.com/', search: 'https://www.youtube.com/results?search_query=', pkg: 'com.google.android.youtube', desc: 'Vídeos. Pesquisa e abre o YouTube no navegador padrão.' },
+    { id: 'netflix', name: 'Netflix', brand: 'netflix', category: 'Vídeo', url: 'https://www.netflix.com/', search: 'https://www.netflix.com/search?q=', pkg: 'com.netflix.mediaclient', desc: 'Filmes e séries. Atalho para a Netflix no navegador.' },
+    { id: 'twitch', name: 'Twitch', brand: 'twitch', category: 'Vídeo', url: 'https://www.twitch.tv/', search: 'https://www.twitch.tv/search?term=', pkg: 'tv.twitch.android.app', desc: 'Transmissões ao vivo. Pesquisa e abre a Twitch no navegador.' },
+    { id: 'gmail', name: 'Gmail', brand: 'gmail', category: 'Produtividade', url: 'https://mail.google.com/', search: 'https://www.google.com/search?q=site%3Amail.google.com+', pkg: 'com.google.android.gm', desc: 'E-mail do Google. Atalho para o Gmail no navegador.' },
+  ];
+  const byId = (id) => CATALOG.find((a) => a.id === id) || null;
+  const appId = (id) => 'storeapp:' + id;
+  const appDir = (id) => FS.join(DIR, id + '.app');
+  const dataDir = (id) => FS.join(FS.home(), 'Library/Application Support', id);
+  const bytes = (n) => {
+    n = Number(n) || 0;
+    if (n < 1024) return n + ' B';
+    const u = ['KB', 'MB', 'GB', 'TB']; let i = -1;
+    do { n /= 1024; i++; } while (n >= 1024 && i < u.length - 1);
+    return n.toFixed(n >= 10 ? 0 : 1).replace('.', ',') + ' ' + u[i];
+  };
+
+  function readManifest(id) {
+    const r = FS.read(FS.join(appDir(id), 'app.json'));
+    if (!r || !r.ok) return null;
+    try { return JSON.parse(r.data); } catch (e) { return null; }
+  }
+  function isInstalled(id) { return !!readManifest(id); }
+  function installed() {
+    const out = [];
+    const r = FS.list(DIR);
+    if (!r || !r.ok) return out;
+    r.entries.forEach((e) => {
+      if (!e.dir || !e.name.endsWith('.app')) return;
+      const id = e.name.slice(0, -4);
+      const m = readManifest(id);
+      if (m) out.push(m);
+    });
+    return out;
+  }
+  function sizeOf(id) {
+    let s = 0;
+    [appDir(id), dataDir(id)].forEach((p) => { const r = FS.usage(p); if (r && r.ok) s += Number(r.size) || 0; });
+    return s;
+  }
+  function log(text) {
+    try {
+      const p = '/System/Logs/loja.log';
+      const old = FS.read(p);
+      FS.write(p, (old && old.ok ? old.data : '') + `[${new Date().toISOString()}] ${text}\n`);
+    } catch (e) {}
+  }
+
+  function register(m) {
+    const def = byId(m.id) || { id: m.id, name: m.name, brand: 'store', category: 'Aplicativos', url: m.url, desc: 'Aplicativo instalado pela Loja Mamute.' };
+    const id = appId(m.id);
+    registerApp({
+      id, name: def.name, icon: 'brand:' + def.brand, w: 0.9, h: 0.86, minW: 300, minH: 280, top: 0.2, singleton: true,
+      menus(win) {
+        return [{ title: 'Arquivo', items: [
+          { label: 'Abrir no navegador', icon: 'globe', action: () => Native.openUrl(def.url) },
+          { label: 'Abrir pasta do app', icon: 'folder', action: () => WM.open('finder', { path: appDir(m.id) }) },
+          { sep: true },
+          { label: 'Desinstalar ' + def.name + '…', icon: 'trash', danger: true, action: () => confirmUninstall(m.id, win) },
+        ] }, { title: 'Janela', items: [{ label: 'Fechar', shortcut: '⌘W', action: () => WM.close(win) }] }];
+      },
+      mount(body, win) {
+        body.innerHTML = `<section class="app-root storeapp" data-app="${U.esc(m.id)}">
+          <header class="sa-head">
+            <div class="sa-ico">${Icons.brand(def.brand)}</div>
+            <div class="sa-txt"><span class="sa-eyebrow">Loja Mamute · ${U.esc(def.category)}</span><h2>${U.esc(def.name)}</h2><p>${U.esc(def.desc)}</p></div>
+            <button class="btn primary sa-open" type="button">${Icons.sym('globe')} Abrir no navegador</button>
+          </header>
+          <div class="sa-body">
+            <div class="sa-card sa-search">
+              <label for="sa-q">Pesquisar no ${U.esc(def.name)}</label>
+              <div class="sa-searchrow"><input id="sa-q" type="search" placeholder="Digite o que procura…" autocomplete="off"><button class="btn sa-go" type="button">Pesquisar</button></div>
+              <small>A pesquisa abre no navegador padrão (Chrome, Firefox ou o navegador do Android).</small>
+            </div>
+            <div class="sa-card sa-info">
+              <div><span>Pasta do app</span><b>${U.esc(appDir(m.id))}</b></div>
+              <div><span>Espaço usado</span><b class="sa-size">${bytes(sizeOf(m.id))}</b></div>
+              <div><span>Dados</span><b>${U.esc(dataDir(m.id))}</b></div>
+              <div><span>Origem</span><b>Loja Mamute (Mamute OS)</b></div>
+            </div>
+            <div class="sa-actions">
+              ${def.pkg ? `<button class="btn sa-play" type="button">${Icons.sym('store')} Abrir na Play Store</button>` : ''}
+              <button class="btn sa-folder" type="button">${Icons.sym('folder')} Abrir pasta</button>
+              <button class="btn danger sa-uninstall" type="button">${Icons.sym('trash')} Desinstalar</button>
+            </div>
+            <p class="sa-note">${Icons.sym('info')} O ${U.esc(def.name)} instalado pela Loja Mamute é um atalho local: o site oficial abre no navegador. A pasta do app e os dados dele ficam dentro do Mamute OS e são apagados de verdade ao desinstalar.</p>
+          </div>
+        </section>`;
+        const q = (s) => body.querySelector(s);
+        q('.sa-open').onclick = () => Native.openUrl(def.url);
+        const go = () => { const v = q('#sa-q').value.trim(); if (v) Native.openUrl((def.search || 'https://www.google.com/search?q=') + encodeURIComponent(v)); else UI.toast('Digite algo para pesquisar'); };
+        q('.sa-go').onclick = go;
+        q('#sa-q').addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); go(); } });
+        if (q('.sa-play')) q('.sa-play').onclick = () => Native.openPlayStore(def.pkg);
+        q('.sa-folder').onclick = () => WM.open('finder', { path: appDir(m.id) });
+        q('.sa-uninstall').onclick = () => confirmUninstall(m.id, win);
+        WM.setTitle(win, def.name);
+        return {};
+      },
+    });
+  }
+
+  function init() {
+    installed().forEach(register);
+  }
+
+  function install(id) {
+    const def = byId(id);
+    if (!def) return { ok: false, error: 'App não encontrado no catálogo' };
+    if (isInstalled(id)) return { ok: true, already: true, manifest: readManifest(id) };
+    FS.ensureDir(DIR);
+    const dir = appDir(id);
+    FS.mkdir(dir);
+    FS.mkdir(FS.join(dir, 'Dados'));
+    const manifest = {
+      id: def.id, name: def.name, version: '1.0', category: def.category,
+      publisher: 'Loja Mamute', url: def.url, search: def.search || '', pkg: def.pkg || '',
+      installedAt: Date.now(), format: 'mamute-app',
+    };
+    FS.write(FS.join(dir, 'app.json'), JSON.stringify(manifest, null, 2));
+    FS.write(FS.join(dir, 'Leia-me.txt'), `${def.name} — instalado pela Loja Mamute\n\nEsta pasta faz parte do Mamute OS e guarda o app e seus dados.\nPasta de dados: ${dataDir(id)}\nSite oficial: ${def.url}\n\nAo desinstalar, esta pasta e os dados são apagados do aparelho.\n`);
+    FS.ensureDir(FS.home() + '/Library/Application Support');
+    FS.ensureDir(dataDir(id));
+    FS.write(FS.join(dataDir(id), 'config.json'), JSON.stringify({ app: id, installedAt: manifest.installedAt, favoritos: [], recentes: [] }, null, 2));
+    register(manifest);
+    log(`Instalou ${def.name} (${dir})`);
+    Bus.emit('apps', { action: 'install', id });
+    return { ok: true, manifest };
+  }
+
+  function uninstall(id) {
+    const def = byId(id) || { name: id };
+    const dir = appDir(id);
+    const ddir = dataDir(id);
+    const before = sizeOf(id);
+    const a = FS.rm(dir);
+    const b = FS.rm(ddir);
+    const ok = (a && a.ok) && (!FS.exists(ddir) || (b && b.ok));
+    if (!ok) return { ok: false, error: (a && a.error) || (b && b.error) || 'Não foi possível apagar' };
+    const aid = appId(id);
+    try { WM.byApp(aid).forEach((w) => WM.close(w)); } catch (e) {}
+    delete AppRegistry[aid];
+    log(`Desinstalou ${def.name} (${dir}) — ${bytes(before)} liberados`);
+    Bus.emit('apps', { action: 'uninstall', id });
+    return { ok: true, freed: before, removed: !FS.exists(dir) };
+  }
+
+  function confirmUninstall(id, win) {
+    const def = byId(id) || { name: id };
+    const size = sizeOf(id);
+    UI.sheet({
+      title: 'Desinstalar ' + def.name + '?',
+      message: `A pasta ${appDir(id)} e os dados do app (${bytes(size)}) serão apagados do Mamute OS agora. Esta ação não pode ser desfeita.`,
+      confirmLabel: 'Desinstalar', danger: true,
+    }).then((ok) => {
+      if (!ok) return;
+      const r = uninstall(id);
+      if (r.ok) {
+        UI.toast(`${def.name} desinstalado · ${bytes(r.freed)} liberados`, 2600);
+        if (win && WM.byApp(appId(id)).includes(win)) WM.close(win);
+      } else UI.toast('Não foi possível desinstalar: ' + (r.error || ''), 2600);
+    });
+  }
+
+  /* ---------------------------------------------------------------- Loja UI */
+  registerApp({
+    id: 'store', name: 'Loja Mamute', icon: 'store', w: 0.97, h: 0.94, minW: 320, minH: 360, top: 0.12, singleton: true,
+    menus(win) {
+      return [{ title: 'Loja', items: [
+        { label: 'Abrir pasta Aplicativos', icon: 'folder', action: () => WM.open('finder', { path: DIR }) },
+        { label: 'Ver apps instalados', icon: 'grid', action: () => { const w = WM.byApp('store')[0]; if (w && w.inst && w.inst.tab) w.inst.tab('installed'); } },
+        { sep: true },
+        { label: 'Fechar', shortcut: '⌘W', action: () => WM.close(win) },
+      ] }];
+    },
+    mount(body, win) {
+      const st = { tab: 'explore', cat: 'Todos', q: '' };
+      body.innerHTML = `<section class="app-root store-app">
+        <header class="st-head">
+          <div class="st-brand">${Icons.app('store')}<div><h2>Loja Mamute</h2><span>Apps para o Mamute OS · instalados na pasta Aplicativos</span></div></div>
+          <div class="st-search">${Icons.sym('search')}<input type="search" placeholder="Pesquisar apps" aria-label="Pesquisar apps" autocomplete="off"></div>
+        </header>
+        <nav class="st-tabs">
+          <button data-tab="explore" class="on">Explorar</button>
+          <button data-tab="installed">Instalados <i class="st-count">0</i></button>
+          <span class="st-spacer"></span>
+          <span class="st-loc">${Icons.sym('folder')} /Aplicativos</span>
+        </nav>
+        <div class="st-cats"></div>
+        <div class="st-grid" aria-live="polite"></div>
+        <footer class="st-foot"><span class="st-foot-info"></span></footer>
+      </section>`;
+      const q = (s) => body.querySelector(s);
+      const grid = q('.st-grid'), cats = q('.st-cats');
+      const catsList = ['Todos', ...Array.from(new Set(CATALOG.map((a) => a.category)))];
+      function renderCats() {
+        cats.innerHTML = st.tab === 'explore' ? catsList.map((c) => `<button class="st-cat${c === st.cat ? ' on' : ''}" data-cat="${U.esc(c)}">${U.esc(c)}</button>`).join('') : '';
+      }
+      function render() {
+        const list = st.tab === 'installed' ? installed().map((m) => byId(m.id) || m).filter(Boolean) : CATALOG.filter((a) => (st.cat === 'Todos' || a.category === st.cat) && (!st.q || (a.name + ' ' + a.category + ' ' + a.desc).toLowerCase().includes(st.q)));
+        q('.st-count').textContent = String(installed().length);
+        q('.st-foot-info').textContent = st.tab === 'installed'
+          ? 'Desinstalar apaga de verdade a pasta do app e os dados dentro do Mamute OS.'
+          : 'Toque em Instalar para criar a pasta do app em /Aplicativos. Tudo fica dentro do Mamute OS.';
+        if (!list.length) {
+          grid.innerHTML = `<div class="st-empty">${Icons.app('store')}<b>${st.tab === 'installed' ? 'Nenhum app instalado ainda' : 'Nada encontrado'}</b><span>${st.tab === 'installed' ? 'Vá em Explorar e instale um app.' : 'Tente outro nome ou categoria.'}</span></div>`;
+          return;
+        }
+        grid.innerHTML = list.map((a) => {
+          const inst = isInstalled(a.id);
+          const size = inst ? bytes(sizeOf(a.id)) : '';
+          return `<article class="st-card${inst ? ' inst' : ''}" data-id="${U.esc(a.id)}">
+            <div class="st-card-ico">${Icons.brand(a.brand || 'store')}</div>
+            <div class="st-card-txt"><b>${U.esc(a.name)}</b><span class="st-card-cat">${U.esc(a.category || 'Aplicativos')}${inst ? ' · ' + size : ''}</span><p>${U.esc(a.desc || '')}</p></div>
+            <div class="st-card-act">${inst
+              ? `<button class="btn sm st-open" data-act="open">Abrir</button><button class="btn sm danger st-del" data-act="uninstall">Desinstalar</button>`
+              : `<button class="btn sm primary st-inst" data-act="install">${Icons.sym('download')} Instalar</button>`}</div>
+          </article>`;
+        }).join('');
+      }
+      function refresh() { renderCats(); render(); }
+      function tab(t) { st.tab = t; q('.st-tabs').querySelectorAll('button[data-tab]').forEach((b) => b.classList.toggle('on', b.dataset.tab === t)); refresh(); }
+      q('.st-tabs').addEventListener('click', (e) => { const b = e.target.closest('button[data-tab]'); if (b) tab(b.dataset.tab); });
+      q('.st-search input').addEventListener('input', (e) => { st.q = e.target.value.trim().toLowerCase(); render(); });
+      cats.addEventListener('click', (e) => { const b = e.target.closest('.st-cat'); if (!b) return; st.cat = b.dataset.cat; refresh(); });
+      grid.addEventListener('click', (e) => {
+        const b = e.target.closest('button[data-act]');
+        if (!b) return;
+        const card = b.closest('.st-card'); const id = card.dataset.id;
+        const act = b.dataset.act;
+        if (act === 'install') {
+          b.disabled = true; b.textContent = 'Instalando…';
+          setTimeout(() => {
+            const r = install(id);
+            if (r.ok) { UI.toast(`${(byId(id) || {}).name || id} instalado em /Aplicativos`, 2200); U.haptic(12); }
+            else UI.toast('Falha ao instalar: ' + (r.error || ''), 2600);
+            refresh();
+          }, 260);
+        } else if (act === 'open') {
+          WM.open(appId(id));
+        } else if (act === 'uninstall') {
+          confirmUninstall(id, null);
+        }
+      });
+      const onApps = () => { if (!WM.byApp('store').includes(win)) return; refresh(); };
+      Bus.on('apps', onApps);
+      const onFs = (d) => { if (d && (d.path === DIR || String(d.path).startsWith(DIR))) refresh(); };
+      Bus.on('fs', onFs);
+      refresh();
+      WM.setTitle(win, 'Loja Mamute');
+      return { tab, destroy() { Bus.off('apps', onApps); Bus.off('fs', onFs); } };
+    },
+  });
+
+  return { CATALOG, DIR, byId, appDir, dataDir, appId, isInstalled, installed, sizeOf, bytes, init, install, uninstall, confirmUninstall, readManifest };
+})();
+window.StoreApps = StoreApps;

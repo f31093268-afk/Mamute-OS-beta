@@ -87,6 +87,7 @@ const FS = (() => {
   function mv(a, b) { const r = Native.fsMove(normalize(a), normalize(b)); if (r.ok) { Bus.emit('fs', { path: dirname(a) }); Bus.emit('fs', { path: dirname(b) }); } return r; }
   function cp(a, b) { const r = Native.fsCopy(normalize(a), normalize(b)); if (r.ok) Bus.emit('fs', { path: dirname(b) }); return r; }
   function usage(path) { return Native.fsUsage(normalize(path)); }
+  function uri(path) { try { return Native.fsUri(normalize(path)) || ''; } catch (e) { return ''; } }
 
   function ensureDir(path) { if (!exists(path)) mkdir(path); }
 
@@ -122,6 +123,7 @@ const FS = (() => {
     if (/\.(txt|md|json|csv|log|rtf|text|js|css|html|xml|yml|yaml|sh|conf|ini)$/.test(n)) return 'text';
     if (/\.(png|jpg|jpeg|gif|webp|bmp|heic)$/.test(n)) return 'image';
     if (/\.(mp3|m4a|wav|aac|flac|ogg)$/.test(n)) return 'audio';
+    if (/\.(mp4|m4v|mkv|mov|webm|ogv|3gp)$/.test(n)) return 'video';
     return 'other';
   }
 
@@ -132,6 +134,7 @@ const FS = (() => {
     if (k === 'image') return Icons.app('image');
     if (k === 'text') return Icons.app('doc');
     if (k === 'audio') return Icons.app('music');
+    if (k === 'video') return Icons.app('video');
     return Icons.app('doc');
   }
 
@@ -142,6 +145,7 @@ const FS = (() => {
     if (k === 'text') return 'Documento de texto';
     if (k === 'image') return 'Imagem';
     if (k === 'audio') return 'Áudio';
+    if (k === 'video') return 'Vídeo';
     return 'Documento';
   }
 
@@ -154,8 +158,10 @@ const FS = (() => {
 
   function seed() {
     const h = home();
-    ['Área de Trabalho', 'Documentos', 'Documentos/Projetos', 'Downloads', 'Imagens', 'Música', 'Filmes', 'Public', '.Trash', 'Library', 'Library/Notes', 'Library/Calendar', 'Library/Terminal'].forEach((d) => ensureDir(join(h, d)));
-    ['System', 'Users', 'Applications'].forEach((d) => ensureDir('/' + d));
+    ['Área de Trabalho', 'Documentos', 'Documentos/Projetos', 'Downloads', 'Imagens', 'Música', 'Filmes', 'Public', '.Trash', 'Library', 'Library/Notes', 'Library/Calendar', 'Library/Terminal', 'Library/Application Support'].forEach((d) => ensureDir(join(h, d)));
+    ['System', 'Users', 'Applications', 'Aplicativos', 'System/Logs'].forEach((d) => ensureDir('/' + d));
+    const rootReadme = '/Leia-me do Mamute OS.txt';
+    if (!exists(rootReadme)) write(rootReadme, `Mamute OS\n\nEsta pasta guarda tudo o que o Mamute OS usa neste aparelho:\n\n• Users/${Store.get('username') || 'usuario'} — seus arquivos (Área de Trabalho, Documentos, Imagens, Filmes, Música).\n• Aplicativos — apps instalados pela Loja Mamute, cada um na sua pasta .app com os próprios dados.\n• System — arquivos do sistema.\n\nNada fica fora desta pasta. No Android ela fica em Android/data/br.com.abc.macsim/files/Mamute OS e é apagada junto com o app quando o Mamute OS é desinstalado.\n`);
     if (!exists(join(h, 'Área de Trabalho/Bem-vindo ao Mamute.txt'))) {
       Object.entries(SEED_FILES).forEach(([rel, content]) => {
         const p = join(h, rel);
@@ -164,5 +170,5 @@ const FS = (() => {
     }
   }
 
-  return { LOCAL, home, join, normalize, resolve, basename, dirname, localize, displayName, isVirtual, list, stat, exists, read, write, mkdir, rm, mv, cp, usage, ensureDir, uniquePath, moveToTrash, emptyTrash, kindOf, iconFor, describe, seed };
+  return { LOCAL, home, join, normalize, resolve, basename, dirname, localize, displayName, isVirtual, list, stat, exists, read, write, mkdir, rm, mv, cp, usage, uri, ensureDir, uniquePath, moveToTrash, emptyTrash, kindOf, iconFor, describe, seed };
 })();

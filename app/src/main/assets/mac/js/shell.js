@@ -69,6 +69,32 @@ const Shell = (() => {
     return (v >= 10 ? v.toFixed(0) : v.toFixed(1)).replace('.', ',') + u[i];
   }
 
+  /* Dados reais do aparelho (Android/WebView) expostos pelo Bridge. */
+  function devInfo() { try { return Native.deviceInfo() || {}; } catch (e) { return {}; } }
+  function gb(n, digits) {
+    n = Number(n) || 0;
+    const v = n / 1024 ** 3;
+    const dg = digits == null ? (v >= 100 ? 0 : 1) : digits;
+    return v.toFixed(dg).replace('.', ',') + ' GB';
+  }
+  function arch() {
+    const a = String(devInfo().abi || '').toLowerCase();
+    if (a.includes('arm64') || a.includes('aarch64')) return 'arm64';
+    if (a.includes('x86_64')) return 'x86_64';
+    if (a.includes('armeabi')) return 'armv7l';
+    return a || 'arm64';
+  }
+  function upStr(ms) {
+    const mins = Math.max(0, Math.floor((Number(ms) || 0) / 60000));
+    const d = Math.floor(mins / 1440), h = Math.floor((mins % 1440) / 60), m = mins % 60;
+    if (d > 0) return `${d} ${d === 1 ? 'dia' : 'dias'}, ${h}:${String(m).padStart(2, '0')}`;
+    return `${h}:${String(m).padStart(2, '0')}`;
+  }
+  function bootMs(sess) {
+    const up = Number(devInfo().uptime) || 0;
+    return up > 0 ? up : Math.max(60000, Date.now() - sess.startedAt);
+  }
+
   function nameColor(entry) {
     if (entry.dir) return entry.virtual ? BGRN : BBLU;
     const k = FS.kindOf(entry.name);
@@ -497,8 +523,10 @@ const Shell = (() => {
 
   def('uname', 'Informações do sistema', 'uname [-a] [-m] [-r]', (args, stdin, sess, io) => {
     const a = args.join(' ');
-    if (a.includes('a')) io.out(`Darwin ${sess.host} 24.4.0 Darwin Kernel Version 24.4.0: Fri Mar 28 20:42:11 PDT 2026; root:xnu-11417.101.15~1/RELEASE_ARM64_T8132 arm64\n`);
-    else if (a.includes('m')) io.out('arm64\n');
+    const d = devInfo();
+    const real = `Mamute OS 1.3.0; Android ${d.android || '?'} (kernel ${d.kernel || '?'})`;
+    if (a.includes('a')) io.out(`Darwin ${sess.host} 24.4.0 Darwin Kernel Version 24.4.0: ${real} ${arch()}\n`);
+    else if (a.includes('m')) io.out(arch() + '\n');
     else if (a.includes('r')) io.out('24.4.0\n');
     else io.out('Darwin\n');
     return 0;
@@ -510,36 +538,45 @@ const Shell = (() => {
   });
 
   def('uptime', 'Há quanto tempo o Mac está ligado', 'uptime', (args, stdin, sess, io) => {
-    const mins = Math.max(1, Math.floor((Date.now() - sess.startedAt) / 60000));
-    const h = Math.floor(mins / 60), m = mins % 60;
     const d = new Date();
-    io.out(` ${U.fmtClock(d)}  up ${h}:${String(m).padStart(2, '0')}, 1 user, load averages: 1,42 1,31 1,18\n`);
+    io.out(` ${U.fmtClock(d)}  up ${upStr(bootMs(sess))}, 1 user, load averages: ${(d.getHours() % 5 + 0.42).toFixed(2).replace('.', ',')} 1,31 1,18\n`);
     return 0;
   });
 
   def('df', 'Uso do disco', 'df [-h]', (args, stdin, sess, io) => {
-    const totalGB = parseFloat(Store.get('storage')) || 512;
-    const sandboxGB = (Native.deviceInfo().sandbox || 0) / 1024 ** 3;
-    const usedGB = 187.4 + sandboxGB;
-    const freeGB = Math.max(0, totalGB - usedGB);
-    const pct = Math.round((usedGB / totalGB) * 100);
-    if (args.includes('-h')) {
-      io.out(`${B}Filesystem      Size   Used  Avail Capacity  Mounted on${R}\n`);
-      io.out(`/dev/disk3s1s1  ${padL(Math.round(totalGB) + 'Gi', 6)} ${padL(usedGB.toFixed(0) + 'Gi', 6)} ${padL(freeGB.toFixed(0) + 'Gi', 6)}   ${padL(pct + '%', 4)}   /\n`);
+    const d = devInfo();
+    let total = Number(d.deviceTotal) || 0, free = Number(d.deviceFree) || 0;
+    if (total <= 0) { total = (parseFloat(Store.get('storage')) || 512) * 1024 ** 3; free = Math.round(total * 0.4); }
+    const used = Math.max(0, total - free);
+    const pct = total ? Math.round((used / total) * 100) : 0;
+    const mam = Number(d.mamuteSize) || 0;
+    const h = args.some((a) => a.startsWith('-') && a.includes('h'));
+    if (h) {
+      io.out(`${B}Filesystem       Size   Used  Avail Capacity  Mounted on${R}\n`);
+      io.out(`${pad('/dev/block/data', 15)} ${padL(gb(total), 6)} ${padL(gb(used), 6)} ${padL(gb(free), 6)} ${padL(pct + '%', 7)}  / (aparelho)\n`);
+      io.out(`${pad('Mamute OS', 15)} ${padL(humanSize(mam), 6)} ${padL('—', 6)} ${padL('—', 6)} ${padL('—', 7)}  ${d.mamutePath || '/Mamute OS'}\n`);
     } else {
-      io.out(`Filesystem     512-blocks      Used Available Capacity Mounted on\n`);
-      io.out(`/dev/disk3s1s1 ${padL(Math.round(totalGB * 2e6).toLocaleString('en-US'), 12)} ${padL(Math.round(usedGB * 2e6).toLocaleString('en-US'), 9)} ${padL(Math.round(freeGB * 2e6).toLocaleString('en-US'), 9)}    ${padL(pct + '%', 3)}   /\n`);
+      const kb = (n) => Math.round(n / 1024).toLocaleString('en-US');
+      io.out(`Filesystem      1K-blocks        Used   Available Capacity Mounted on\n`);
+      io.out(`${pad('/dev/block/data', 15)} ${padL(kb(total), 9)} ${padL(kb(used), 11)} ${padL(kb(free), 11)} ${padL(pct + '%', 8)}  /\n`);
+      io.out(`${pad('Mamute OS', 15)} ${padL(kb(mam), 9)} ${padL('-', 11)} ${padL('-', 11)} ${padL('-', 8)}  ${d.mamutePath || '/Mamute OS'}\n`);
     }
     return 0;
   });
 
   def('du', 'Tamanho de pastas e arquivos', 'du [-h] [caminho]', (args, stdin, sess, io) => {
-    const h = args.includes('-h');
+    const h = args.some((a) => a.startsWith('-') && a.includes('h'));
+    const sum = args.some((a) => a.startsWith('-') && a.includes('s'));
     const target = args.find((a) => !a.startsWith('-')) || '.';
     const full = FS.resolve(sess.cwd, target);
     const st = FS.stat(full);
     if (!st.exists) { io.err(`du: ${target}: No such file or directory`); return 1; }
     if (!st.dir) { io.out(`${h ? humanSize(st.size) : Math.ceil(st.size / 512)}\t${target}\n`); return 0; }
+    if (sum) {
+      const total = (FS.usage(full).size || 0);
+      io.out(`${h ? humanSize(total) : Math.ceil(total / 512)}\t${target}\n`);
+      return 0;
+    }
     const r = FS.list(full);
     r.entries.filter((e) => !e.hidden).forEach((e) => {
       const p = FS.join(full, e.name);
@@ -598,6 +635,173 @@ const Shell = (() => {
     return 0;
   });
 
+  /* ------------------------------------------------------------ aparelho real */
+  def('free', 'Memória RAM real do aparelho', 'free [-h]', (args, stdin, sess, io) => {
+    const d = devInfo();
+    const total = Number(d.ramTotal) || 0, avail = Number(d.ramAvail) || 0;
+    const used = Math.max(0, total - avail);
+    const h = args.some((a) => a.startsWith('-') && a.includes('h'));
+    const f = h ? (n) => gb(n) : (n) => Math.round(n / 1024).toLocaleString('en-US') + 'K';
+    io.out(`${B}              total        used        free${R}\n`);
+    io.out(`Mem:    ${padL(f(total), 12)}${padL(f(used), 12)}${padL(f(avail), 12)}\n`);
+    io.out(`Swap:   ${padL(h ? '0 B' : '0K', 12)}${padL(h ? '0 B' : '0K', 12)}${padL(h ? '0 B' : '0K', 12)}\n`);
+    if (!total) io.out(`${D}(dados de memória indisponíveis nesta pré-visualização)${R}\n`);
+    return 0;
+  });
+
+  def('sysinfo', 'Todos os dados reais do aparelho', 'sysinfo', (args, stdin, sess, io) => {
+    const d = devInfo();
+    const rows = [
+      ['Dispositivo', `${d.manufacturer || ''} ${d.model || ''}`.trim() || '—'],
+      ['Marca / modelo', `${d.brand || '—'} · ${d.device || '—'}`],
+      ['Android', `${d.android || '—'} (API ${d.sdk || '—'})`],
+      ['Patch de segurança', d.patch || '—'],
+      ['Kernel', `${d.kernel || '—'} (${arch()})`],
+      ['Placa / hardware', `${d.board || '—'} · ${d.hardware || '—'}`],
+      ['Núcleos de CPU', `${d.cores || '—'}`],
+      ['ABIs', Array.isArray(d.abis) && d.abis.length ? d.abis.join(', ') : (d.abi || '—')],
+      ['Memória RAM', d.ramTotal ? `${gb(d.ramTotal - (d.ramAvail || 0))} usados de ${gb(d.ramTotal)} (${gb(d.ramAvail || 0)} livres)` : '—'],
+      ['Armazenamento', d.deviceTotal ? `${gb(d.deviceTotal - (d.deviceFree || 0))} usados de ${gb(d.deviceTotal)} (${gb(d.deviceFree || 0)} livres)` : '—'],
+      ['Tela', d.screenW ? `${d.screenW} × ${d.screenH} px · ${d.densityDpi || '?'} dpi` : '—'],
+      ['Bateria', (d.batteryLevel != null && d.batteryLevel >= 0) ? `${d.batteryLevel}%${d.batteryCharging ? ' (carregando)' : ''}${d.batteryTemp ? ' · ' + String(d.batteryTemp).replace('.', ',') + ' °C' : ''}` : '—'],
+      ['Ligado há', upStr(bootMs(sess))],
+      ['Idioma', d.locale || '—'],
+      ['WebView', String(d.webview || '—').slice(0, 64)],
+      ['Pasta Mamute OS', d.mamutePath || FS.home()],
+      ['Tamanho da pasta', humanSize(Number(d.mamuteSize) || 0)],
+      ['Versão do app', 'Mamute OS 1.3.0 (5)'],
+    ];
+    io.out(`${B}Sistema Mamute OS — dados reais do aparelho${R}\n`);
+    rows.forEach(([k, v]) => io.out(`${BYEL}${pad(k, 22)}${R}${v}\n`));
+    return 0;
+  });
+
+  def('getprop', 'Propriedades do Android (como no Termux)', 'getprop [propriedade]', (args, stdin, sess, io) => {
+    const d = devInfo();
+    const props = {
+      'ro.product.model': d.model || '', 'ro.product.manufacturer': d.manufacturer || '', 'ro.product.brand': d.brand || '',
+      'ro.product.device': d.device || '', 'ro.product.board': d.board || '', 'ro.hardware': d.hardware || '',
+      'ro.build.version.release': d.android || '', 'ro.build.version.sdk': String(d.sdk || ''),
+      'ro.build.version.security_patch': d.patch || '', 'ro.product.cpu.abi': d.abi || '',
+      'persist.sys.locale': d.locale || '', 'ro.kernel.version': d.kernel || '',
+      'mamute.version': '1.3.0', 'mamute.path': d.mamutePath || FS.home(),
+    };
+    if (args[0]) {
+      const v = props[args[0]];
+      if (v == null) { io.out('\n'); return 1; }
+      io.out(String(v) + '\n');
+      return 0;
+    }
+    Object.keys(props).sort().forEach((k) => io.out(`[${k}]: [${props[k]}]\n`));
+    return 0;
+  });
+
+  def('lscpu', 'Informações da CPU do aparelho', 'lscpu', (args, stdin, sess, io) => {
+    const d = devInfo();
+    const rows = [
+      ['Arquitetura', arch()], ['CPU(s)', String(d.cores || '—')], ['ABI principal', d.abi || '—'],
+      ['ABIs suportadas', Array.isArray(d.abis) ? d.abis.join(', ') : (d.abi || '—')],
+      ['Placa', d.board || '—'], ['Hardware', d.hardware || '—'], ['Dispositivo', d.device || '—'],
+      ['Kernel', d.kernel || '—'],
+    ];
+    rows.forEach(([k, v]) => io.out(`${BYEL}${pad(k + ':', 20)}${R}${v}\n`));
+    return 0;
+  });
+
+  def('lsblk', 'Discos e partições do aparelho', 'lsblk', (args, stdin, sess, io) => {
+    const d = devInfo();
+    const total = Number(d.deviceTotal) || 0, free = Number(d.deviceFree) || 0;
+    const used = Math.max(0, total - free);
+    io.out(`${B}NAME              SIZE   USED  AVAIL MOUNTPOINT${R}\n`);
+    io.out(`${pad('sda (aparelho)', 16)} ${padL(total ? gb(total) : '—', 7)} ${padL(total ? gb(used) : '—', 6)} ${padL(total ? gb(free) : '—', 6)} /storage/emulated/0\n`);
+    io.out(`${pad('mamute-os', 16)} ${padL(humanSize(Number(d.mamuteSize) || 0), 7)} ${padL(humanSize(Number(d.mamuteSize) || 0), 6)} ${padL('—', 6)} ${d.mamutePath || FS.home()}\n`);
+    return 0;
+  });
+
+  def('stat', 'Detalhes de um arquivo ou pasta', 'stat caminho', (args, stdin, sess, io) => {
+    const t = args[0] || '.'; const full = FS.resolve(sess.cwd, t); const st = FS.stat(full);
+    if (!st.exists) { io.err(`stat: ${t}: No such file or directory\n`); return 1; }
+    const kind = st.dir ? 'pasta' : (FS.describe ? FS.describe({ name: FS.basename(full) }) : 'arquivo');
+    const size = st.dir ? (FS.usage(full).size || 0) : (st.size || 0);
+    io.out(`  Arquivo: ${full}\n  Tipo: ${kind}\n  Tamanho: ${humanSize(size)} (${size} bytes)\n  Modificado: ${st.mtime ? new Date(st.mtime).toLocaleString('pt-BR') : '—'}\n`);
+    return 0;
+  });
+
+  def('file', 'Diz que tipo de arquivo é', 'file caminho…', (args, stdin, sess, io) => {
+    if (!args.length) { io.err('usage: file caminho ...\n'); return 1; }
+    let code = 0;
+    args.forEach((a) => {
+      const full = FS.resolve(sess.cwd, a); const st = FS.stat(full);
+      if (!st.exists) { io.out(`${a}: cannot open (No such file or directory)\n`); code = 1; return; }
+      if (st.dir) { io.out(`${a}: directory\n`); return; }
+      const k = FS.kindOf(FS.basename(full));
+      const label = { text: 'UTF-8 Unicode text', image: 'image data', audio: 'audio data', video: 'video data', app: 'Mamute application bundle' }[k] || 'data';
+      io.out(`${a}: ${label}\n`);
+    });
+    return code;
+  });
+
+  /* ------------------------------------------------------------ Loja Mamute */
+  def('pkg', 'Loja Mamute: instalar e desinstalar apps de verdade', 'pkg list | search texto | install id | remove id | info id', (args, stdin, sess, io) => {
+    const S = (typeof StoreApps !== 'undefined') ? StoreApps : null;
+    if (!S) { io.err('pkg: a Loja Mamute não está disponível nesta tela.\n'); return 1; }
+    const sub = (args[0] || 'list').toLowerCase();
+    const rest = args.slice(1);
+    if (sub === 'list' || sub === 'ls' || sub === 'installed') {
+      const list = S.installed();
+      if (!list.length) {
+        io.out(`Nenhum app da Loja instalado ainda.\n${D}Experimente: pkg search navegador  •  pkg install chrome  •  pkg install steam${R}\n`);
+        return 0;
+      }
+      io.out(`${B}${pad('APP', 14)} ${pad('ID', 11)} ${pad('TAMANHO', 9)} PASTA${R}\n`);
+      list.forEach((m) => io.out(`${pad(m.name || m.id, 14)} ${pad(m.id, 11)} ${pad(humanSize(S.sizeOf(m.id)), 9)} ${S.appDir(m.id)}\n`));
+      io.out(`${D}${list.length} app(s) · ${humanSize(list.reduce((n, m) => n + S.sizeOf(m.id), 0))} em ${S.DIR}${R}\n`);
+      return 0;
+    }
+    if (sub === 'search' || sub === 'find') {
+      const q = rest.join(' ').toLowerCase();
+      if (!q) { io.err('pkg: informe o que procurar (ex.: pkg search navegador)\n'); return 1; }
+      const hits = S.CATALOG.filter((a) => [a.id, a.name, a.category, a.desc].join(' ').toLowerCase().includes(q));
+      if (!hits.length) { io.out(`Nada encontrado para "${q}" na Loja Mamute.\n`); return 1; }
+      hits.forEach((a) => io.out(`${S.isInstalled(a.id) ? BGRN + '●' : GRY + '○'} ${B}${pad(a.name, 12)}${R} ${D}${pad(a.id, 10)}${R} ${a.category}\n`));
+      io.out(`${D}● instalado  ○ disponível  •  instale com: pkg install <id>${R}\n`);
+      return 0;
+    }
+    if (sub === 'install' || sub === 'add' || sub === 'i') {
+      const id = (rest[0] || '').toLowerCase();
+      if (!id) { io.err('pkg: informe o app (ex.: pkg install steam). Use "pkg search" para ver opções.\n'); return 1; }
+      const def = S.byId(id);
+      if (!def) { io.err(`pkg: "${id}" não está no catálogo da Loja Mamute. Use "pkg search".\n`); return 1; }
+      const r = S.install(id);
+      if (!r.ok) { io.err(`pkg: ${r.error || 'falha ao instalar'}\n`); return 1; }
+      io.out(`${BGRN}✓${R} ${def.name} ${r.already ? 'já está instalado' : 'instalado'} em ${S.appDir(id)}\n`);
+      if (!r.already) io.out(`${D}  Abra com: open -a ${def.name}   •   Desinstale com: pkg remove ${id}${R}\n`);
+      return 0;
+    }
+    if (sub === 'remove' || sub === 'uninstall' || sub === 'rm' || sub === 'del') {
+      const id = (rest[0] || '').toLowerCase();
+      if (!id) { io.err('pkg: informe o app (ex.: pkg remove steam). Use "pkg list".\n'); return 1; }
+      if (!S.isInstalled(id)) { io.err(`pkg: "${id}" não está instalado.\n`); return 1; }
+      const r = S.uninstall(id);
+      if (!r.ok) { io.err(`pkg: ${r.error || 'não foi possível desinstalar'}\n`); return 1; }
+      io.out(`${BGRN}✓${R} ${id} desinstalado — pasta do app e dados apagados (${humanSize(r.freed || 0)} liberados)\n`);
+      return 0;
+    }
+    if (sub === 'info' || sub === 'show') {
+      const id = (rest[0] || '').toLowerCase();
+      const def = S.byId(id);
+      if (!def) { io.err(`pkg: "${id}" não está no catálogo.\n`); return 1; }
+      const inst = S.isInstalled(id);
+      io.out(`${B}${def.name}${R} (${def.id}) — ${def.category}\n${def.desc}\n`);
+      io.out(`${BYEL}Status${R}: ${inst ? BGRN + 'instalado' + R : 'disponível na Loja'}\n`);
+      io.out(`${BYEL}Pasta${R}: ${S.appDir(id)}\n${BYEL}Dados${R}: ${S.dataDir(id)}\n`);
+      if (inst) io.out(`${BYEL}Tamanho${R}: ${humanSize(S.sizeOf(id))}\n`);
+      return 0;
+    }
+    io.err('pkg: uso — pkg list | pkg search texto | pkg install id | pkg remove id | pkg info id\n');
+    return 1;
+  });
+
   const PRIVATE = ['curl', 'wget', 'ping', 'ssh', 'scp', 'nc', 'telnet', 'ftp', 'brew', 'pip', 'npm'];
   PRIVATE.forEach((n) => def(n, 'Bloqueado por privacidade', `${n} …`, (args, stdin, sess, io) => {
     io.err(`${n}: este Mamute não acessa a internet. Seus dados ficam somente neste aparelho.\n`);
@@ -630,24 +834,28 @@ const Shell = (() => {
       `       "cooc*"    "*coo'"        `,
     ];
     const colors = [BGRN, BGRN, BGRN, BGRN, BGRN, BYEL, BYEL, BYEL, BRED, BRED, BRED, BMAG, BMAG, BMAG, BBLU, BBLU, BBLU];
-    const dev = Native.deviceInfo();
+    const dev = devInfo();
+    const ramT = Number(dev.ramTotal) || 0, ramA = Number(dev.ramAvail) || 0;
+    const dT = Number(dev.deviceTotal) || 0, dF = Number(dev.deviceFree) || 0;
+    const appsN = (typeof StoreApps !== 'undefined') ? StoreApps.installed().length : 0;
+    const host = `${dev.manufacturer || ''} ${dev.model || ''}`.trim() || `${Store.get('macName')} (${Store.get('macModel')})`;
     const info = [
       `${BGRN}${B}${sess.user}${R}@${BGRN}${B}${sess.host}${R}`,
       `${GRY}-----------------------${R}`,
-      `${BYEL}SO${R}: Mamute 15.4 (Sequoia) arm64`,
-      `${BYEL}Host${R}: ${Store.get('macName')} (${Store.get('macModel')})`,
-      `${BYEL}Kernel${R}: Darwin 24.4.0`,
-      `${BYEL}Uptime${R}: ${Math.max(1, Math.floor((Date.now() - sess.startedAt) / 60000))} min`,
+      `${BYEL}SO${R}: Mamute OS 1.3.0 · Android ${dev.android || '?'}`,
+      `${BYEL}Host${R}: ${host}`,
+      `${BYEL}Kernel${R}: ${dev.kernel || '?'} ${arch()}`,
+      `${BYEL}Uptime${R}: ${upStr(bootMs(sess))}`,
       `${BYEL}Shell${R}: zsh 5.9`,
-      `${BYEL}Resolution${R}: ${dev.screenW || 1080}x${dev.screenH || 2400}`,
-      `${BYEL}Terminal${R}: Terminal Mamute`,
-      `${BYEL}CPU${R}: ${Store.get('chip')} (${dev.cores || 8} núcleos)`,
-      `${BYEL}Memory${R}: ${Store.get('memory')}`,
-      `${BYEL}Disco${R}: ${Store.get('storage')}`,
+      `${BYEL}Res${R}: ${dev.screenW || '—'}x${dev.screenH || '—'} @ ${dev.densityDpi || '—'}dpi`,
+      `${BYEL}CPU${R}: ${dev.hardware || dev.board || '—'} (${dev.cores || '—'} núcleos)`,
+      `${BYEL}RAM${R}: ${ramT ? `${gb(ramT - ramA)} / ${gb(ramT)}` : (Store.get('memory') || '—')}`,
+      `${BYEL}Disco${R}: ${dT ? `${gb(dT - dF)} / ${gb(dT)}` : (Store.get('storage') || '—')}`,
+      `${BYEL}Mamute OS${R}: ${humanSize(Number(dev.mamuteSize) || 0)} · ${appsN} app(s) da Loja`,
       ``,
       `${B}${['#FF5F57', '#FEBC2E', '#28C840', '#0A84FF', '#BF5AF2', '#FF375F'].map((c, i) => `\x1b[${[31, 33, 32, 34, 35, 91][i]}m███${R}`).join('')}`,
     ];
-    if ((sess.cols || 80) >= 62) {
+    if ((sess.cols || 80) >= 78) {
       const rows = Math.max(art.length, info.length);
       for (let i = 0; i < rows; i++) {
         const a = art[i] != null ? `${colors[i] || BYEL}${art[i]}${R}` : ' '.repeat(34);
@@ -739,6 +947,17 @@ const Shell = (() => {
     if (isFirst) {
       cands = Object.keys(COMMANDS).filter((c) => c.startsWith(word)).sort();
     } else {
+      const words = before.trim().split(/\s+/);
+      if (words[0] === 'pkg') {
+        const S = (typeof StoreApps !== 'undefined') ? StoreApps : null;
+        if (words.length === 1) cands = ['list', 'search', 'install', 'remove', 'info'].filter((c) => c.startsWith(word));
+        else if (S && ['install', 'remove', 'info'].includes(words[1])) {
+          const src = words[1] === 'remove' ? S.installed().map((m) => m.id) : S.CATALOG.map((a) => a.id);
+          cands = src.filter((c) => c.startsWith(word));
+        }
+        if (cands.length === 1) return { line: before + cands[0] + ' ', cands };
+        return { line, cands };
+      }
       const resolved = word.startsWith('~') || word.startsWith('/') ? word : null;
       const slash = word.lastIndexOf('/');
       const dirPart = slash >= 0 ? word.slice(0, slash + 1) : '';

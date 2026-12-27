@@ -9,11 +9,29 @@
     <!-- Allows handing the downloaded APK to Android's package installer (the user still taps "Instalar"). -->
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
 
-    <!-- Permite encontrar o serviço de reconhecimento de voz instalado no Android 11+. -->
+    <!-- Permite encontrar o serviço de reconhecimento de voz, os navegadores (Chrome/Firefox)
+         e a Play Store no Android 11+. Nenhuma permissão de armazenamento é pedida: a pasta
+         "Mamute OS" fica no diretório próprio do app e é apagada junto com ele. -->
     <queries>
         <intent>
             <action android:name="android.speech.RecognitionService" />
         </intent>
+        <intent>
+            <action android:name="android.intent.action.VIEW" />
+            <data android:scheme="https" />
+        </intent>
+        <intent>
+            <action android:name="android.intent.action.VIEW" />
+            <data android:scheme="http" />
+        </intent>
+        <intent>
+            <action android:name="android.intent.action.VIEW" />
+            <data android:scheme="market" />
+        </intent>
+        <package android:name="com.android.chrome" />
+        <package android:name="org.mozilla.firefox" />
+        <package android:name="org.mozilla.firefox_beta" />
+        <package android:name="com.android.vending" />
     </queries>
 
     <uses-feature android:name="android.hardware.touchscreen" android:required="false" />

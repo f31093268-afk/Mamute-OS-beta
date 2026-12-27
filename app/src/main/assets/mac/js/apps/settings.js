@@ -14,6 +14,8 @@
       { id: 'user', label: 'Usuário e Senha', icon: 'user', bg: 'linear-gradient(180deg,#bf7bff,#7d3cff)' },
     ] },
     { group: 'Sistema', items: [
+      { id: 'device', label: 'Aparelho', icon: 'cpu', bg: 'linear-gradient(180deg,#64d2ff,#0a84ff)' },
+      { id: 'ai', label: 'IA Freefall', icon: 'sparkles', bg: 'linear-gradient(180deg,#ffb340,#f0562e)' },
       { id: 'about', label: 'Sobre o Mamute', icon: 'info', bg: 'linear-gradient(180deg,#ffb340,#f07c00)' },
       { id: 'updates', label: 'Atualizações Mamute', icon: 'downloadCircle', bg: 'linear-gradient(180deg,#4cd964,#1ea63c)', badge: true },
       { id: 'storage', label: 'Armazenamento', icon: 'harddrive', bg: 'linear-gradient(180deg,#64d2ff,#0a84ff)' },
@@ -107,6 +109,49 @@
               <div class="st-note">A senha e o nome ficam guardados apenas no armazenamento privado do app, neste aparelho.</div>
             </section>
 
+            <section class="st-pane" data-pane="device">
+              <div class="st-h">Aparelho</div>
+              <div class="group"><div class="dev-grid device-info"></div></div>
+              <div class="group-title">Pasta Mamute OS</div>
+              <div class="group"><div class="dev-path"></div></div>
+              <div class="group-title">Configuração</div>
+              <div class="group">
+                <div class="row click" data-act="reopen-setup">
+                  <div class="row-ico" style="background:linear-gradient(180deg,#bf7bff,#7d3cff)">${Icons.sym('sparkles')}</div>
+                  <div class="row-main"><div class="row-title">Reabrir configuração inicial</div><div class="row-sub">Nome, visual, senha e privacidade em um assistente</div></div>
+                  <span class="chev">${Icons.sym('chevronRight')}</span>
+                </div>
+                <div class="row click" data-act="open-mamute-folder">
+                  <div class="row-ico" style="background:linear-gradient(180deg,#4da3ff,#0a6aef)">${Icons.sym('folder')}</div>
+                  <div class="row-main"><div class="row-title">Abrir a pasta Mamute OS</div><div class="row-sub">Tudo do Mamute fica dentro dela</div></div>
+                  <span class="chev">${Icons.sym('chevronRight')}</span>
+                </div>
+              </div>
+              <div class="st-note">Modelo, memória, armazenamento, bateria e sistema vêm do próprio Android (ponte nativa), não são valores inventados. O que estiver indisponível no aparelho aparece como “—”.</div>
+            </section>
+
+            <section class="st-pane" data-pane="ai">
+              <div class="st-h">IA Freefall</div>
+              <div class="group"><div class="ai-status"></div></div>
+              <div class="group">
+                <div class="row">
+                  <div class="row-ico" style="background:linear-gradient(180deg,#ffb340,#f0562e)">${Icons.sym('shield')}</div>
+                  <div class="row-main"><div class="row-title">Permitir modo Drive</div><div class="row-sub">Deixa o Freefall clicar e digitar como você</div></div>
+                  <button class="switch" role="switch" data-sw="driveAllowed" aria-label="Permitir modo Drive"></button>
+                </div>
+                <div class="row click" data-act="open-freefall">
+                  <div class="row-ico" style="background:linear-gradient(180deg,#ffc46b,#ff7a45)">${Icons.sym('sparkles')}</div>
+                  <div class="row-main"><div class="row-title">Abrir o Freefall Mamute</div><div class="row-sub">Escolher provedor, modelo, chave e modo de ação</div></div>
+                  <span class="chev">${Icons.sym('chevronRight')}</span>
+                </div>
+                <div class="row click" data-act="clear-key">
+                  <div class="row-ico" style="background:linear-gradient(180deg,#ff6961,#d63028)">${Icons.sym('key')}</div>
+                  <div class="row-main"><div class="row-title">Apagar chave de API</div><div class="row-sub">Remove a chave guardada neste aparelho</div></div>
+                </div>
+              </div>
+              <div class="st-note">O Freefall é inspirado no projeto aberto Freefall (MIT). A chave é digitada por você no app Freefall, fica no armazenamento privado deste aparelho e só é enviada ao provedor escolhido quando você faz um pedido. Nenhuma chave vem embutida no Mamute OS.</div>
+            </section>
+
             <section class="st-pane" data-pane="about"><div class="pane-host about-host"></div></section>
             <section class="st-pane" data-pane="updates"><div class="pane-host update-host"></div></section>
 
@@ -122,11 +167,11 @@
             <section class="st-pane" data-pane="privacy">
               <div class="st-h">Privacidade</div>
               <div class="group">
-                <div class="pv-item"><div class="pv-ico" style="background:linear-gradient(180deg,#5ee07a,#1f9d3f)">${Icons.sym('shield')}</div><div><div class="pv-t">Tudo fica neste aparelho</div><div class="pv-d">Arquivos, notas, calendário, fotos, senha e ajustes ficam no armazenamento privado do app. O Mamute não envia esses dados para servidores.</div></div></div>
+                <div class="pv-item"><div class="pv-ico" style="background:linear-gradient(180deg,#5ee07a,#1f9d3f)">${Icons.sym('shield')}</div><div><div class="pv-t">Tudo fica na pasta Mamute OS</div><div class="pv-d">Arquivos, notas, calendário, fotos, apps instalados, senha e ajustes ficam dentro da pasta Mamute OS, no armazenamento privado do app. Ao desinstalar o Mamute OS, essa pasta é apagada junto.</div></div></div>
                 <div class="pv-item"><div class="pv-ico" style="background:linear-gradient(180deg,#bf7bff,#7d3cff)">${Icons.sym('user')}</div><div><div class="pv-t">Sem contas</div><div class="pv-d">O Mamute não tem login, cadastro, nuvem nem sincronização. Você é o único dono dos seus dados.</div></div></div>
                 <div class="pv-item"><div class="pv-ico" style="background:linear-gradient(180deg,#4da3ff,#0a6aef)">${Icons.sym('eye')}</div><div><div class="pv-t">Sem anúncios nem rastreamento</div><div class="pv-d">Nenhuma análise de uso, identificador de publicidade ou SDK de terceiros.</div></div></div>
-                <div class="pv-item"><div class="pv-ico" style="background:linear-gradient(180deg,#ffb340,#f07c00)">${Icons.sym('globe')}</div><div><div class="pv-t">Internet para atualizar</div><div class="pv-d">O Mamute só se conecta para verificar novas versões no GitHub e baixar o APK oficial, quando você pede. Os comandos de rede do Terminal (curl, ping, ssh…) são bloqueados de propósito.</div></div></div>
-                <div class="pv-item"><div class="pv-ico" style="background:linear-gradient(180deg,#ff6961,#d63028)">${Icons.sym('mic')}</div><div><div class="pv-t">Microfone só no ditado</div><div class="pv-d">O microfone só é pedido quando você toca em Ditar no Terminal e confirma o aviso. O reconhecimento usa o serviço de voz do Android e, conforme o aparelho, esse serviço pode enviar o áudio para processamento remoto. O Mamute não grava nem guarda o áudio.</div></div></div>
+                <div class="pv-item"><div class="pv-ico" style="background:linear-gradient(180deg,#ffb340,#f07c00)">${Icons.sym('globe')}</div><div><div class="pv-t">Internet só para atualizar e para a IA</div><div class="pv-d">O Mamute se conecta para verificar versões no GitHub e baixar o APK oficial, e — só quando você pede algo no Freefall — envia o pedido e a captura da tela ao provedor de IA que você escolheu, usando a sua chave. Links e pesquisas abrem no Chrome ou Firefox. Os comandos de rede do Terminal (curl, ping, ssh…) continuam bloqueados.</div></div></div>
+                <div class="pv-item"><div class="pv-ico" style="background:linear-gradient(180deg,#ff6961,#d63028)">${Icons.sym('mic')}</div><div><div class="pv-t">Microfone só no ditado</div><div class="pv-d">O microfone só é pedido quando você toca em Ditar no Terminal ou no Freefall e confirma o aviso. O reconhecimento usa o serviço de voz do Android e, conforme o aparelho, esse serviço pode enviar o áudio para processamento remoto. O Mamute não grava nem guarda o áudio.</div></div></div>
               </div>
               <div class="group-title">Apagar dados</div>
               <div class="group">
@@ -251,6 +296,50 @@
       root.querySelector('.home-bars').innerHTML = h;
     }
 
+    function renderDevice() {
+      const d = Native.deviceInfo() || {};
+      const gb = (n) => (Number(n) > 0 ? (Number(n) / 1073741824).toFixed(Number(n) >= 10737418240 ? 0 : 1).replace('.', ',') + ' GB' : '—');
+      const gb1 = (n) => (Number(n) > 0 ? (Number(n) / 1073741824).toFixed(1).replace('.', ',') + ' GB' : '—');
+      const mb = (n) => (Number(n) > 0 ? (Number(n) >= 1073741824 ? gb1(n) : Math.round(Number(n) / 1048576) + ' MB') : '—');
+      const batt = Number(d.batteryLevel);
+      const items = [
+        ['Modelo', d.model || '—'], ['Fabricante', d.manufacturer || '—'],
+        ['Android', (d.android || '—') + (d.sdk ? ' (API ' + d.sdk + ')' : '')], ['Patch de segurança', d.patch || '—'],
+        ['Kernel', d.kernel || '—'], ['Núcleos', d.cores ? d.cores + ' núcleos' : '—'],
+        ['Memória RAM', d.ramTotal ? gb1(d.ramTotal) + ' no total' : '—'], ['RAM disponível', d.ramAvail ? gb1(d.ramAvail) : '—'],
+        ['Armazenamento', d.deviceTotal ? gb(d.deviceTotal) + ' no total' : '—'], ['Espaço livre', d.deviceFree ? gb(d.deviceFree) : '—'],
+        ['Bateria', Number.isFinite(batt) && batt >= 0 ? Math.round(batt) + '%' + (d.batteryCharging ? ' (carregando)' : '') + (d.batteryTemp ? ' · ' + Number(d.batteryTemp).toFixed(1).replace('.', ',') + ' °C' : '') : '—'],
+        ['Arquitetura', d.abi || '—'],
+        ['Tela', d.screenW ? d.screenW + ' × ' + d.screenH + ' px · ' + (d.densityDpi || '—') + ' dpi' : '—'],
+        ['WebView', String(d.webview || '—').replace(/^Mozilla\/5\.0 \(Linux; Android [^)]*\) /, '').slice(0, 42)],
+        ['Uptime', d.uptime ? Math.floor(d.uptime / 3600000) + ' h ' + Math.floor((d.uptime % 3600000) / 60000) + ' min' : '—'],
+        ['Idioma', d.locale || '—'],
+      ];
+      const grid = root.querySelector('.device-info');
+      if (grid) grid.innerHTML = items.map(([k, v]) => `<div class="dev-kv"><span>${U.esc(k)}</span><b>${U.esc(String(v))}</b></div>`).join('');
+      const pathEl = root.querySelector('.dev-path');
+      if (pathEl) {
+        const p = d.mamutePath || '/Mamute OS';
+        pathEl.innerHTML = `<div class="dev-pathrow">${Icons.sym('folder')}<div><b>${U.esc(p)}</b><small>${d.external ? 'No armazenamento externo do app (Android/data) — apagada com o app' : 'No armazenamento interno do app'}</small></div></div>
+          <div class="dev-pathstats"><span><b>${mb(d.mamuteSize)}</b> usados na pasta</span><span><b>${StoreApps.installed().length}</b> app(s) instalado(s)</span><span><b>${mb(d.sandbox)}</b> em arquivos do simulador</span></div>`;
+      }
+    }
+
+    function renderAI() {
+      const el = root.querySelector('.ai-status');
+      if (!el) return;
+      const names = { demo: 'Demo (sem chave)', openai: 'OpenAI', gemini: 'Google Gemini', openrouter: 'OpenRouter', anthropic: 'Anthropic', custom: 'Local / compatível com OpenAI' };
+      const modes = { dry: 'Dry-run', background: 'Background', drive: 'Drive', guide: 'Guide' };
+      const prov = Store.get('aiProvider') || 'demo';
+      const key = Store.get('aiKey') || '';
+      const masked = key ? (key.length <= 8 ? '••••' : key.slice(0, 3) + '••••••' + key.slice(-3)) : '';
+      el.innerHTML = `<div class="dev-kv"><span>Provedor</span><b>${U.esc(names[prov] || prov)}</b></div>
+        <div class="dev-kv"><span>Modelo</span><b>${U.esc(Store.get('aiModel') || (prov === 'demo' ? 'Demo' : '—'))}</b></div>
+        <div class="dev-kv"><span>Modo</span><b>${U.esc(modes[Store.get('aiMode') || 'dry'] || 'Dry-run')}</b></div>
+        <div class="dev-kv"><span>Chave</span><b>${key ? 'Salva neste aparelho · ' + U.esc(masked) : 'Nenhuma chave salva'}</b></div>`;
+      root.querySelectorAll('[data-sw]').forEach((b) => b.setAttribute('aria-checked', Store.get(b.dataset.sw) ? 'true' : 'false'));
+    }
+
     function selectPane(id) {
       if (!navLabel(id)) id = 'appearance';
       st.pane = id;
@@ -260,6 +349,8 @@
       root.classList.add('nav-open');
       panesEl.scrollTop = 0;
       if (id === 'storage') renderStorage();
+      if (id === 'device') renderDevice();
+      if (id === 'ai') renderAI();
       if (id === 'updates') UpdateManager.check(true) && null;
       WM.setTitle(win, 'Ajustes Mamute');
     }
@@ -316,11 +407,23 @@
           });
         } else if (a === 'lock-now') {
           if (UI.lock) UI.lock();
+        } else if (a === 'reopen-setup') {
+          if (window.Setup) Setup.open({ reopen: true, onDone: () => { renderDevice(); renderAI(); UI.toast('Configuração atualizada', 1600); } });
+        } else if (a === 'open-mamute-folder') {
+          WM.open('finder', { path: '/' });
+        } else if (a === 'open-freefall') {
+          WM.open('freefall');
+        } else if (a === 'clear-key') {
+          UI.sheet({ title: 'Apagar a chave de API?', message: 'A chave guardada neste aparelho será removida. O Freefall volta ao modo Demo até você colar outra chave.', confirmLabel: 'Apagar chave', danger: true }).then((ok) => {
+            if (!ok) return;
+            Store.setMany({ aiKey: '', aiConsent: false }); Store.save(); renderAI(); UI.toast('Chave apagada deste aparelho', 1800);
+          });
         } else if (a === 'wipe') {
           UI.sheet({ title: 'Apagar todos os dados?', message: 'Todos os arquivos, notas, eventos e ajustes do Mamute serão apagados deste aparelho. O app volta ao estado de fábrica.', confirmLabel: 'Apagar tudo', danger: true }).then((ok) => {
             if (!ok) return;
             try {
               const home = FS.home();
+              (StoreApps.installed() || []).forEach((m) => { try { FS.rm(StoreApps.appDir(m.id)); FS.rm(StoreApps.dataDir(m.id)); } catch (e) {} });
               ['Área de Trabalho', 'Documentos', 'Downloads', 'Imagens', 'Música', 'Filmes', 'Library', 'Public', '.Trash'].forEach((d) => FS.rm(FS.join(home, d)));
             } catch (e) {}
             Store.reset();
@@ -353,7 +456,10 @@
       if (d.key === 'dockSize' || d.key === 'dockMag') renderDock();
       if (d.key === 'fullName' || d.key === 'username' || d.key === 'avatar') { renderUserCard(); renderUserPane(); }
       if (d.key === 'password' || d.key === 'passwordEnabled') renderUserPane();
+      if (d.key === 'aiProvider' || d.key === 'aiModel' || d.key === 'aiKey' || d.key === 'aiMode' || d.key === 'driveAllowed') { if (st.pane === 'ai') renderAI(); }
+      if (d.key === 'fullName' || d.key === 'username' || d.key === 'avatar') { if (st.pane === 'device') renderDevice(); }
     });
+    const offApps = Bus.on('apps', () => { if (st.pane === 'device' || st.pane === 'ai') renderDevice(); });
     const offUpdate = UpdateManager.subscribe(() => syncBadge());
 
     renderSide();
@@ -363,6 +469,8 @@
     renderDock();
     renderUserPane();
     renderStorage();
+    renderDevice();
+    renderAI();
     selectPane(st.pane);
     // Wide layout shows both columns: the nav-open class only matters in narrow windows.
     if (win.rect && win.rect.w >= 560) root.classList.add('nav-open');
@@ -372,12 +480,14 @@
       onReopen(o) {
         if (o && o.pane) selectPane(o.pane);
         renderStorage();
+        renderDevice();
+        renderAI();
       },
       onResize() {
         if ((win.el.clientWidth || win.rect.w) >= 560) root.classList.add('nav-open');
       },
       onClose() {
-        offStore(); offUpdate();
+        offStore(); offUpdate(); offApps();
         panes.about.destroy(); panes.updates.destroy();
         return true;
       },
