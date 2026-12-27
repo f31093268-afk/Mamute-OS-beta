@@ -566,7 +566,7 @@ const Shell = (() => {
   });
 
   def('ps', 'Processos em execução', 'ps', (args, stdin, sess, io) => {
-    io.out(`  PID TTY           TIME CMD\n  101 ??         0:00.02 /sbin/launchd\n  312 ??         0:01.84 WindowServer\n  478 ??         0:00.41 Finder\n  512 ??         0:00.12 Dock\n  590 ttys000    0:00.05 -zsh\n  604 ttys000    0:00.09 ${sess.host.toLowerCase() === 'mac' ? '' : ''}top\n`);
+    io.out(`  PID TTY           TIME CMD\n  101 ??         0:00.02 /sbin/launchd\n  312 ??         0:01.84 WindowServer\n  478 ??         0:00.41 Arquivos Mamute\n  512 ??         0:00.12 Dock\n  590 ttys000    0:00.05 -zsh\n  604 ttys000    0:00.09 ${sess.host.toLowerCase() === 'mac' ? '' : ''}top\n`);
     return 0;
   });
 
@@ -600,12 +600,12 @@ const Shell = (() => {
 
   const PRIVATE = ['curl', 'wget', 'ping', 'ssh', 'scp', 'nc', 'telnet', 'ftp', 'brew', 'pip', 'npm'];
   PRIVATE.forEach((n) => def(n, 'Bloqueado por privacidade', `${n} …`, (args, stdin, sess, io) => {
-    io.err(`${n}: este Mac simulado não acessa a internet. Seus dados ficam somente neste aparelho.\n`);
+    io.err(`${n}: este Mamute não acessa a internet. Seus dados ficam somente neste aparelho.\n`);
     return 1;
   }));
 
   ['vim', 'vi', 'nano', 'pico', 'emacs'].forEach((n) => def(n, 'Editor no terminal (não incluído)', `${n} arquivo`, (args, stdin, sess, io) => {
-    io.err(`${n}: editor não incluído neste Mac simulado — use "open ${args[0] || 'arquivo.txt'}" para editar no TextEdit.\n`);
+    io.err(`${n}: editor não incluído neste Mamute — use "open ${args[0] || 'arquivo.txt'}" para editar no TextEdit Mamute.\n`);
     return 1;
   }));
 
@@ -640,7 +640,7 @@ const Shell = (() => {
       `${BYEL}Uptime${R}: ${Math.max(1, Math.floor((Date.now() - sess.startedAt) / 60000))} min`,
       `${BYEL}Shell${R}: zsh 5.9`,
       `${BYEL}Resolution${R}: ${dev.screenW || 1080}x${dev.screenH || 2400}`,
-      `${BYEL}Terminal${R}: Terminal.app`,
+      `${BYEL}Terminal${R}: Terminal Mamute`,
       `${BYEL}CPU${R}: ${Store.get('chip')} (${dev.cores || 8} núcleos)`,
       `${BYEL}Memory${R}: ${Store.get('memory')}`,
       `${BYEL}Disco${R}: ${Store.get('storage')}`,

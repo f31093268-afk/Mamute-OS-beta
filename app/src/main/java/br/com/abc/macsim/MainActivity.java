@@ -2,8 +2,10 @@ package br.com.abc.macsim;
 
 import android.annotation.SuppressLint;
 import android.app.Activity;
+import android.content.Intent;
 import android.content.pm.ActivityInfo;
 import android.graphics.Color;
+import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
 import android.util.Log;
@@ -13,6 +15,7 @@ import android.view.WindowInsets;
 import android.view.WindowInsetsController;
 import android.view.WindowManager;
 import android.webkit.ConsoleMessage;
+import android.webkit.ValueCallback;
 import android.webkit.WebChromeClient;
 import android.webkit.WebResourceRequest;
 import android.webkit.WebSettings;
@@ -22,8 +25,10 @@ import android.widget.FrameLayout;
 
 public class MainActivity extends Activity {
     private static final String TAG = "ABCMacSim";
+    private static final int PICK_LOCAL_VIDEO = 1031;
     private WebView web;
     private Bridge bridge;
+    private ValueCallback<Uri[]> videoChooser;
 
     @SuppressLint("SetJavaScriptEnabled")
     @Override
@@ -84,6 +89,23 @@ public class MainActivity extends Activity {
         });
         web.setWebChromeClient(new WebChromeClient() {
             @Override
+            public boolean onShowFileChooser(WebView view, ValueCallback<Uri[]> callback, FileChooserParams params) {
+                if (videoChooser != null) videoChooser.onReceiveValue(null);
+                videoChooser = callback;
+                try {
+                    Intent pick = new Intent(Intent.ACTION_OPEN_DOCUMENT);
+                    pick.addCategory(Intent.CATEGORY_OPENABLE);
+                    pick.setType("video/*");
+                    pick.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+                    startActivityForResult(Intent.createChooser(pick, "Escolher vídeo"), PICK_LOCAL_VIDEO);
+                } catch (Exception e) {
+                    videoChooser.onReceiveValue(null);
+                    videoChooser = null;
+                }
+                return true;
+            }
+
+            @Override
             public boolean onConsoleMessage(ConsoleMessage m) {
                 Log.d(TAG, "JS " + m.message() + " @" + m.lineNumber());
                 return true;
@@ -102,6 +124,22 @@ public class MainActivity extends Activity {
         } else {
             web.restoreState(savedInstanceState);
         }
+    }
+
+    @Override
+    protected void onActivityResult(int requestCode, int resultCode, Intent data) {
+        super.onActivityResult(requestCode, resultCode, data);
+        if (requestCode == PICK_LOCAL_VIDEO && videoChooser != null) {
+            Uri uri = resultCode == Activity.RESULT_OK && data != null ? data.getData() : null;
+            videoChooser.onReceiveValue(uri == null ? null : new Uri[]{uri});
+            videoChooser = null;
+        }
+    }
+
+    @Override
+    public void onRequestPermissionsResult(int requestCode, String[] permissions, int[] grantResults) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults);
+        if (bridge != null) bridge.onAudioPermissionResult(requestCode, grantResults);
     }
 
     private void hideSystemBars() {
@@ -143,6 +181,7 @@ public class MainActivity extends Activity {
 
     @Override
     protected void onPause() {
+        if (bridge != null) bridge.pauseVoice();
         if (web != null) web.onPause();
         super.onPause();
     }
@@ -155,6 +194,11 @@ public class MainActivity extends Activity {
 
     @Override
     protected void onDestroy() {
+        if (videoChooser != null) {
+            videoChooser.onReceiveValue(null);
+            videoChooser = null;
+        }
+        if (bridge != null) bridge.disposeVoice();
         if (web != null) {
             web.removeJavascriptInterface("Native");
             web.destroy();

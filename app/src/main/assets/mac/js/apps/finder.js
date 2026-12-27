@@ -112,7 +112,7 @@
         contentEl.innerHTML = `<div class="fd-grid">${st.entries.map((e) => `
           <button class="fd-item${st.sel === e.name ? ' sel' : ''}" data-name="${U.esc(e.name)}">
             <span class="fd-ico">${fileIcon(e)}</span>
-            <span class="fd-name">${U.esc(e.virtual ? e.name.replace(/\.app$/, '') : FS.localize(e.name))}</span>
+            <span class="fd-name">${U.esc(e.virtual ? e.name.replace(/\.app$/, '') : FS.localize(e.name).replace(/\.(txt|md|json|csv|log)$/i, ''))}</span>
           </button>`).join('')}</div>`;
       } else {
         contentEl.innerHTML = `<div class="fd-list">
@@ -143,7 +143,7 @@
       footEl.textContent = foot;
 
       renderAction();
-      WM.setTitle(win, FS.displayName(st.path));
+      WM.setTitle(win, 'Arquivos Mamute', FS.displayName(st.path));
       root.classList.toggle('side-open', st.sideOpen);
       renderQl();
     }
@@ -390,12 +390,12 @@
   }
 
   registerApp({
-    id: 'finder', name: 'Finder', icon: 'finder', w: 0.96, h: 0.92, minW: 320, minH: 360, top: 0.3,
+    id: 'finder', name: 'Arquivos Mamute', icon: 'finder', w: 0.96, h: 0.92, minW: 320, minH: 360, top: 0.3,
     menus(win) {
       const inst = win.inst;
       return [
         { title: 'Arquivo', items: [
-          { label: 'Nova Janela do Finder', icon: 'plus', action: () => WM.open('finder', { path: FS.home() }) },
+          { label: 'Nova Janela de Arquivos', icon: 'plus', action: () => WM.open('finder', { path: FS.home() }) },
           { label: 'Nova Pasta', icon: 'folder', action: () => inst && inst.newFolder() },
           { sep: true },
           { label: 'Fechar Janela', shortcut: '⌘W', action: () => WM.close(win) },

@@ -1,0 +1,140 @@
+/* ==========================================================================
+   Mamute — Cutefish-inspired visual layer
+   Load after refino.css. Keeps app structure and theme state untouched.
+   ========================================================================== */
+:root {
+  --radius-win: 15px;
+  --radius-card: 12px;
+}
+
+/* Light surfaces: cool, quiet and legible; native dark palette stays available. */
+html[data-theme="light"] {
+  --bg: #eef3f9;
+  --win-bg: #fbfdff;
+  --win-bg-2: #f4f8fd;
+  --win-toolbar: #f7faff;
+  --win-sidebar: rgba(235, 243, 252, .94);
+  --win-border: rgba(92, 121, 157, .18);
+  --win-inner-border: rgba(80, 119, 168, .10);
+  --win-shadow: 0 1px 2px rgba(30, 64, 106, .08), 0 10px 28px rgba(35, 66, 105, .16), 0 24px 48px rgba(35, 66, 105, .10);
+  --win-shadow-inactive: 0 1px 2px rgba(30, 64, 106, .06), 0 8px 22px rgba(35, 66, 105, .12);
+  --text: #202b3b;
+  --text-2: #64748b;
+  --text-3: #91a0b3;
+  --sep: rgba(84, 112, 148, .13);
+  --sep-strong: rgba(84, 112, 148, .20);
+  --card: #ffffff;
+  --card-2: #f2f7fc;
+  --card-3: #e8f0f8;
+  --field: rgba(67, 105, 151, .07);
+  --field-border: rgba(79, 115, 157, .16);
+  --hover: rgba(74, 132, 204, .08);
+  --active: rgba(74, 132, 204, .14);
+  --menubar-bg: rgba(248, 251, 255, .86);
+  --menubar-text: #25364c;
+  --menu-bg: rgba(250, 253, 255, .94);
+  --menu-border: rgba(92, 121, 157, .17);
+  --menu-shadow: 0 4px 12px rgba(35, 66, 105, .08), 0 14px 34px rgba(35, 66, 105, .16);
+  --pop-bg: rgba(250, 253, 255, .96);
+  --dock-bg: rgba(236, 245, 255, .68);
+  --dock-border: rgba(255, 255, 255, .88);
+  --glass: rgba(250, 253, 255, .82);
+  --glass-border: rgba(255, 255, 255, .9);
+  --scrim: rgba(28, 46, 70, .24);
+}
+
+/* Dark mode is intentionally retained, with cooler translucent chrome. */
+html[data-theme="dark"] {
+  --dock-bg: rgba(42, 55, 73, .62);
+  --dock-border: rgba(225, 238, 255, .22);
+  --menubar-bg: rgba(24, 34, 48, .72);
+  --menu-bg: rgba(35, 47, 63, .92);
+  --menu-border: rgba(215, 230, 250, .17);
+  --win-shadow: 0 2px 4px rgba(0, 0, 0, .18), 0 12px 30px rgba(0, 0, 0, .32), 0 26px 54px rgba(0, 0, 0, .22);
+}
+
+html[data-theme] #menubar {
+  box-shadow: 0 1px 0 rgba(76, 112, 153, .10), 0 3px 12px rgba(33, 61, 94, .07);
+  -webkit-backdrop-filter: blur(24px) saturate(155%);
+  backdrop-filter: blur(24px) saturate(155%);
+}
+html[data-theme="light"] #wall-shade {
+  background: linear-gradient(180deg, rgba(235, 244, 255, .26), transparent 78px);
+}
+html[data-theme="light"] .dicon {
+  text-shadow: 0 1px 3px rgba(18, 37, 60, .68);
+}
+#dock {
+  box-shadow: 0 9px 26px rgba(22, 46, 76, .18), inset 0 1px 0 rgba(255, 255, 255, .56);
+  -webkit-backdrop-filter: blur(24px) saturate(155%);
+  backdrop-filter: blur(24px) saturate(155%);
+}
+.win { border-radius: var(--radius-win); }
+.win-titlebar { box-shadow: inset 0 1px 0 rgba(255,255,255,.55); }
+html[data-theme="light"] .win-titlebar {
+  background: linear-gradient(180deg, rgba(255,255,255,.82), rgba(248,251,255,.45) 75%), var(--win-toolbar);
+}
+.menu-panel, .sheet, .sp-box, #control-center, .notif, .toast {
+  border-radius: 14px;
+  box-shadow: var(--menu-shadow);
+}
+.cc-card, .st .group, .st .theme-preview, .st .bar-list, .ab-card, .up-card {
+  border-radius: 13px;
+}
+.btn, .icon-btn, .chip, .field-input, .nt-search, .lp-search {
+  border-radius: 9px;
+}
+html[data-theme="light"] .btn.primary, html[data-theme="light"] .menu-item:hover, html[data-theme="light"] .menu-item.hover {
+  box-shadow: 0 2px 6px rgba(41, 117, 207, .18);
+}
+button, .btn, .icon-btn, .dock-item, .mb-item {
+  transition-timing-function: cubic-bezier(.2, .75, .25, 1);
+}
+
+/* App names carry "Mamute": let Launchpad labels wrap to a second line instead of cutting them. */
+.lp-app span {
+  max-width: 92px;
+  font-size: 10.5px;
+  line-height: 1.16;
+  white-space: normal;
+  overflow: hidden;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  text-overflow: clip;
+}
+
+/* Light Cutefish palette for the calculator keypad. */
+html[data-theme="light"] .calc { background: #f3f7fc; color: #1b2637; }
+html[data-theme="light"] .calc .calc-expr { color: rgba(27, 38, 55, .5); }
+html[data-theme="light"] .calc .ck { background: #ffffff; color: #1b2637; box-shadow: 0 1px 2px rgba(28, 52, 84, .12); }
+html[data-theme="light"] .calc .ck.fn { background: #dde7f3; color: #1b2637; }
+html[data-theme="light"] .calc .ck.op { background: var(--accent); color: #fff; }
+html[data-theme="light"] .calc .ck.op.active { background: #fff; color: var(--accent); }
+html[data-theme="light"] .win.short .calc .calc-keys { border-left-color: rgba(28, 52, 84, .09); }
+
+/* Low-height landscape: reserve space for the slim top bar and floating dock. */
+@media (orientation: landscape) and (max-height: 520px) {
+  :root { --menubar-h: 27px; --radius-win: 13px; --radius-card: 10px; }
+  #menubar { font-size: 12px; }
+  #dock-area { padding-bottom: calc(5px + var(--safe-bottom)); }
+  #dock { padding: 4px 8px 5px; border-radius: 17px; gap: max(5px, var(--dock-gap, 8px)); }
+  .dock-item .dock-tip { bottom: calc(100% + 8px); }
+  .win:not(.maximized) { max-height: calc(100% - var(--menubar-h) - var(--safe-top) - 58px - var(--safe-bottom)); }
+  .win-titlebar { min-height: 30px; }
+  .menu-panel { max-height: 78vh; overflow-y: auto; }
+  #control-center { max-height: calc(100vh - var(--menubar-h) - var(--safe-top) - 8px); overflow-y: auto; }
+}
+
+@media (max-width: 680px) and (orientation: landscape) {
+  #menubar { padding-left: calc(4px + var(--safe-left)); padding-right: calc(4px + var(--safe-right)); }
+  .mb-menus .mb-item { padding-left: 5px; padding-right: 5px; }
+  #dock { gap: 5px; }
+  .dock-item { width: min(var(--dock-size, 42px), 10vw); height: min(var(--dock-size, 42px), 10vw); }
+  .win { min-width: 0; }
+  .lp-app span { max-width: 76px; font-size: 9.5px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
+}

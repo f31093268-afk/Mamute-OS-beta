@@ -5,8 +5,16 @@
     <!-- Internet is used ONLY for checking GitHub Releases and downloading the update APK. -->
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+    <uses-permission android:name="android.permission.RECORD_AUDIO" />
     <!-- Allows handing the downloaded APK to Android's package installer (the user still taps "Instalar"). -->
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
+
+    <!-- Permite encontrar o serviço de reconhecimento de voz instalado no Android 11+. -->
+    <queries>
+        <intent>
+            <action android:name="android.speech.RecognitionService" />
+        </intent>
+    </queries>
 
     <uses-feature android:name="android.hardware.touchscreen" android:required="false" />
 

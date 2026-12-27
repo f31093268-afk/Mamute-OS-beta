@@ -1,7 +1,7 @@
 /* ==========================================================================
    Mamute — apps/settings.js
-   Ajustes do Sistema: Aparência, Papel de Parede, Dock, Usuário, Sobre
-   Este Mac, Atualizações, Armazenamento e Privacidade.
+   Ajustes Mamute: Aparência, Papel de Parede, Dock, Usuário, Sobre
+   o Mamute, Atualizações, Armazenamento e Privacidade.
    ========================================================================== */
 (() => {
   const NAV = [
@@ -14,8 +14,8 @@
       { id: 'user', label: 'Usuário e Senha', icon: 'user', bg: 'linear-gradient(180deg,#bf7bff,#7d3cff)' },
     ] },
     { group: 'Sistema', items: [
-      { id: 'about', label: 'Sobre Este Mac', icon: 'info', bg: 'linear-gradient(180deg,#ffb340,#f07c00)' },
-      { id: 'updates', label: 'Atualização de Software', icon: 'downloadCircle', bg: 'linear-gradient(180deg,#4cd964,#1ea63c)', badge: true },
+      { id: 'about', label: 'Sobre o Mamute', icon: 'info', bg: 'linear-gradient(180deg,#ffb340,#f07c00)' },
+      { id: 'updates', label: 'Atualizações Mamute', icon: 'downloadCircle', bg: 'linear-gradient(180deg,#4cd964,#1ea63c)', badge: true },
       { id: 'storage', label: 'Armazenamento', icon: 'harddrive', bg: 'linear-gradient(180deg,#64d2ff,#0a84ff)' },
       { id: 'privacy', label: 'Privacidade', icon: 'shield', bg: 'linear-gradient(180deg,#5ee07a,#1f9d3f)' },
     ] },
@@ -89,9 +89,13 @@
               <div class="group"><div class="swatches avatar-swatches"></div></div>
               <div class="group-title">Senha de bloqueio</div>
               <div class="group">
+                <div class="row">
+                  <div class="row-main"><div class="row-title">Usar senha: <span class="password-choice"></span></div><div class="row-sub">Exigir senha ao desbloquear</div></div>
+                  <button class="switch" role="switch" data-sw="passwordEnabled" aria-label="Usar senha"></button>
+                </div>
                 <div class="row click" data-act="change-pass">
                   <div class="row-ico" style="background:linear-gradient(180deg,#8e8e93,#5a5a60)">${Icons.sym('key')}</div>
-                  <div class="row-main"><div class="row-title">Alterar senha…</div><div class="row-sub">Usada para desbloquear o Mac</div></div>
+                  <div class="row-main"><div class="row-title password-action-title">Definir senha…</div><div class="row-sub password-action-sub">Mínimo de 4 caracteres</div></div>
                   <span class="chev">${Icons.sym('chevronRight')}</span>
                 </div>
                 <div class="row click" data-act="lock-now">
@@ -110,7 +114,7 @@
               <div class="st-h">Armazenamento</div>
               <div class="group-title">Aparelho</div>
               <div class="group"><div class="bar-list device-bars"></div></div>
-              <div class="group-title">Dados do Mac simulado</div>
+              <div class="group-title">Dados do Mamute</div>
               <div class="group"><div class="bar-list home-bars"></div></div>
               <div class="st-note">Tudo o que você cria no simulador (arquivos, notas, eventos, ajustes) fica dentro da pasta privada do app.</div>
             </section>
@@ -118,10 +122,11 @@
             <section class="st-pane" data-pane="privacy">
               <div class="st-h">Privacidade</div>
               <div class="group">
-                <div class="pv-item"><div class="pv-ico" style="background:linear-gradient(180deg,#5ee07a,#1f9d3f)">${Icons.sym('shield')}</div><div><div class="pv-t">Tudo fica neste aparelho</div><div class="pv-d">Arquivos, notas, calendário, fotos, senha e ajustes ficam no armazenamento privado do app. Nada é enviado para servidores.</div></div></div>
+                <div class="pv-item"><div class="pv-ico" style="background:linear-gradient(180deg,#5ee07a,#1f9d3f)">${Icons.sym('shield')}</div><div><div class="pv-t">Tudo fica neste aparelho</div><div class="pv-d">Arquivos, notas, calendário, fotos, senha e ajustes ficam no armazenamento privado do app. O Mamute não envia esses dados para servidores.</div></div></div>
                 <div class="pv-item"><div class="pv-ico" style="background:linear-gradient(180deg,#bf7bff,#7d3cff)">${Icons.sym('user')}</div><div><div class="pv-t">Sem contas</div><div class="pv-d">O Mamute não tem login, cadastro, nuvem nem sincronização. Você é o único dono dos seus dados.</div></div></div>
                 <div class="pv-item"><div class="pv-ico" style="background:linear-gradient(180deg,#4da3ff,#0a6aef)">${Icons.sym('eye')}</div><div><div class="pv-t">Sem anúncios nem rastreamento</div><div class="pv-d">Nenhuma análise de uso, identificador de publicidade ou SDK de terceiros.</div></div></div>
-                <div class="pv-item"><div class="pv-ico" style="background:linear-gradient(180deg,#ffb340,#f07c00)">${Icons.sym('globe')}</div><div><div class="pv-t">Internet só para atualizar</div><div class="pv-d">A única conexão é a verificação de novas versões no GitHub e o download do APK oficial, quando você pede. Os comandos de rede do Terminal (curl, ping, ssh…) são bloqueados de propósito.</div></div></div>
+                <div class="pv-item"><div class="pv-ico" style="background:linear-gradient(180deg,#ffb340,#f07c00)">${Icons.sym('globe')}</div><div><div class="pv-t">Internet para atualizar</div><div class="pv-d">O Mamute só se conecta para verificar novas versões no GitHub e baixar o APK oficial, quando você pede. Os comandos de rede do Terminal (curl, ping, ssh…) são bloqueados de propósito.</div></div></div>
+                <div class="pv-item"><div class="pv-ico" style="background:linear-gradient(180deg,#ff6961,#d63028)">${Icons.sym('mic')}</div><div><div class="pv-t">Microfone só no ditado</div><div class="pv-d">O microfone só é pedido quando você toca em Ditar no Terminal e confirma o aviso. O reconhecimento usa o serviço de voz do Android e, conforme o aparelho, esse serviço pode enviar o áudio para processamento remoto. O Mamute não grava nem guarda o áudio.</div></div></div>
               </div>
               <div class="group-title">Apagar dados</div>
               <div class="group">
@@ -130,7 +135,7 @@
                   <div class="row-main"><div class="row-title" style="color:#ff5f56">Apagar todos os dados e redefinir</div><div class="row-sub">Remove arquivos, notas, eventos e ajustes deste aparelho</div></div>
                 </div>
               </div>
-              <div class="st-note">Ao redefinir, o Mamute volta ao estado de fábrica: o nome, a senha (1234), o papel de parede e os arquivos de exemplo são recriados.</div>
+              <div class="st-note">Ao redefinir, o Mamute volta ao estado de fábrica: o nome, as opções de senha, o papel de parede e os arquivos de exemplo são recriados.</div>
             </section>
           </div>
         </main>
@@ -214,6 +219,11 @@
       const sw = root.querySelector('.avatar-swatches');
       const A = window.AVATARS || [];
       sw.innerHTML = A.map((g, i) => `<button class="swatch${(Store.get('avatar') || 0) === i ? ' on' : ''}" data-avatar="${i}" aria-label="Foto ${i + 1}" style="background:${g}"></button>`).join('');
+      const enabled = !!Store.get('passwordEnabled');
+      const choice = root.querySelector('.password-choice'); if (choice) choice.textContent = enabled ? 'sim' : 'não';
+      const swPassword = root.querySelector('[data-sw="passwordEnabled"]'); if (swPassword) swPassword.setAttribute('aria-checked', enabled ? 'true' : 'false');
+      const title = root.querySelector('.password-action-title'); if (title) title.textContent = enabled ? 'Alterar senha…' : 'Definir senha…';
+      const sub = root.querySelector('.password-action-sub'); if (sub) sub.textContent = enabled ? 'Usada para desbloquear o Mamute' : 'Mínimo de 4 caracteres';
     }
 
     function renderStorage() {
@@ -237,7 +247,7 @@
       const sum = rows.reduce((a, r) => a + r.size, 0);
       const colors = ['#0a84ff', '#ff9f0a', '#30d158', '#bf5af2', '#ff375f', '#5e5ce6', '#64d2ff'];
       let h = rows.map((r, i) => bar(r.name, U.fmtBytes(r.size), sum ? r.size / sum * 100 : 0, `linear-gradient(90deg,${colors[i % colors.length]},${colors[i % colors.length]}cc)`)).join('');
-      h += bar('Total usado pelo Mac simulado', U.fmtBytes(sum), 100, 'linear-gradient(90deg,#8e8e93,#aeaeb2)');
+      h += bar('Total usado pelo Mamute', U.fmtBytes(sum), 100, 'linear-gradient(90deg,#8e8e93,#aeaeb2)');
       root.querySelector('.home-bars').innerHTML = h;
     }
 
@@ -251,7 +261,7 @@
       panesEl.scrollTop = 0;
       if (id === 'storage') renderStorage();
       if (id === 'updates') UpdateManager.check(true) && null;
-      WM.setTitle(win, 'Ajustes do Sistema');
+      WM.setTitle(win, 'Ajustes Mamute');
     }
 
     /* ------------------------------------------------------------ events */
@@ -271,7 +281,20 @@
       const wp = e.target.closest('.wp-card');
       if (wp) { Store.set('wallpaper', wp.dataset.wp); U.haptic(8); UI.toast('Papel de parede alterado'); return; }
       const sw = e.target.closest('[data-sw]');
-      if (sw) { const k = sw.dataset.sw; const v = !Store.get(k); Store.set(k, v); sw.setAttribute('aria-checked', v ? 'true' : 'false'); return; }
+      if (sw) {
+        const k = sw.dataset.sw;
+        if (k === 'passwordEnabled' && !Store.get(k)) {
+          UI.sheet({ title: 'Definir senha', message: 'Digite uma senha de bloqueio (mínimo 4 caracteres).', input: true, value: '', placeholder: 'Nova senha', confirmLabel: 'Ativar senha', type: 'password', maxlength: 32 }).then((v) => {
+            if (v == null) return;
+            const p = String(v); if (p.length < 4) { UI.toast('A senha precisa de pelo menos 4 caracteres'); return; }
+            Store.setMany({ password: p, passwordEnabled: true }); UI.toast('Senha ativada');
+          });
+          return;
+        }
+        const v = !Store.get(k); Store.set(k, v); sw.setAttribute('aria-checked', v ? 'true' : 'false');
+        if (k === 'passwordEnabled') renderUserPane();
+        return;
+      }
       const act = e.target.closest('[data-act]');
       if (act) {
         const a = act.dataset.act;
@@ -288,8 +311,8 @@
             if (v == null) return;
             const p = String(v);
             if (p.length < 4) { UI.toast('A senha precisa de pelo menos 4 caracteres'); return; }
-            Store.set('password', p);
-            UI.toast('Senha alterada');
+            Store.setMany({ password: p, passwordEnabled: true });
+            UI.toast('Senha ativada');
           });
         } else if (a === 'lock-now') {
           if (UI.lock) UI.lock();
@@ -329,6 +352,7 @@
       if (d.key === 'wallpaper') renderWallpaper();
       if (d.key === 'dockSize' || d.key === 'dockMag') renderDock();
       if (d.key === 'fullName' || d.key === 'username' || d.key === 'avatar') { renderUserCard(); renderUserPane(); }
+      if (d.key === 'password' || d.key === 'passwordEnabled') renderUserPane();
     });
     const offUpdate = UpdateManager.subscribe(() => syncBadge());
 
@@ -365,11 +389,11 @@
   }
 
   registerApp({
-    id: 'settings', name: 'Ajustes do Sistema', icon: 'settings', w: 0.97, h: 0.94, minW: 320, minH: 400, top: 0.22,
+    id: 'settings', name: 'Ajustes Mamute', icon: 'settings', w: 0.97, h: 0.94, minW: 320, minH: 400, top: 0.22,
     menus(win) {
       return [{ title: 'Janela', items: [
-        { label: 'Sobre Este Mac', icon: 'info', action: () => { const i = win.inst; if (i && i.selectPane) i.selectPane('about'); } },
-        { label: 'Atualização de Software', icon: 'downloadCircle', action: () => { const i = win.inst; if (i && i.selectPane) i.selectPane('updates'); } },
+        { label: 'Sobre o Mamute', icon: 'info', action: () => { const i = win.inst; if (i && i.selectPane) i.selectPane('about'); } },
+        { label: 'Atualizações Mamute', icon: 'downloadCircle', action: () => { const i = win.inst; if (i && i.selectPane) i.selectPane('updates'); } },
         { sep: true },
         { label: 'Fechar', shortcut: '⌘W', action: () => WM.close(win) },
       ] }];

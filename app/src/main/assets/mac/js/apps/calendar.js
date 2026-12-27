@@ -152,14 +152,14 @@
     root.querySelector('.cal-add').addEventListener('click', addEvent);
 
     render();
-    WM.setTitle(win, 'Calendário');
+    WM.setTitle(win, 'Calendário Mamute');
     return {
       onReopen() { render(); },
     };
   }
 
   registerApp({
-    id: 'calendar', name: 'Calendário', icon: 'calendar', w: 0.97, h: 0.93, minW: 320, minH: 420, top: 0.25,
+    id: 'calendar', name: 'Calendário Mamute', icon: 'calendar', w: 0.97, h: 0.93, minW: 320, minH: 420, top: 0.25,
     menus(win) {
       return [
         { title: 'Arquivo', items: [

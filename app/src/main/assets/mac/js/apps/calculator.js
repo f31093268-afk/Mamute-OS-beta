@@ -162,7 +162,7 @@
   }
 
   registerApp({
-    id: 'calculator', name: 'Calculadora', icon: 'calculator', w: 0.82, h: 0.66, maxW: 340, maxH: 540, minW: 250, minH: 380, top: 0.3,
+    id: 'calculator', name: 'Calculadora Mamute', icon: 'calculator', w: 0.82, h: 0.66, maxW: 340, maxH: 540, minW: 250, minH: 380, top: 0.3,
     menus(win) {
       return [{ title: 'Visualizar', items: [
         { label: 'Limpar', icon: 'refresh', shortcut: 'Esc', action: () => { const b = win.el.querySelector('[data-k="ac"]'); if (b) b.click(); } },

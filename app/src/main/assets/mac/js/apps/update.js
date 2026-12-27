@@ -1,6 +1,6 @@
 /* ==========================================================================
    Mamute — apps/update.js
-   Atualização de Software: verifica a versão mais recente publicada no
+   Atualizações Mamute: verifica a versão mais recente publicada no
    GitHub (repositório do app), baixa o APK e abre o instalador do Android.
    O app nunca envia dados do usuário — só faz o download do APK oficial.
    ========================================================================== */
@@ -265,7 +265,7 @@ window.UpdatePane = {
 };
 
 registerApp({
-  id: 'update', name: 'Atualização de Software', icon: 'update', w: 0.96, h: 0.9, maxW: 520, minW: 320, minH: 420, top: 0.2, hidden: false,
+  id: 'update', name: 'Atualizações Mamute', icon: 'update', w: 0.96, h: 0.9, maxW: 520, minW: 320, minH: 420, top: 0.2, hidden: false,
   menus(win) {
     return [{ title: 'Janela', items: [
       { label: 'Verificar Atualizações', icon: 'refresh', action: () => UpdateManager.check(false) },
@@ -276,7 +276,7 @@ registerApp({
   mount(body, win) {
     body.innerHTML = `<div class="app-root" style="display:block;overflow-y:auto;padding:16px 14px 24px;background:var(--win-bg-2)"><div class="up-host"></div></div>`;
     const pane = UpdatePane.mount(body.querySelector('.up-host'));
-    WM.setTitle(win, 'Atualização de Software');
+    WM.setTitle(win, 'Atualizações Mamute');
     return {
       onClose() { pane.destroy(); return true; },
       onReopen() { pane.refresh(); },

@@ -6,6 +6,7 @@
    ========================================================================== */
 
 const WALLPAPERS = {
+  mar: { name: 'Mar', src: 'img/wall-mar.jpg' },
   sequoia: { name: 'Sequoia', src: 'img/wall-sequoia.jpg' },
   sonoma: { name: 'Sonoma', src: 'img/wall-sonoma.jpg' },
   ventura: { name: 'Ventura', src: 'img/wall-ventura.jpg' },
@@ -246,7 +247,7 @@ const Desktop = (() => {
   const ICON_CC = Icons.sym('cc');
 
   const DOCK_APPS = ['finder', 'launchpad', 'terminal', 'notes', 'music', 'settings'];
-  const LP_ORDER = ['finder', 'launchpad', 'terminal', 'notes', 'textedit', 'calculator', 'calendar', 'music', 'photos', 'settings', 'about', 'update'];
+  const LP_ORDER = ['finder', 'launchpad', 'terminal', 'notes', 'textedit', 'calculator', 'calendar', 'clock', 'system-monitor', 'disk-utility', 'video-player', 'music', 'photos', 'settings', 'about', 'update'];
 
   const state = { booted: false, locked: false, overlay: null, dockSize: 40, booting: false, menus: [] };
   const qs = (id) => document.getElementById(id);
@@ -260,7 +261,7 @@ const Desktop = (() => {
     document.documentElement.style.setProperty('--accent-hi', a.hi);
   }
   function applyWallpaper() {
-    const w = WALLPAPERS[Store.get('wallpaper')] || WALLPAPERS.sequoia;
+    const w = WALLPAPERS[Store.get('wallpaper')] || WALLPAPERS.mar;
     qs('wall').style.backgroundImage = `url("${w.src}")`;
   }
   function applyBrightness() {
@@ -315,6 +316,9 @@ const Desktop = (() => {
     if (opts && opts.unlock) {
       showDesktop();
       if (Store.get('firstBoot')) Store.set('firstBoot', false);
+    } else if (!(opts && opts.lock) && !Store.get('passwordEnabled')) {
+      // Sem senha configurada, o Mamute abre direto na Área de Trabalho.
+      enterDesktop();
     } else {
       lock();
     }
@@ -330,9 +334,15 @@ const Desktop = (() => {
     av.textContent = U.initials(nm);
     av.style.background = AVATARS[Store.get('avatar') || 0] || AVATARS[0];
     qs('lock-name').textContent = nm;
-    const pass = String(Store.get('password') || '1234');
-    qs('lock-hint').textContent = pass === '1234' ? 'Dica: a senha padrão é 1234' : 'Digite sua senha para desbloquear';
-    qs('lock-go').innerHTML = Icons.sym('chevronRight', '', 2.8);
+    const enabled = !!Store.get('passwordEnabled');
+    const input = qs('lock-pass');
+    const go = qs('lock-go');
+    input.disabled = !enabled;
+    input.placeholder = enabled ? 'Digite a senha' : '';
+    input.closest('.lock-field').classList.toggle('no-password', !enabled);
+    qs('lock-hint').textContent = enabled ? 'Digite sua senha para desbloquear' : '';
+    go.innerHTML = enabled ? Icons.sym('chevronRight', '', 2.8) : 'Entrar';
+    go.setAttribute('aria-label', 'Entrar');
     qs('lock-sleep').innerHTML = Icons.sym('moon');
     const ll = qs('lock-logo'); if (ll) ll.innerHTML = Icons.mammoth();
   }
@@ -354,7 +364,8 @@ const Desktop = (() => {
 
   function tryUnlock() {
     const input = qs('lock-pass');
-    const pass = String(Store.get('password') || '1234');
+    if (!Store.get('passwordEnabled')) { unlock(); return; }
+    const pass = String(Store.get('password') || '');
     if (input.value === pass) { unlock(); return; }
     const field = input.closest('.lock-field');
     field.classList.remove('shake'); void field.offsetWidth; field.classList.add('shake');
@@ -370,6 +381,10 @@ const Desktop = (() => {
     qs('wall').classList.remove('blurred');
     state.locked = false;
     setTimeout(() => { lockEl.classList.add('hidden'); lockEl.classList.remove('leaving'); }, 480);
+    enterDesktop();
+  }
+
+  function enterDesktop() {
     showDesktop();
     if (Store.get('firstBoot')) {
       Store.set('firstBoot', false);
@@ -394,7 +409,7 @@ const Desktop = (() => {
   /* ---------------------------------------------------------------- menubar */
   const FINDER_MENUS = [
     { title: 'Arquivo', items: [
-      { label: 'Nova Janela do Finder', icon: 'plus', action: () => WM.open('finder', { path: FS.home() }) },
+      { label: 'Nova Janela de Arquivos', icon: 'plus', action: () => WM.open('finder', { path: FS.home() }) },
       { label: 'Nova Pasta na Área de Trabalho', icon: 'folder', action: () => newDesktopFolder() },
     ] },
     { title: 'Visualizar', items: [
@@ -402,15 +417,15 @@ const Desktop = (() => {
       { label: 'Abrir Spotlight', icon: 'search', action: () => openSpotlight() },
     ] },
     { title: 'Ajuda', items: [
-      { label: 'Sobre Este Mac', icon: 'info', action: () => WM.open('about') },
-      { label: 'Abrir Terminal', icon: 'terminal', action: () => WM.open('terminal') },
+      { label: 'Sobre o Mamute', icon: 'info', action: () => WM.open('about') },
+      { label: 'Abrir Terminal Mamute', icon: 'terminal', action: () => WM.open('terminal') },
     ] },
   ];
 
   function renderMenubar() {
     const win = WM.focused();
     const def = win ? win.def : null;
-    qs('mb-appname').textContent = def ? def.name : 'Finder';
+    qs('mb-appname').textContent = def ? def.name : 'Arquivos Mamute';
     const menus = def && def.menus ? def.menus(win) : FINDER_MENUS;
     state.menus = menus;
     const nav = qs('mb-menus');
@@ -435,10 +450,10 @@ const Desktop = (() => {
     btn.classList.add('open');
     const r = btn.getBoundingClientRect();
     UI.menu(Math.round(r.left), Math.round(r.bottom + 4), [
-      { label: 'Sobre Este Mac', icon: 'info', action: () => WM.open('about') },
+      { label: 'Sobre o Mamute', icon: 'info', action: () => WM.open('about') },
       { sep: true },
-      { label: 'Ajustes do Sistema…', icon: 'gear', action: () => WM.open('settings') },
-      { label: 'Atualização de Software…', icon: 'downloadCircle', action: () => { WM.open('update'); maybeCheck(); } },
+      { label: 'Ajustes Mamute…', icon: 'gear', action: () => WM.open('settings') },
+      { label: 'Atualizações Mamute…', icon: 'downloadCircle', action: () => { WM.open('update'); maybeCheck(); } },
       { sep: true },
       { label: 'Bloquear Tela', icon: 'lock', action: () => lock() },
       { label: 'Reiniciar…', icon: 'restart', action: () => confirmRestart() },
@@ -450,7 +465,7 @@ const Desktop = (() => {
     UI.sheet({ title: 'Reiniciar o Mamute?', message: 'As janelas abertas serão fechadas. Seus arquivos e ajustes continuam salvos neste aparelho.', confirmLabel: 'Reiniciar' }).then((ok) => { if (ok) restart(); });
   }
   function confirmShutdown() {
-    UI.sheet({ title: 'Desligar?', message: 'O Mac simulado será desligado. Toque na tela para ligar de novo.', confirmLabel: 'Desligar', danger: true }).then((ok) => { if (ok) shutdown(); });
+    UI.sheet({ title: 'Desligar?', message: 'O Mamute será desligado. Toque na tela para ligar de novo.', confirmLabel: 'Desligar', danger: true }).then((ok) => { if (ok) shutdown(); });
   }
   function closeWindows() {
     closeOverlays(); UI.closeMenu(); UI.closeSheet(null);
@@ -494,7 +509,7 @@ const Desktop = (() => {
   }
 
   function dockItem(id) {
-    const def = id === 'trash' ? { name: 'Lixeira' } : (AppRegistry[id] || { name: id });
+    const def = id === 'trash' ? { name: 'Lixeira' } : id === 'launchpad' ? { name: 'Launchpad Mamute' } : (AppRegistry[id] || { name: id });
     const b = document.createElement('button');
     b.className = 'dock-item';
     b.dataset.app = id;
@@ -598,7 +613,8 @@ const Desktop = (() => {
       const b = document.createElement('button');
       b.className = 'dicon';
       b.dataset.name = e.name;
-      b.innerHTML = `<div class="dicon-img">${FS.iconFor(e)}</div><span>${U.esc(FS.localize(e.name))}</span>`;
+      const label = FS.localize(e.name).replace(/\.(txt|md|json|csv|log)$/i, '');
+      b.innerHTML = `<div class="dicon-img">${FS.iconFor(e)}</div><span>${U.esc(label)}</span>`;
       b.addEventListener('click', () => { U.haptic(6); openPath(p); });
       U.longPress(b, (ev) => { desktopIconMenu(e, p, ev); }, { delay: 460 });
       host.appendChild(b);
@@ -687,9 +703,9 @@ const Desktop = (() => {
     const pushApp = (a) => out.push({ kind: 'app', title: a.name, sub: 'Aplicativo', ico: Icons.app(a.id), run: () => WM.open(a.id) });
     if (!ql) {
       apps.slice(0, 5).forEach(pushApp);
-      out.push({ kind: 'sys', title: 'Abrir Ajustes do Sistema', sub: 'Sistema', ico: Icons.sym('gear', 'sys'), run: () => WM.open('settings') });
+      out.push({ kind: 'sys', title: 'Abrir Ajustes Mamute', sub: 'Sistema', ico: Icons.sym('gear', 'sys'), run: () => WM.open('settings') });
       out.push({ kind: 'sys', title: 'Verificar Atualizações', sub: 'Sistema', ico: Icons.sym('downloadCircle', 'sys'), run: () => { WM.open('update'); UpdateManager.check(false); } });
-      out.push({ kind: 'sys', title: 'Abrir o Terminal', sub: 'Sistema', ico: Icons.sym('terminal', 'sys'), run: () => WM.open('terminal') });
+      out.push({ kind: 'sys', title: 'Abrir o Terminal Mamute', sub: 'Sistema', ico: Icons.sym('terminal', 'sys'), run: () => WM.open('terminal') });
       return out.slice(0, 8);
     }
     apps.filter((a) => a.name.toLowerCase().includes(ql) || a.id.includes(ql)).slice(0, 4).forEach(pushApp);
@@ -794,7 +810,7 @@ const Desktop = (() => {
       </div>
       <button class="cc-card wide cc-upd" data-a="update">
         <span class="cc-upd-ico">${Icons.sym('downloadCircle')}</span>
-        <span class="cc-upd-txt"><span class="cc-label">Atualização de Software</span><span class="cc-sub">${U.esc(upd)}</span></span>
+        <span class="cc-upd-txt"><span class="cc-label">Atualizações Mamute</span><span class="cc-sub">${U.esc(upd)}</span></span>
         <span class="chev">${Icons.sym('chevronRight')}</span>
       </button>`;
   }
@@ -865,10 +881,10 @@ const Desktop = (() => {
       e.stopPropagation();
       const r = qs('mb-appname').getBoundingClientRect();
       UI.menu(Math.round(r.left), Math.round(r.bottom + 4), [
-        { label: 'Sobre Este Mac', icon: 'info', action: () => WM.open('about') },
-        { label: 'Ajustes do Sistema…', icon: 'gear', action: () => WM.open('settings') },
+        { label: 'Sobre o Mamute', icon: 'info', action: () => WM.open('about') },
+        { label: 'Ajustes Mamute…', icon: 'gear', action: () => WM.open('settings') },
         { sep: true },
-        { label: 'Atualização de Software…', icon: 'downloadCircle', action: () => { WM.open('update'); maybeCheck(); } },
+        { label: 'Atualizações Mamute…', icon: 'downloadCircle', action: () => { WM.open('update'); maybeCheck(); } },
       ]);
     });
     qs('mb-update').addEventListener('click', () => { WM.open('update'); maybeCheck(); });
@@ -949,7 +965,7 @@ const Desktop = (() => {
       UI.menu(ev.clientX || 60, ev.clientY || 140, [
         { label: 'Nova Pasta', icon: 'folder', action: () => newDesktopFolder() },
         { label: 'Mudar Papel de Parede…', icon: 'image', action: () => WM.open('settings', { pane: 'wallpaper' }) },
-        { label: 'Ajustes do Sistema…', icon: 'gear', action: () => WM.open('settings') },
+        { label: 'Ajustes Mamute…', icon: 'gear', action: () => WM.open('settings') },
         { sep: true },
         { label: 'Abrir Launchpad', icon: 'grid', action: () => openLaunchpad() },
         { label: 'Atualizar Área de Trabalho', icon: 'refresh', action: () => { renderDesktopIcons(); UI.toast('Área de Trabalho atualizada'); } },

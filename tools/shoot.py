@@ -12,13 +12,14 @@ from playwright.sync_api import sync_playwright
 
 BASE = "http://127.0.0.1:8765/index.html"
 OUT = "/workspace/abc/tools/shots"
+VIDEO = "/workspace/abc/tools/fixtures/teste-cinema.webm"
 os.makedirs(OUT, exist_ok=True)
 
 # js runs after the page has loaded and the query-driven preview hooks fired.
 SCENARIOS = [
     # (name, query, wait_ms, js, w, h, dsf)
     ("01-boot", "", 900, "", 844, 390, 2),
-    ("02-lock", "?skipboot=1&nofirst=1", 1200, "", 844, 390, 2),
+    ("02-lock", "?skipboot=1&nofirst=1&lock=1", 1200, "", 844, 390, 2),
     ("03-desktop", "?skipboot=1&unlock=1&nofirst=1", 1400, "", 844, 390, 2),
     ("04-desktop-light", "?skipboot=1&unlock=1&nofirst=1&theme=light&wall=sonoma", 1400, "", 844, 390, 2),
     ("05-terminal", "?skipboot=1&unlock=1&nofirst=1&open=terminal&run=neofetch;ls -la", 1600, "", 844, 390, 2),
@@ -36,6 +37,7 @@ SCENARIOS = [
     ("16-settings-about", "?skipboot=1&unlock=1&nofirst=1&open=settings&pane=about", 1600, "", 844, 390, 2),
     ("17-settings-storage", "?skipboot=1&unlock=1&nofirst=1&open=settings&pane=storage", 1500, "", 844, 390, 2),
     ("18-settings-privacy", "?skipboot=1&unlock=1&nofirst=1&open=settings&pane=privacy", 1400, "", 844, 390, 2),
+    ("18b-settings-privacy-voice", "?skipboot=1&unlock=1&nofirst=1&open=settings&pane=privacy", 1400, "document.querySelector('.st-panes').scrollTop = 9999;", 844, 390, 2),
     ("19-update-idle", "?skipboot=1&unlock=1&nofirst=1&open=update", 1400, "", 844, 390, 2),
     ("20-update-available", "?skipboot=1&unlock=1&nofirst=1&open=update&hasupdate=1&update=1", 2600, "", 844, 390, 2),
     ("21-launchpad", "?skipboot=1&unlock=1&nofirst=1&launchpad=1", 1300, "", 844, 390, 2),
@@ -48,7 +50,25 @@ SCENARIOS = [
     ("28-sheet-rename", "?skipboot=1&unlock=1&nofirst=1&open=notes&sheet=rename", 1500, "", 844, 390, 2),
     ("29-notes-edit", "?skipboot=1&unlock=1&nofirst=1&open=notes", 1400, "document.querySelector('.nt-item').click();", 844, 390, 2),
     ("30-update-checking", "?skipboot=1&unlock=1&nofirst=1&open=update&hasupdate=1", 900, "document.querySelector('.up-actions .btn.primary').click();", 844, 390, 2),
+    ("31-clock", "?skipboot=1&unlock=1&nofirst=1&open=clock", 1500, "", 844, 390, 2),
+    ("32-monitor", "?skipboot=1&unlock=1&nofirst=1&open=system-monitor", 1500, "", 844, 390, 2),
+    ("33-disk", "?skipboot=1&unlock=1&nofirst=1&open=disk-utility", 1500, "", 844, 390, 2),
+    ("34-cinema-poster", "?skipboot=1&unlock=1&nofirst=1&open=video-player", 1500, "", 844, 390, 2),
+    ("35-cinema-playing", "?skipboot=1&unlock=1&nofirst=1&open=video-player", 1300, "", 844, 390, 2),
+    ("36-cinema-idle", "?skipboot=1&unlock=1&nofirst=1&open=video-player", 1300, "", 844, 390, 2),
+    ("37-launchpad-640", "?skipboot=1&unlock=1&nofirst=1&launchpad=1", 1300, "", 640, 360, 2),
+    ("38-cinema-640", "?skipboot=1&unlock=1&nofirst=1&open=video-player", 1300, "", 640, 360, 2),
+    ("39-calculator-light", "?skipboot=1&unlock=1&nofirst=1&open=calculator&theme=light&wall=mar", 1400, "", 844, 390, 2),
+    ("40-settings-password", "?skipboot=1&unlock=1&nofirst=1&open=settings&pane=user", 1400, "Store.setMany({password:'2468', passwordEnabled:true}); WM.close(WM.focused()); WM.open('settings',{pane:'user'});", 844, 390, 2),
+    ("41-lock-password", "?skipboot=1&nofirst=1&lock=1", 1200, "Store.setMany({password:'2468', passwordEnabled:true}); Desktop.lock();", 844, 390, 2),
 ]
+
+# name -> extra wait after feeding the sample WebM to the Cinema app
+CINEMA_FILES = {
+    "35-cinema-playing": 1400,
+    "36-cinema-idle": 4600,
+    "38-cinema-640": 1400,
+}
 
 
 def run(selected=None, width=None, height=None, dsf=None):
@@ -65,6 +85,12 @@ def run(selected=None, width=None, height=None, dsf=None):
             page.on("pageerror", lambda e: logs.append(f"[pageerror] {e}"))
             page.goto(BASE + query, wait_until="load")
             page.wait_for_timeout(wait_ms)
+            if name in CINEMA_FILES:
+                try:
+                    page.set_input_files(".xcine-file", VIDEO)
+                    page.wait_for_timeout(CINEMA_FILES[name])
+                except Exception as e:
+                    logs.append(f"[harness-js] {e}")
             if js:
                 try:
                     page.evaluate(js)

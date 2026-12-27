@@ -23,7 +23,7 @@
   if (has('hasupdate')) { try { localStorage.setItem('abcmock:hasUpdate', '1'); } catch (e) {} }
 
   /* ---------------------------------------------------------------- boot */
-  Desktop.init({ skipBoot: has('skipboot'), unlock: has('unlock') });
+  Desktop.init({ skipBoot: has('skipboot'), unlock: has('unlock'), lock: has('lock') });
 
   /* ---------------------------------------------------------------- viewport + keyboard */
   let baseH = window.innerHeight || 800;

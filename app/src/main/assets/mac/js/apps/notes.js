@@ -10,7 +10,7 @@
     const now = Date.now();
     return [
       { id: U.uid(), title: 'Bem-vindo ao Notas', body: 'Tudo o que você escrever aqui fica salvo apenas neste aparelho.\n\nUse o lápis para renomear a nota. O texto é salvo sozinho enquanto você digita.\n\nDica: o Terminal também enxerga este arquivo em ~/Library/Notes/notes.json.', created: now - 3600e3, updated: now - 120e3 },
-      { id: U.uid(), title: 'Ideias para o projeto', body: '• Explorar o Terminal com "ls", "cd" e "grep"\n• Trocar o papel de parede em Ajustes do Sistema\n• Renomear o Mac em "Sobre Este Mac"\n• Atualizar o app pelo botão Atualizar na barra superior', created: now - 86400e3, updated: now - 86400e3 },
+      { id: U.uid(), title: 'Ideias para o projeto', body: '• Explorar o Terminal Mamute com "ls", "cd" e "grep"\n• Trocar o papel de parede em Ajustes Mamute\n• Renomear o Mamute em "Sobre o Mamute"\n• Atualizar o app pelo botão Atualizar na barra superior', created: now - 86400e3, updated: now - 86400e3 },
     ];
   }
 
@@ -138,7 +138,7 @@
       dateEl.textContent = fmtLongDate(n.updated);
       metaEl.textContent = 'Salvo neste aparelho';
       autoGrow();
-      WM.setTitle(win, (n.title || '').trim() || 'Nota');
+      WM.setTitle(win, 'Notas Mamute', (n.title || '').trim() || 'Nota');
     }
 
     function autoGrow() {
@@ -255,7 +255,7 @@
   }
 
   registerApp({
-    id: 'notes', name: 'Notas', icon: 'notes', w: 0.97, h: 0.92, minW: 320, minH: 360, top: 0.25,
+    id: 'notes', name: 'Notas Mamute', icon: 'notes', w: 0.97, h: 0.92, minW: 320, minH: 360, top: 0.25,
     menus(win) {
       const inst = win.inst;
       return [

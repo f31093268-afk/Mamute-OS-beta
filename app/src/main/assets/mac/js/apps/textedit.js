@@ -128,7 +128,7 @@
 
     nameEl.innerHTML = `${Icons.sym('folder')}<span>${U.esc(FS.localize(FS.basename(FS.dirname(path))))}</span>`;
     nameEl.title = path;
-    WM.setTitle(win, FS.localize(FS.basename(path)));
+    WM.setTitle(win, 'TextEdit Mamute', FS.localize(FS.basename(path)));
     load();
     applyFont();
     if (st.editing) applyEditMode(); else { area.readOnly = true; btnEdit.classList.toggle('editing', false); }
@@ -145,7 +145,7 @@
   }
 
   registerApp({
-    id: 'textedit', name: 'TextEdit', icon: 'textedit', w: 0.96, h: 0.86, minW: 300, minH: 300, top: 0.24,
+    id: 'textedit', name: 'TextEdit Mamute', icon: 'textedit', w: 0.96, h: 0.86, minW: 300, minH: 300, top: 0.24,
     menus(win) {
       return [
         { title: 'Arquivo', items: [

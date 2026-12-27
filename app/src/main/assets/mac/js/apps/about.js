@@ -1,8 +1,8 @@
 /* ==========================================================================
    Mamute — apps/about.js
-   "Sobre Este Mac": painel bonito com ilustração do Mac, dados editáveis
+   "Sobre o Mamute": painel bonito com ilustração do computador, dados editáveis
    (lápis), gráfico de armazenamento e relatório do sistema.
-   Também registra o app "Sobre Este Mac" (janela própria).
+   Também registra o app "Sobre o Mamute" (janela própria).
    ========================================================================== */
 (() => {
   const MAC_SVG = `
@@ -65,7 +65,7 @@
     const lines = [
       'Mamute — Relatório do Sistema',
       '',
-      'Mac (simulado)',
+      'Computador Mamute (simulado)',
       '  Nome: ' + (Store.get('macName') || '—'),
       '  Modelo: ' + (Store.get('macModel') || '—'),
       '  Chip: ' + (Store.get('chip') || '—'),
@@ -211,9 +211,9 @@
 
         <div class="ab-actions">
           <button class="btn" data-act="report">${Icons.sym('doc')}Relatório do Sistema…</button>
-          <button class="btn primary" data-act="update">${Icons.sym('downloadCircle')}Atualização de Software…</button>
+          <button class="btn primary" data-act="update">${Icons.sym('downloadCircle')}Atualizações Mamute…</button>
         </div>
-        <div class="ab-legal">Todos os dados deste Mac simulado ficam somente neste aparelho.<br>Mamute ${U.esc(a.versionName || '1.0.0')} · br.com.abc.macsim</div>
+        <div class="ab-legal">Todos os dados deste Mamute ficam somente neste aparelho.<br>Mamute ${U.esc(a.versionName || '1.0.0')} · br.com.abc.macsim</div>
       </div>`;
 
       container.querySelectorAll('[data-edit]').forEach((b) => {
@@ -230,14 +230,14 @@
 
       const rep = container.querySelector('[data-act="report"]');
       if (rep) rep.addEventListener('click', () => {
-        UI.sheet({ title: 'Relatório do Sistema', message: 'Resumo do Mac simulado e do aparelho hospedeiro.', html: `<div class="ab-report">${U.esc(sysReport())}</div>`, confirmLabel: 'Fechar' });
+        UI.sheet({ title: 'Relatório do Sistema', message: 'Resumo do Mamute e do aparelho hospedeiro.', html: `<div class="ab-report">${U.esc(sysReport())}</div>`, confirmLabel: 'Fechar' });
       });
       const up = container.querySelector('[data-act="update"]');
       if (up) up.addEventListener('click', () => WM.open('update'));
 
       // keep title in sync for the standalone window
       const w = WM.focused();
-      if (w && w.appId === 'about') WM.setTitle(w, 'Sobre Este Mac');
+      if (w && w.appId === 'about') WM.setTitle(w, 'Sobre o Mamute');
     }
 
     const onStore = U.debounce(() => render(), 80);
@@ -256,10 +256,10 @@
   window.AboutPane = { mount, sysReport };
 
   registerApp({
-    id: 'about', name: 'Sobre Este Mac', icon: 'about', w: 0.96, h: 0.93, maxW: 560, minW: 320, minH: 400, top: 0.2,
+    id: 'about', name: 'Sobre o Mamute', icon: 'about', w: 0.96, h: 0.93, maxW: 560, minW: 320, minH: 400, top: 0.2,
     menus(win) {
       return [{ title: 'Janela', items: [
-        { label: 'Atualização de Software…', icon: 'downloadCircle', action: () => WM.open('update') },
+        { label: 'Atualizações Mamute…', icon: 'downloadCircle', action: () => WM.open('update') },
         { sep: true },
         { label: 'Fechar', shortcut: '⌘W', action: () => WM.close(win) },
       ] }];
@@ -267,7 +267,7 @@
     mount(body, win) {
       body.innerHTML = `<div class="app-root" style="display:block;overflow-y:auto;padding:14px 14px 24px;background:var(--win-bg-2)"><div class="ab-host"></div></div>`;
       const pane = AboutPane.mount(body.querySelector('.ab-host'));
-      WM.setTitle(win, 'Sobre Este Mac');
+      WM.setTitle(win, 'Sobre o Mamute');
       return {
         onClose() { pane.destroy(); return true; },
         onReopen() { pane.refresh(); },

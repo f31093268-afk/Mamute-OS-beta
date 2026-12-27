@@ -90,6 +90,7 @@ const Icons = (() => {
     shuffle: '<path d="M3.6 7h3.2c4.6 0 6.4 10 10.6 10h3"/><path d="M17.4 14l3 3-3 3"/><path d="M3.6 17h3.2c1.6 0 2.8-1.2 3.8-2.8"/><path d="M13.6 8.4c.8-.9 1.9-1.4 3.2-1.4h1.6"/><path d="M17.4 4l3 3-3 3"/>',
     external: '<path d="M13.4 5.2h5.4v5.4"/><path d="M18.8 5.2L11 13"/><path d="M10 6.6H6.4a1.8 1.8 0 0 0-1.8 1.8v9.2a1.8 1.8 0 0 0 1.8 1.8h9.2a1.8 1.8 0 0 0 1.8-1.8V14"/>',
     cc: '<rect x="3" y="3.2" width="18" height="7.6" rx="3.8"/><circle cx="16.2" cy="7" r="2.1" fill="currentColor" stroke="none"/><rect x="3" y="13.2" width="18" height="7.6" rx="3.8"/><circle cx="7.8" cy="17" r="2.1" fill="currentColor" stroke="none"/>',
+    mic: '<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.4 11.4a6.6 6.6 0 0 0 13.2 0M12 18v3M8.6 21h6.8"/>',
   };
 
   function sym(name, cls = '', strokeWidth) {
@@ -167,6 +168,18 @@ const Icons = (() => {
     return MAMMOTH.replace(/currentColor/g, color);
   }
 
+  /* Selo de marca: cabeça de mamute em um pequeno medalhão no canto inferior direito.
+     Fica dentro do recorte do squircle e acima do brilho, para aparecer em todos os
+     ícones de app sem competir com o símbolo principal. */
+  function brandSeal() {
+    return `<g aria-hidden="true">
+      <circle cx="80.2" cy="80.2" r="12.8" fill="#0E0E15" fill-opacity=".28"/>
+      <circle cx="80.2" cy="80.2" r="11.8" fill="#14141C" fill-opacity=".86"/>
+      <circle cx="80.2" cy="80.2" r="11.8" fill="none" stroke="rgba(255,255,255,.55)" stroke-width="1"/>
+      <g transform="translate(72.3 72.0) scale(.78)" fill="#FFFFFF">${mammothShapes('#FFFFFF')}</g>
+    </g>`;
+  }
+
   /* Casca padrão dos ícones de app: squircle 100x100 com gradiente, brilho radial no topo,
      sombra interna no rodapé e aro de luz — o acabamento "Big Sur" do Dock. */
   function base(stops, content, o = {}) {
@@ -188,6 +201,7 @@ const Icons = (() => {
       <rect width="100" height="100" fill="url(#gl)"/>
       ${o.border ? `<rect x=".5" y=".5" width="99" height="99" rx="${r - .5}" fill="none" stroke="rgba(60,60,67,.2)" stroke-width="1"/>` : ''}
       <rect x=".8" y=".8" width="98.4" height="98.4" rx="${r - .8}" fill="none" stroke="url(#rim)" stroke-width="1.5"/>
+      ${o.seal === false ? '' : brandSeal()}
     </g>`;
   }
 
@@ -432,6 +446,24 @@ const Icons = (() => {
     <g transform="translate(38.6 29.7) scale(1.06)" fill="#585862">${mammothShapes('#585862')}</g>
   `;
 
+  defs.clock = base([['0','#8A5CFF'],['.55','#5540D9'],['1','#292078']], `<circle cx="50" cy="50" r="31" fill="rgba(255,255,255,.15)" stroke="#fff" stroke-width="5"/><path d="M50 29v23l16 10" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round"/>`);
+  defs.monitor = base([['0','#57D5C1'],['.55','#168F91'],['1','#07565E']], `<rect x="19" y="22" width="62" height="48" rx="8" fill="#102C36" stroke="#D7FFF7" stroke-width="4"/><path d="M27 57l12-14 10 9 13-17 12 12" fill="none" stroke="#4DE0A6" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/><path d="M43 78h14M50 70v8" stroke="#fff" stroke-width="4" stroke-linecap="round"/>`);
+  defs.video = base([['0','#FF7A59'],['.55','#E43C46'],['1','#8F1737']], `
+    <defs>
+      <clipPath id="clap"><path d="M18 24h62.5a4 4 0 0 1 4 4.9l-2.1 11.2H18z"/></clipPath>
+      <linearGradient id="slate" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2B1832"/><stop offset="1" stop-color="#120A17"/></linearGradient>
+    </defs>
+    <rect x="17" y="42" width="66" height="43" rx="8" fill="url(#slate)" stroke="rgba(255,255,255,.36)" stroke-width="1.6"/>
+    <path d="M43 52.5v21l18-10.5z" fill="#FFF0E5"/>
+    <g transform="rotate(-5 50 32)">
+      <path d="M18 23.5h62.5a4 4 0 0 1 4 4.9l-2.1 11.2H18z" fill="#FFF2E6"/>
+      <g clip-path="url(#clap)" fill="#B21D3C">
+        <path d="M25 21h10l-4 20H21zM45 21h10l-4 20H41zM65 21h10l-4 20H61z"/>
+      </g>
+      <path d="M18 23.5h62.5a4 4 0 0 1 4 4.9l-2.1 11.2H18z" fill="none" stroke="rgba(120,10,30,.35)" stroke-width="1.2"/>
+    </g>
+    <circle cx="21.5" cy="45.2" r="3.2" fill="#FFD9C7"/>
+  `, { gloss: 0.26 });
   defs.user = `
     <defs>
       <linearGradient id="us-bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#A3AAB8"/><stop offset="1" stop-color="#464E5E"/></linearGradient>
@@ -447,6 +479,9 @@ const Icons = (() => {
   const APPS = ['finder', 'launchpad', 'terminal', 'notes', 'calculator', 'music', 'photos', 'settings', 'trash', 'textedit', 'about', 'update', 'folder', 'doc', 'image', 'disk', 'user'];
 
   function app(name) {
+    if (name === 'disk-utility') name = 'disk';
+    if (name === 'system-monitor') name = 'monitor';
+    if (name === 'video-player') name = 'video';
     if (name === 'calendar') return calendarIcon();
     const d = defs[name];
     if (!d) return defs.doc ? wrap(defs.doc) : '';

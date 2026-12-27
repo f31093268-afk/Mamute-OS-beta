@@ -107,6 +107,7 @@ const WM = (() => {
       win.bodyEl.innerHTML = `<div class="empty-state"><div class="es-title">Não foi possível abrir ${U.esc(def.name)}</div><div class="es-sub">${U.esc(String(e && e.message || e))}</div></div>`;
     }
     if (win.inst.title != null) setTitle(win, win.inst.title, win.inst.subtitle);
+    else if (!win.titleEl.textContent.trim()) setTitle(win, def.name);
     if (win.inst.tools) setTools(win, win.inst.tools);
     setupNarrow(win);
     Bus.emit('wm:change');

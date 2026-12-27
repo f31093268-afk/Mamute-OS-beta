@@ -123,6 +123,7 @@
           <button data-k="bs" title="Apagar">⌫</button>
           <button data-k="up" title="Comando anterior">${Icons.sym('arrowUp')}</button>
           <button data-k="down" title="Próximo comando">${Icons.sym('arrowDown')}</button>
+          <button data-k="mic" class="k-accent" title="Ditar comando" aria-label="Ditar comando">${Icons.sym('mic')}<span class="mic-label">Ditar</span></button>
           <span class="k-grow"></span>
           <button data-k="kb" class="k-accent" title="Teclado">${Icons.sym('text')}</button>
         </div>
@@ -139,6 +140,8 @@
     let histIdx = sess.history.length;
     let draft = '';
     let lastCtrlC = 0;
+    let voiceSession = null;
+    let voiceCounter = 0;
 
     function scrollDown() { scrollEl.scrollTop = scrollEl.scrollHeight; }
 
@@ -207,9 +210,10 @@
           try {
             if (o.app) {
               const q = String(o.app).toLowerCase();
-              const app = Object.values(AppRegistry).find((a) => a.id === q || a.name.toLowerCase() === q || a.name.toLowerCase() === q + '.app');
+              let app = Object.values(AppRegistry).find((a) => a.id === q || a.name.toLowerCase() === q || a.name.toLowerCase() === q + '.app');
+              if (!app) { const hits = Object.values(AppRegistry).filter((a) => a.name.toLowerCase().startsWith(q + ' ')); if (hits.length === 1) app = hits[0]; }
               if (app) WM.open(app.id, { path: o.path });
-              else printAnsi(`\x1b[33mopen: aplicativo "${o.app}" não encontrado. Use "open -a Finder" ou "ls /Applications".\x1b[0m\n`);
+              else printAnsi(`\x1b[33mopen: aplicativo "${o.app}" não encontrado. Use "open -a Arquivos Mamute" ou "ls /Applications".\x1b[0m\n`);
             } else {
               openPath(o.path, null);
             }
@@ -300,12 +304,45 @@
       const k = b.dataset.k;
       U.haptic(6);
       if (k === 'kb') { ta.focus(); return; }
+      if (k === 'mic') { startDictation(b); return; }
       if (k === 'esc') { setLine(''); return; }
       if (k === 'tab') { completeLine(); return; }
       if (k === 'ctrlc') { cancelLine(); return; }
       if (k === 'bs') { setLine(ta.value.slice(0, -1)); return; }
       if (k === 'up') { historyUp(); return; }
       if (k === 'down') { historyDown(); return; }
+    });
+
+    function startDictation(button) {
+      const label = (b) => b.querySelector('.mic-label');
+      if (!window.Native || typeof window.Native.voiceStart !== 'function' || typeof window.Native.voiceStop !== 'function') {
+        alert('Ditado indisponível neste navegador. Use a digitação do teclado do aparelho.'); return;
+      }
+      if (voiceSession) { window.Native.voiceStop(voiceSession); voiceSession = null; label(button).textContent = 'Ditar'; button.title = 'Ditar comando'; return; }
+      const accepted = window.confirm('Antes de ditar: o reconhecimento usa o serviço de voz disponível no Android e pode ser processado remotamente por esse serviço. O app não fornece serviço próprio de voz e não garante reconhecimento offline. O texto reconhecido será apenas inserido no campo; nada será executado até você confirmar com Enter. Deseja continuar?');
+      if (!accepted) return;
+      const session = 'terminal-' + win.id + '-' + (++voiceCounter) + '-' + Date.now();
+      voiceSession = session; label(button).textContent = 'Parar'; button.title = 'Parar ditado';
+      try { window.Native.voiceStart(session); } catch (e) { voiceSession = null; label(button).textContent = 'Ditar'; button.title = 'Ditar comando'; alert('O reconhecimento de voz não está disponível. Você pode digitar o comando pelo teclado.'); }
+    }
+
+    const offVoice = Bus.on('native', (event) => {
+      if (!event || event.event !== 'voice' || event.session !== voiceSession) return;
+      const mic = root.querySelector('[data-k="mic"]');
+      if (event.status === 'listening') { mic.title = 'Ouvindo…'; mic.querySelector('.mic-label').textContent = 'Ouvindo'; return; }
+      const session = voiceSession; voiceSession = null; mic.querySelector('.mic-label').textContent = 'Ditar'; mic.title = 'Ditar comando';
+      if (event.status === 'result' && event.text) {
+        const prefix = ta.value && !/\s$/.test(ta.value) ? ' ' : '';
+        setLine(ta.value + prefix + event.text);
+        try { ta.focus(); } catch (e) {}
+        printAnsi('\x1b[2mTexto ditado inserido. Revise e pressione Enter para executar.\x1b[0m\n');
+      } else if (event.status === 'denied') {
+        alert('Permissão de microfone negada. Para ditar, permita o acesso ao microfone nas configurações do Android; você também pode digitar normalmente.');
+      } else if (event.status === 'unavailable') {
+        alert('Reconhecimento de voz ou serviço de fala indisponível neste aparelho. Use a digitação do teclado.');
+      } else if (event.status === 'error' || event.status === 'empty') {
+        alert('Não foi possível reconhecer a fala. Verifique o serviço de voz do Android ou digite o comando.');
+      }
     });
 
     // Tapping the terminal area focuses the hidden input (opens the keyboard on phones)
@@ -346,7 +383,7 @@
       onResize() { measureCols(); },
       onFocus() { refreshPrompt(); },
       onReopen(o) { if (o && o.cwd) { sess.cwd = FS.normalize(o.cwd); refreshPrompt(); } },
-      onClose() { offFocus(); offStore(); return true; },
+      onClose() { if (voiceSession && window.Native && Native.voiceStop) window.Native.voiceStop(voiceSession); voiceSession = null; offVoice(); offFocus(); offStore(); return true; },
       onBack() { return false; },
       run: runLine,
       focusInput() { ta.focus(); },
@@ -354,7 +391,7 @@
   }
 
   registerApp({
-    id: 'terminal', name: 'Terminal', icon: 'terminal', w: 0.97, h: 0.74, minW: 320, minH: 280, top: 0.22,
+    id: 'terminal', name: 'Terminal Mamute', icon: 'terminal', w: 0.97, h: 0.74, minW: 320, minH: 280, top: 0.22,
     menus(win) {
       return [
         { title: 'Shell', items: [
@@ -364,7 +401,7 @@
           { label: 'Fechar Janela', shortcut: '⌘W', action: () => WM.close(win) },
         ] },
         { title: 'Editar', items: [
-          { label: 'Abrir Pasta Atual no Finder', icon: 'folder', action: () => { const i = win.inst; if (i && i.run) i.run('open .'); } },
+          { label: 'Abrir Pasta Atual em Arquivos Mamute', icon: 'folder', action: () => { const i = win.inst; if (i && i.run) i.run('open .'); } },
         ] },
       ];
     },

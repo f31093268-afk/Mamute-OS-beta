@@ -40,12 +40,12 @@ function makeMockNative() {
     deviceInfo() {
       return JSON.stringify({ model: 'Pixel 8 (pré-visualização)', android: '15', sdk: 35, ramTotal: 8 * 1024 ** 3, ramAvail: 4 * 1024 ** 3, cores: 8, abi: 'arm64-v8a', screenW: 1080, screenH: 2400, density: 2.75, webview: 'Chrome/130', deviceTotal: 128 * 1024 ** 3, deviceFree: 64 * 1024 ** 3, appData: 148 * 1024 ** 2, sandbox: 24 * 1024 ** 2 });
     },
-    appInfo() { return JSON.stringify({ versionName: '1.0.1', versionCode: 2, package: 'br.com.abc.macsim', repo: 'f31093268-afk/ABC', canInstall: true, installed: Date.now() - 86400000 }); },
+    appInfo() { return JSON.stringify({ versionName: '1.2.0', versionCode: 4, package: 'br.com.abc.macsim', repo: 'f31093268-afk/ABC', canInstall: true, installed: Date.now() - 86400000 }); },
     canInstallPackages() { return true; },
     updateCheck() {
       setTimeout(() => {
         const has = localStorage.getItem('abcmock:hasUpdate') === '1';
-        M._emit({ event: 'check', ok: true, hasUpdate: has, latestVersion: has ? '1.1.0' : '1.0.1', latestTag: has ? 'v1.1.0' : 'v1.0.1', currentVersion: '1.0.1', notes: has ? 'Novidades desta versão:\n• Novo papel de parede dinâmico\n• Melhorias no Terminal\n• Correções de estabilidade' : '', apkUrl: 'mock://update.apk', apkName: 'Mamute-v1.1.0.apk', apkSize: 18300000, htmlUrl: 'https://github.com/f31093268-afk/ABC/releases' });
+        M._emit({ event: 'check', ok: true, hasUpdate: has, latestVersion: has ? '1.3.0' : '1.2.0', latestTag: has ? 'v1.3.0' : 'v1.2.0', currentVersion: '1.2.0', notes: has ? 'Novidades desta versão:\n• Modo Cinema Mamute em tela cheia\n• Todos os apps com a marca Mamute\n• Visual Cutefish, senha opcional e ditado no Terminal' : '', apkUrl: 'mock://update.apk', apkName: has ? 'Mamute-v1.3.0.apk' : 'Mamute-v1.2.0.apk', apkSize: 19000000, htmlUrl: 'https://github.com/f31093268-afk/ABC/releases' });
       }, 700);
     },
     updateDownload(url, name, digest) {
@@ -92,7 +92,7 @@ const Native = {
   fsUsage(path) { return this._json(window.Native.fsUsage(path), { ok: false, error: 'ponte indisponível' }); },
 
   deviceInfo() { return this._json(window.Native.deviceInfo(), {}); },
-  appInfo() { return this._json(window.Native.appInfo(), { versionName: '1.0.1', versionCode: 2, repo: 'f31093268-afk/ABC' }); },
+  appInfo() { return this._json(window.Native.appInfo(), { versionName: '1.2.0', versionCode: 4, repo: 'f31093268-afk/ABC' }); },
   canInstallPackages() { try { return !!window.Native.canInstallPackages(); } catch (e) { return true; } },
 
   updateCheck() { try { window.Native.updateCheck(); } catch (e) { Bus.emit('native', { event: 'check', ok: false, error: 'Não foi possível iniciar a verificação.' }); } },
@@ -120,10 +120,11 @@ const Store = {
   defaults: {
     username: 'usuario',
     fullName: 'Usuário',
-    password: '1234',
+    password: '',
+    passwordEnabled: false,
     avatar: 0,
-    wallpaper: 'sequoia',
-    dark: true,
+    wallpaper: 'mar',
+    dark: false,
     accent: 'blue',
     dockSize: 50,
     dockMag: true,
@@ -149,6 +150,12 @@ const Store = {
     let saved = {};
     try { saved = JSON.parse(Native.prefGet('store', '{}')) || {}; } catch (e) { saved = {}; }
     this.data = Object.assign({}, this.defaults, saved);
+    // Antes desta preferência existir, toda instalação persistida usava senha.
+    // Não sobrescreva decisões explícitas nem a senha já guardada.
+    if (Object.keys(saved).length) {
+      if (!Object.prototype.hasOwnProperty.call(saved, 'password')) this.data.password = '1234';
+      if (!Object.prototype.hasOwnProperty.call(saved, 'passwordEnabled')) this.data.passwordEnabled = true;
+    }
     if (!this.data.serial) {
       const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ0123456789';
       let s = 'C02';

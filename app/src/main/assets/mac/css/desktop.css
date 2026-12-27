@@ -192,6 +192,9 @@ html[data-theme="light"] .mb-update.has-update { color: #c26a00; }
   transition: box-shadow .2s ease, border-color .2s ease;
 }
 .lock-field:focus-within { border-color: rgba(255, 255, 255, .7); box-shadow: 0 8px 24px rgba(0, 0, 0, .22), 0 0 0 3px rgba(255, 255, 255, .16); }
+.lock-field.no-password { width: auto; min-width: 112px; justify-content: center; padding: 4px; }
+.lock-field.no-password #lock-pass { display: none; }
+.lock-field.no-password .lock-go { width: auto; min-width: 104px; padding: 0 22px; border-radius: 999px; font-size: 14px; font-weight: 600; }
 #lock-pass { flex: 1; min-width: 0; height: 36px; color: #fff; font-size: 15px; letter-spacing: .06em; background: transparent; }
 #lock-pass::placeholder { color: rgba(255, 255, 255, .72); letter-spacing: 0; }
 .lock-go { flex: none; width: 34px; height: 34px; border-radius: 50%; display: flex; align-items: center; justify-content: center; color: #1c1c1e; background: rgba(255, 255, 255, .92); transition: transform .15s ease; }

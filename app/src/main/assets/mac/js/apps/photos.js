@@ -116,7 +116,7 @@
   }
 
   registerApp({
-    id: 'photos', name: 'Fotos', icon: 'photos', w: 0.97, h: 0.93, minW: 300, minH: 360, top: 0.25,
+    id: 'photos', name: 'Fotos Mamute', icon: 'photos', w: 0.97, h: 0.93, minW: 300, minH: 360, top: 0.25,
     menus(win) {
       return [{ title: 'Visualizar', items: [
         { label: 'Fechar Visualizador', shortcut: 'Esc', action: () => { const b = win.el.querySelector('.ph-lb-close'); if (b) b.click(); } },

@@ -150,7 +150,7 @@
   }
 
   registerApp({
-    id: 'music', name: 'Música', icon: 'music', w: 0.94, h: 0.86, maxW: 440, minW: 290, minH: 460, top: 0.2,
+    id: 'music', name: 'Música Mamute', icon: 'music', w: 0.94, h: 0.86, maxW: 440, minW: 290, minH: 460, top: 0.2,
     menus(win) {
       return [{ title: 'Controles', items: [
         { label: 'Reproduzir / Pausar', icon: 'play', action: () => { const b = win.el.querySelector('.mus-play'); if (b) b.click(); } },
