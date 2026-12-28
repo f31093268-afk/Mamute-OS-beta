@@ -139,6 +139,8 @@ EOF
 
 # diário persistente e atualizações de segurança do Debian liberadas no sistema instalado
 rm -f "$TARGET/etc/systemd/journald.conf.d/mamute.conf"
+# tampa sem suspender era só p/ o ao vivo/instalador: no instalado volta o padrão
+rm -f "$TARGET/etc/systemd/logind.conf.d/mamute.conf"
 rm -f "$TARGET/etc/systemd/system/apt-daily.timer" "$TARGET/etc/systemd/system/apt-daily-upgrade.timer" \
       "$TARGET/etc/systemd/system/apt-daily.service" "$TARGET/etc/systemd/system/apt-daily-upgrade.service" 2>/dev/null || true
 rm -f "$TARGET/etc/systemd/system/timers.target.wants/apt-daily"* 2>/dev/null || true

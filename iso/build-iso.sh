@@ -79,6 +79,12 @@ squashfs-tools fdisk e2fsprogs grub-pc-bin grub-efi-amd64-bin efibootmgr"
 # firmware de vídeo AMD/Intel, modem 3G/4G e ferramentas de diagnóstico.
 # Extras leves (sem jogos): rsync/SSH/parted/powertop, zram (swap comprimida
 # em RAM, ajuda PC fraco a não travar) e Mesa (GL por software/hardware).
+# Rodada 2 (compatibilidade/desempenho, tudo pequeno e filtrado por
+# apt-cache show mais abaixo): earlyoom/irqbalance/thermald, hotspot do
+# NetworkManager (dnsmasq-base+nftables), descoberta na rede (avahi/mDNS),
+# sistemas de arquivos (btrfs/xfs/f2fs), fontes métricas do Word
+# (Carlito/Caladea), acessibilidade (at-spi, voz espeak-ng, lupa xzoom,
+# teclado virtual onboard), firmware livre e inxi/acpi/brilho.
 OPTIONAL="fim xdg-utils firmware-sof-signed evince gnome-disk-utility \
 tmux unzip zip p7zip-full unrar-free zstd xz-utils bzip2 git \
 lshw lm-sensors hwinfo smartmontools hdparm usb-modeswitch \
@@ -86,8 +92,23 @@ bluez blueman upower \
 gparted xfce4-taskmanager xfce4-notifyd xfce4-screenshooter network-manager-gnome \
 gnome-calculator pavucontrol zenity xdg-user-dirs \
 modemmanager mobile-broadband-provider-info wireless-tools net-tools ethtool traceroute ncdu \
-firmware-amd-graphics firmware-intel-misc \
-rsync openssh-client parted powertop zram-tools libgl1-mesa-dri mesa-utils"
+firmware-amd-graphics firmware-intel-misc firmware-linux-free \
+rsync openssh-client parted powertop zram-tools libgl1-mesa-dri mesa-utils \
+earlyoom irqbalance thermald acpi brightnessctl inxi \
+dnsmasq-base nftables avahi-daemon libnss-mdns \
+btrfs-progs xfsprogs f2fs-tools \
+fonts-crosextra-carlito fonts-crosextra-caladea \
+at-spi2-core speech-dispatcher espeak-ng xzoom onboard"
+# Grupos pesados: NÃO entram por padrão (ISO já tem ~1,27 GB). Ligar no build:
+#   WITH_MICROCODE=1      microcode Intel/AMD (estabilidade/segurança, ~dezenas de MB)
+#   WITH_PRINTING=1       CUPS + configurador de impressora
+#   WITH_LEGACY_XORG=1    drivers X antigos (intel/amdgpu/radeon/nouveau/qxl/vmware);
+#                         o padrão modesetting/fbdev/vesa cobre o resto
+#   WITH_EXTRA_FIRMWARE=1 firmware-linux-nonfree (grande; só se faltar um driver)
+if [ "${WITH_MICROCODE:-0}" = "1" ]; then OPTIONAL="$OPTIONAL amd64-microcode intel-microcode"; fi
+if [ "${WITH_PRINTING:-0}" = "1" ]; then OPTIONAL="$OPTIONAL cups cups-filters system-config-printer"; fi
+if [ "${WITH_LEGACY_XORG:-0}" = "1" ]; then OPTIONAL="$OPTIONAL xserver-xorg-video-intel xserver-xorg-video-amdgpu xserver-xorg-video-radeon xserver-xorg-video-nouveau xserver-xorg-video-qxl xserver-xorg-video-vmware"; fi
+if [ "${WITH_EXTRA_FIRMWARE:-0}" = "1" ]; then OPTIONAL="$OPTIONAL firmware-linux-nonfree"; fi
 
 # Aplicativos do desktop Linux de verdade (conjunto do Linux Mint / Xfce):
 # navegador Firefox, LibreOffice, Thunderbird, GIMP, VLC, Nemo, editores de
@@ -433,8 +454,17 @@ if [ "${REUSE_SQUASHFS:-0}" = "1" ] && [ -s "$ISO_ROOT/mamute/rootfs.squashfs" ]
   say "Reutilizando o rootfs.squashfs existente (REUSE_SQUASHFS=1)"
 else
   $SUDO rm -f "$ISO_ROOT/mamute/rootfs.squashfs"
-  $SUDO mksquashfs "$ROOTFS" "$ISO_ROOT/mamute/rootfs.squashfs" -noappend -comp xz -b 512K -no-progress -quiet 2>/dev/null \
-    || $SUDO mksquashfs "$ROOTFS" "$ISO_ROOT/mamute/rootfs.squashfs" -noappend -comp gzip -b 256K -no-progress -quiet
+  # Padrão xz (menor ISO). SQUASH_COMP=zstd: descomprime bem mais rápido em
+  # PC fraco, ao custo de ISO um pouco maior; se o mksquashfs do host não
+  # tiver zstd, cai para xz/gzip sozinho.
+  if [ "${SQUASH_COMP:-xz}" = "zstd" ]; then
+    $SUDO mksquashfs "$ROOTFS" "$ISO_ROOT/mamute/rootfs.squashfs" -noappend -comp zstd -Xcompression-level 19 -b 512K -no-progress -quiet 2>/dev/null \
+      || $SUDO mksquashfs "$ROOTFS" "$ISO_ROOT/mamute/rootfs.squashfs" -noappend -comp xz -b 512K -no-progress -quiet 2>/dev/null \
+      || $SUDO mksquashfs "$ROOTFS" "$ISO_ROOT/mamute/rootfs.squashfs" -noappend -comp gzip -b 256K -no-progress -quiet
+  else
+    $SUDO mksquashfs "$ROOTFS" "$ISO_ROOT/mamute/rootfs.squashfs" -noappend -comp xz -b 512K -no-progress -quiet 2>/dev/null \
+      || $SUDO mksquashfs "$ROOTFS" "$ISO_ROOT/mamute/rootfs.squashfs" -noappend -comp gzip -b 256K -no-progress -quiet
+  fi
 fi
 $SUDO chmod 644 "$ISO_ROOT/mamute/rootfs.squashfs"
 printf '%s\n' "$VERSION" > "$ISO_ROOT/mamute/VERSION"

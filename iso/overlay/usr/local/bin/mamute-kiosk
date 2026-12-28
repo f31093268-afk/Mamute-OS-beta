@@ -35,19 +35,38 @@ if [ ! -f "$HOME/.config/mamute-wizard-done" ] && [ -f /usr/local/share/mamute/w
 fi
 # --disable-gpu: renderização por software. É o que corrige a tela preta do Chromium
 # quando o X roda sobre o framebuffer do firmware UEFI (efifb/simpledrm).
+# Quem tem GPU com driver KMS de verdade pode testar mamute.gpu=1 no boot
+# (tira o --disable-gpu); padrão continua seguro p/ qualquer PC.
 # Um único processo de renderização e sem isolamento de sites: menos memória
 # (PCs de 523 MB) e menos processos para o processador fraco. Cache em disco
 # limitado (32 MB): o perfil mora na camada em RAM do ao vivo, cache sem
 # teto comeria a memória do sistema.
+GPU_FLAG="--disable-gpu"
+case " $(cat /proc/cmdline 2>/dev/null) " in *" mamute.gpu"*) GPU_FLAG="" ;; esac
+# PC fraco (menu mamute.lowram ou menos de 2 GB de RAM): modo leve do
+# Chromium, teto de heap do JS, caches menores e sem rolagem suave.
+LOW_FLAGS=""; CACHE_DISK=33554432; CACHE_MEDIA=16777216
+mem_kb=$(awk '/^MemTotal:/{print $2}' /proc/meminfo 2>/dev/null)
+case " $(cat /proc/cmdline 2>/dev/null) " in *" mamute.lowram"*) mem_kb=0 ;; esac
+if [ -n "$mem_kb" ] && [ "$mem_kb" -lt 2097152 ]; then
+  LOW_FLAGS="--enable-low-end-device-mode --js-flags=--max-old-space-size=256 --disable-smooth-scrolling"
+  CACHE_DISK=16777216; CACHE_MEDIA=8388608
+fi
+# Escala da interface (texto grande no menu de boot, ~/.config/mamute-scale
+# ou tela >= 2560px): mesmo fator dos programas Linux (mamute-scale).
+SCALE=$(/usr/local/bin/mamute-scale 2>/dev/null)
+case "$SCALE" in ''|*[!0-9.]*) SCALE=1 ;; esac
 chromium \
   --kiosk \
   --app="$START_PAGE" \
-  --user-data-dir=/home/mamute/.config/mamute-os \
+  --user-data-dir="$HOME/.config/mamute-os" \
   --no-first-run \
   --no-default-browser-check \
   --disable-infobars \
   --disable-session-crashed-bubble \
-  --disable-gpu \
+  $GPU_FLAG \
+  --force-device-scale-factor="$SCALE" \
+  $LOW_FLAGS \
   --disable-features=Translate,TranslateUI,MediaRouter,InterestFeedContentSuggestions \
   --password-store=basic \
   --use-mock-keychain \
@@ -63,8 +82,8 @@ chromium \
   --disable-component-update \
   --disable-background-networking \
   --disable-sync \
-  --disk-cache-size=33554432 \
-  --media-cache-size=16777216 \
+  --disk-cache-size=$CACHE_DISK \
+  --media-cache-size=$CACHE_MEDIA \
   $CDP &
 CPID=$!
 # Vigia: garante que a página do Mamute apareça e responda (PCs muito fracos).
