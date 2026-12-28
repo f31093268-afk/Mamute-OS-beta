@@ -297,6 +297,16 @@ public class Bridge {
         new Thread(() -> Updater.download(act, url, name, digest, this::emit), "update-download").start();
     }
 
+    /**
+     * Same as updateDownload, plus the expected APK size (apkSize from the
+     * check event) so Updater can reject a truncated/wrong file. New method
+     * name instead of an overload: the existing 3-arg call keeps working.
+     */
+    @JavascriptInterface
+    public void updateDownloadSized(final String url, final String name, final String digest, final long apkSize) {
+        new Thread(() -> Updater.download(act, url, name, digest, apkSize, this::emit), "update-download").start();
+    }
+
     @JavascriptInterface
     public void updateInstall(final String name) {
         act.runOnUiThread(() -> emit(Updater.install(act, name)));

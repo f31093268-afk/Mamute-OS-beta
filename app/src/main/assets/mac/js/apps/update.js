@@ -13,7 +13,7 @@ const UpdateManager = (() => {
     downloading: false, progress: 0, downloadedBytes: 0, totalBytes: 0,
     downloaded: false, downloadedName: '', downloadedVersion: '',
     installing: false, installerOpened: false, needPermission: false,
-    error: '',
+    error: '', apkMissing: false, errorStage: '',
     lastCheck: Number(Store.get('lastUpdateCheck')) || 0,
     current: { versionName: info0.versionName || '1.0.0', versionCode: info0.versionCode || 1, repo: info0.repo || 'f31093268-afk/Mamute-OS-beta' },
   };
@@ -26,6 +26,16 @@ const UpdateManager = (() => {
   });
 
   function snapshot() { return Object.assign({}, st); }
+  function plainText(v) {
+    let t = String(v == null ? '' : v);
+    t = t.replace(/<!--[\s\S]*?-->/g, ' ').replace(/<(script|style)[\s\S]*?<\/\1>/gi, ' ');
+    t = t.replace(/<br\s*\/?>/gi, '\n').replace(/<\/(p|li|div|h[1-6])>/gi, '\n').replace(/<[^>]+>/g, ' ');
+    const ta = document.createElement('textarea'); ta.innerHTML = t; t = ta.value;
+    t = t.replace(/\[([^\]]+)\]\([^)]*\)/g, '$1').replace(/[#>*`_~]/g, '').replace(/[ \t]+/g, ' ');
+    return t.split('\n').map(x => x.trim()).filter(Boolean).slice(0, 12).join('\n').slice(0, 900);
+  }
+  let checkTimer = null;
+  function clearApk() { st.apkUrl=''; st.apkName=''; st.apkSize=0; st.digest=''; st.apkMissing=false; }
   function notify() {
     const snap = snapshot();
     subs.forEach((fn) => { try { fn(snap); } catch (e) { console.error('update sub', e); } });
@@ -35,22 +45,21 @@ const UpdateManager = (() => {
   Bus.on('native', (ev) => {
     if (!ev || !ev.event) return;
     if (ev.event === 'check') {
-      st.checking = false; st.checked = true; st.lastCheck = Date.now();
-      Store.set('lastUpdateCheck', st.lastCheck);
+      st.checking = false; if (checkTimer) { clearTimeout(checkTimer); checkTimer = null; }
       if (ev.ok) {
         st.error = '';
         st.latestVersion = ev.latestVersion || '';
         st.latestTag = ev.latestTag || '';
-        st.notes = ev.notes || '';
+        st.notes = plainText(ev.notes); st.checked = true; st.lastCheck = Date.now(); Store.set('lastUpdateCheck', st.lastCheck);
         st.publishedAt = ev.publishedAt || '';
         st.htmlUrl = ev.htmlUrl || '';
         st.hasUpdate = !!ev.hasUpdate;
-        if (ev.apkUrl) { st.apkUrl = ev.apkUrl; st.apkName = ev.apkName || 'update.apk'; st.apkSize = ev.apkSize || 0; st.digest = ev.digest || ''; }
+        clearApk(); st.apkUrl = ev.apkUrl || ''; st.apkName = ev.apkUrl ? (ev.apkName || 'update.apk') : ''; st.apkSize = ev.apkSize || 0; st.digest = ev.digest || ''; st.apkMissing = !!ev.apkMissing || (st.hasUpdate && !st.apkUrl); if (st.apkMissing) { st.errorStage='check'; st.error='A versão nova foi publicada, mas o APK ainda não está na release. Tente novamente mais tarde.'; }
         if (!st.hasUpdate) { st.downloaded = false; st.downloadedName = ''; }
         else if (st.downloadedVersion !== st.latestVersion) { st.downloaded = false; st.downloadedName = ''; st.installerOpened = false; }
         const fw = window.WM && WM.focused ? WM.focused() : null;
         const updateFocused = !!(fw && fw.def && fw.def.id === 'update');
-        if (st.hasUpdate && notifiedVersion !== st.latestVersion && !updateFocused) {
+        if (st.hasUpdate && st.apkUrl && notifiedVersion !== st.latestVersion && !updateFocused) {
           notifiedVersion = st.latestVersion;
           if (notifDismiss) notifDismiss();
           notifDismiss = UI.notify({
@@ -63,7 +72,7 @@ const UpdateManager = (() => {
           });
         }
       } else {
-        st.error = ev.error || 'Não foi possível verificar as atualizações.';
+        st.errorStage='check'; st.error = plainText(ev.error) || 'Não foi possível verificar as atualizações. Toque em Tentar novamente.';
       }
       notify();
     } else if (ev.event === 'progress') {
@@ -79,13 +88,13 @@ const UpdateManager = (() => {
         notify();
         Native.updateInstall(st.downloadedName);
       } else {
-        st.error = ev.error || 'Falha no download.';
+        st.errorStage='download'; st.error = plainText(ev.error) || 'Falha no download. Toque em Tentar novamente.';
         notify();
       }
     } else if (ev.event === 'install') {
       st.installing = false;
       if (ev.ok) { st.installerOpened = true; st.needPermission = false; st.error = ''; }
-      else { st.needPermission = !!ev.needPermission; st.error = ev.error || 'Não foi possível abrir o instalador.'; }
+      else { st.needPermission = !!ev.needPermission; st.errorStage='install'; st.error = plainText(ev.error) || 'Não foi possível abrir o instalador.'; }
       notify();
     }
   });
@@ -99,15 +108,17 @@ const UpdateManager = (() => {
 
   function check(silent) {
     if (st.checking || st.downloading) return;
-    st.checking = true;
+    st.checking = true; clearApk();
     if (!silent) st.error = '';
     notify();
+    if (checkTimer) clearTimeout(checkTimer);
+    checkTimer = setTimeout(() => { if (st.checking) { st.checking=false; st.errorStage='check'; st.error='A verificação demorou demais. Confira a internet e toque em Tentar novamente.'; notify(); } }, 60000);
     Native.updateCheck();
   }
 
   function download() {
     if (st.downloading) return;
-    if (!st.hasUpdate || !st.apkUrl) { UI.toast('Nenhuma atualização disponível para baixar'); return; }
+    if (!st.hasUpdate || !st.apkUrl) { st.apkMissing = !!st.hasUpdate; st.errorStage='check'; st.error='O APK da versão nova ainda não está publicado. Toque em Tentar novamente mais tarde.'; notify(); return; }
     if (!Native.canInstallPackages()) {
       st.needPermission = true;
       st.error = 'Permita "Instalar apps desconhecidos" para o Mamute e tente novamente.';
@@ -130,7 +141,8 @@ const UpdateManager = (() => {
   function primaryAction() {
     if (st.needPermission) return 'permission';
     if (st.downloading || st.checking) return 'busy';
-    if (st.hasUpdate && !st.downloaded) return 'download';
+    if (st.error && st.errorStage === 'check') return 'check';
+    if (st.hasUpdate && st.apkUrl && !st.downloaded) return 'download';
     if (st.downloaded && !st.installerOpened) return 'install';
     return 'check';
   }
@@ -164,7 +176,7 @@ window.UpdatePane = {
       if (kind === 'busy') return `<span class="spinner" style="width:14px;height:14px;border-width:2px;border-top-color:#fff"></span>${st.downloading ? 'Baixando…' : 'Verificando…'}`;
       if (kind === 'download') return `${Icons.sym('download')}Baixar e Instalar`;
       if (kind === 'install') return `${Icons.sym('arrowUpRight')}Abrir Instalador`;
-      return `${Icons.sym('refresh')}Verificar Atualizações`;
+      return `${Icons.sym('refresh')}${st.error ? 'Tentar novamente' : 'Verificar Atualizações'}`;
     }
 
     function render(st) {
@@ -178,7 +190,7 @@ window.UpdatePane = {
         const pct = Math.round((st.progress || 0) * 100);
         card = `<div class="up-state new"><div class="up-s-ico">${Icons.sym('download')}</div><div><div class="up-s-title">Baixando Mamute ${U.esc(st.latestVersion)}…</div><div class="up-s-sub">${U.fmtBytes(st.downloadedBytes)} de ${U.fmtBytes(st.totalBytes || st.apkSize)}</div></div></div>
           <div class="up-progress"><div class="pp-top"><span>Download do APK</span><span>${pct}%</span></div><div class="pp-bar"><div class="pp-fill" style="width:${pct}%"></div></div></div>`;
-      } else if (st.hasUpdate && !st.downloaded) {
+      } else if (st.error) { card = `<div class="up-state err"><div class="up-s-ico">${Icons.sym('xCircle')}</div><div><div class="up-s-title">${st.apkMissing ? 'APK ainda não publicado' : (st.needPermission ? 'Permissão necessária' : 'Não foi possível concluir')}</div><div class="up-s-sub">${U.esc(st.error)}</div></div></div>`; } else if (st.hasUpdate && !st.downloaded) {
         card = `<div class="up-state new"><div class="up-s-ico">${Icons.sym('downloadCircle')}</div><div><div class="up-s-title">Atualização disponível: ${U.esc(st.latestVersion)}</div><div class="up-s-sub">Você tem a versão ${U.esc(cur.versionName)} (build ${U.esc(cur.versionCode)})${st.apkSize ? ' · ' + U.fmtBytes(st.apkSize) : ''}${st.publishedAt ? ' · publicada em ' + U.esc(String(st.publishedAt).slice(0, 10).split('-').reverse().join('/')) : ''}</div></div></div>
           ${st.notes ? `<div class="up-notes">${U.esc(st.notes)}</div>` : ''}`;
       } else if (st.downloaded && (st.installing || st.installerOpened)) {
