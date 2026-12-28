@@ -524,7 +524,7 @@ const Shell = (() => {
   def('uname', 'Informações do sistema', 'uname [-a] [-m] [-r]', (args, stdin, sess, io) => {
     const a = args.join(' ');
     const d = devInfo();
-    const real = `Mamute OS 2.1.0; Android ${d.android || '?'} (kernel ${d.kernel || '?'})`;
+    const real = `Mamute OS 2.2.0; Android ${d.android || '?'} (kernel ${d.kernel || '?'})`;
     if (a.includes('a')) io.out(`Darwin ${sess.host} 24.4.0 Darwin Kernel Version 24.4.0: ${real} ${arch()}\n`);
     else if (a.includes('m')) io.out(arch() + '\n');
     else if (a.includes('r')) io.out('24.4.0\n');
@@ -669,7 +669,7 @@ const Shell = (() => {
       ['WebView', String(d.webview || '—').slice(0, 64)],
       ['Pasta Mamute OS', d.mamutePath || FS.home()],
       ['Tamanho da pasta', humanSize(Number(d.mamuteSize) || 0)],
-      ['Versão do app', 'Mamute OS 2.1.0 (9)'],
+      ['Versão do app', 'Mamute OS 2.2.0 (10)'],
     ];
     io.out(`${B}Sistema Mamute OS — dados reais do aparelho${R}\n`);
     rows.forEach(([k, v]) => io.out(`${BYEL}${pad(k, 22)}${R}${v}\n`));
@@ -684,7 +684,7 @@ const Shell = (() => {
       'ro.build.version.release': d.android || '', 'ro.build.version.sdk': String(d.sdk || ''),
       'ro.build.version.security_patch': d.patch || '', 'ro.product.cpu.abi': d.abi || '',
       'persist.sys.locale': d.locale || '', 'ro.kernel.version': d.kernel || '',
-      'mamute.version': '2.1.0', 'mamute.path': d.mamutePath || FS.home(),
+      'mamute.version': '2.2.0', 'mamute.path': d.mamutePath || FS.home(),
     };
     if (args[0]) {
       const v = props[args[0]];
@@ -991,7 +991,7 @@ const Shell = (() => {
     const info = [
       `${BGRN}${B}${sess.user}${R}@${BGRN}${B}${sess.host}${R}`,
       `${GRY}-----------------------${R}`,
-      `${BYEL}SO${R}: Mamute OS 2.1.0 · Android ${dev.android || '?'}`,
+      `${BYEL}SO${R}: Mamute OS 2.2.0 · Android ${dev.android || '?'}`,
       `${BYEL}Host${R}: ${host}`,
       `${BYEL}Kernel${R}: ${dev.kernel || '?'} ${arch()}`,
       `${BYEL}Uptime${R}: ${upStr(bootMs(sess))}`,
@@ -1147,6 +1147,211 @@ const Shell = (() => {
     return 0;
   });
 
+  /* v2.2.0: comandos novos — rev, tr, cut, expr, sha256, morse, say, cowsay */
+  function sha256Hex(bytes) {
+    const K = [0x428a2f98,0x71374491,0xb5c0fbcf,0xe9b5dba5,0x3956c25b,0x59f111f1,0x923f82a4,0xab1c5ed5,
+      0xd807aa98,0x12835b01,0x243185be,0x550c7dc3,0x72be5d74,0x80deb1fe,0x9bdc06a7,0xc19bf174,
+      0xe49b69c1,0xefbe4786,0x0fc19dc6,0x240ca1cc,0x2de92c6f,0x4a7484aa,0x5cb0a9dc,0x76f988da,
+      0x983e5152,0xa831c66d,0xb00327c8,0xbf597fc7,0xc6e00bf3,0xd5a79147,0x06ca6351,0x14292967,
+      0x27b70a85,0x2e1b2138,0x4d2c6dfc,0x53380d13,0x650a7354,0x766a0abb,0x81c2c92e,0x92722c85,
+      0xa2bfe8a1,0xa81a664b,0xc24b8b70,0xc76c51a3,0xd192e819,0xd6990624,0xf40e3585,0x106aa070,
+      0x19a4c116,0x1e376c08,0x2748774c,0x34b0bcb5,0x391c0cb3,0x4ed8aa4a,0x5b9cca4f,0x682e6ff3,
+      0x748f82ee,0x78a5636f,0x84c87814,0x8cc70208,0x90befffa,0xa4506ceb,0xbef9a3f7,0xc67178f2];
+    const H = [0x6a09e667,0xbb67ae85,0x3c6ef372,0xa54ff53a,0x510e527f,0x9b05688c,0x1f83d9ab,0x5be0cd19];
+    const l = bytes.length;
+    const padLen = (((56 - ((l + 1) % 64)) % 64) + 64) % 64;
+    const total = l + 1 + padLen + 8;
+    const buf = new Uint8Array(total);
+    buf.set(bytes, 0); buf[l] = 0x80;
+    const hi = Math.floor(l / 0x20000000), lo = (l * 8) >>> 0;
+    buf[total - 8] = (hi >>> 24) & 255; buf[total - 7] = (hi >>> 16) & 255; buf[total - 6] = (hi >>> 8) & 255; buf[total - 5] = hi & 255;
+    buf[total - 4] = (lo >>> 24) & 255; buf[total - 3] = (lo >>> 16) & 255; buf[total - 2] = (lo >>> 8) & 255; buf[total - 1] = lo & 255;
+    const w = new Int32Array(64);
+    const rotr = (x, n) => (x >>> n) | (x << (32 - n));
+    for (let off = 0; off < total; off += 64) {
+      for (let i = 0; i < 16; i++) w[i] = (buf[off + i * 4] << 24) | (buf[off + i * 4 + 1] << 16) | (buf[off + i * 4 + 2] << 8) | buf[off + i * 4 + 3];
+      for (let i = 16; i < 64; i++) {
+        const s0 = rotr(w[i - 15], 7) ^ rotr(w[i - 15], 18) ^ (w[i - 15] >>> 3);
+        const s1 = rotr(w[i - 2], 17) ^ rotr(w[i - 2], 19) ^ (w[i - 2] >>> 10);
+        w[i] = (w[i - 16] + s0 + w[i - 7] + s1) | 0;
+      }
+      let a = H[0], b = H[1], c = H[2], d = H[3], e = H[4], f = H[5], g = H[6], h = H[7];
+      for (let i = 0; i < 64; i++) {
+        const S1 = rotr(e, 6) ^ rotr(e, 11) ^ rotr(e, 25);
+        const ch = (e & f) ^ (~e & g);
+        const t1 = (h + S1 + ch + K[i] + w[i]) | 0;
+        const S0 = rotr(a, 2) ^ rotr(a, 13) ^ rotr(a, 22);
+        const maj = (a & b) ^ (a & c) ^ (b & c);
+        const t2 = (S0 + maj) | 0;
+        h = g; g = f; f = e; e = (d + t1) | 0; d = c; c = b; b = a; a = (t1 + t2) | 0;
+      }
+      H[0] = (H[0] + a) | 0; H[1] = (H[1] + b) | 0; H[2] = (H[2] + c) | 0; H[3] = (H[3] + d) | 0;
+      H[4] = (H[4] + e) | 0; H[5] = (H[5] + f) | 0; H[6] = (H[6] + g) | 0; H[7] = (H[7] + h) | 0;
+    }
+    return H.map((x) => (x >>> 0).toString(16).padStart(8, '0')).join('');
+  }
+  def('sha256', 'Calcula o hash SHA-256 de um texto, arquivo ou pipe', 'sha256 [texto… | arquivo…]  (ou use um pipe)', (args, stdin, sess, io) => {
+    const enc = new TextEncoder();
+    if (!args.length) {
+      if (!stdin) { io.err('sha256: informe um texto, um arquivo ou use um pipe (ex.: echo oi | sha256)'); return 1; }
+      io.out(`${sha256Hex(enc.encode(stdin))}  -\n`);
+      return 0;
+    }
+    let code = 0;
+    args.forEach((a) => {
+      const st = FS.stat(FS.resolve(sess.cwd, a));
+      if (st && st.exists && !st.dir) {
+        const r = FS.read(FS.resolve(sess.cwd, a));
+        if (!r.ok) { io.err(`sha256: ${a}: ${r.error}`); code = 1; return; }
+        io.out(`${sha256Hex(enc.encode(r.content))}  ${a}\n`);
+      } else if (st && st.exists && st.dir) {
+        io.err(`sha256: ${a}: é uma pasta`); code = 1;
+      } else {
+        io.out(`${sha256Hex(enc.encode(args.join(' ')))}  -\n`);
+      }
+    });
+    return code;
+  });
+  COMMANDS['sha256sum'] = COMMANDS['sha256'];
+  def('rev', 'Inverte a ordem dos caracteres de cada linha', 'rev [texto…]  (ou use um pipe)', (args, stdin, sess, io) => {
+    const src = args.length ? args.join(' ') : stdin;
+    if (src == null || src === '') { io.err('rev: informe um texto ou use um pipe'); return 1; }
+    const lines = String(src).replace(/\n$/, '').split('\n');
+    lines.forEach((ln) => io.out(`${Array.from(ln).reverse().join('')}\n`));
+    return 0;
+  });
+  function trSet(spec) {
+    const out = [];
+    const s = String(spec).replace(/\\n/g, '\n').replace(/\\t/g, '\t').replace(/\\s/g, ' ');
+    for (let i = 0; i < s.length; i++) {
+      if (s[i + 1] === '-' && i + 2 < s.length) {
+        const a = s.charCodeAt(i), b = s.charCodeAt(i + 2);
+        if (a <= b) { for (let c = a; c <= b; c++) out.push(String.fromCharCode(c)); i += 2; continue; }
+      }
+      out.push(s[i]);
+    }
+    return out;
+  }
+  def('tr', 'Troca ou apaga caracteres (a-z A-Z, abc xyz)', 'tr [-d] conjunto1 [conjunto2]  (ou use um pipe)', (args, stdin, sess, io) => {
+    let del = false; const rest = [];
+    args.forEach((a) => { if (a === '-d' || a === '--delete') del = true; else rest.push(a); });
+    if (stdin == null && !rest.length) { io.err('tr: informe os conjuntos ou use um pipe'); return 1; }
+    const src = stdin || '';
+    if (del) {
+      if (!rest[0]) { io.err('tr: informe o conjunto de caracteres a apagar'); return 1; }
+      const kill = new Set(trSet(rest[0]));
+      io.out(Array.from(src).filter((c) => !kill.has(c)).join(''));
+      return 0;
+    }
+    if (!rest[0]) { io.err('tr: informe conjunto1 e conjunto2'); return 1; }
+    const a = trSet(rest[0]), b = trSet(rest[1] || '');
+    if (!b.length) { io.err('tr: informe o conjunto2 (ou use -d para apagar)'); return 1; }
+    const map = new Map();
+    a.forEach((ch, i) => { if (!map.has(ch)) map.set(ch, b[Math.min(i, b.length - 1)]); });
+    io.out(Array.from(src).map((c) => (map.has(c) ? map.get(c) : c)).join(''));
+    return 0;
+  });
+  function cutList(spec, max) {
+    const out = [];
+    String(spec).split(',').forEach((part) => {
+      const m = part.match(/^(\d*)(?:-(\d*))?$/);
+      if (!m) return;
+      let a = m[1] === '' ? 1 : parseInt(m[1], 10);
+      let b = m[2] === undefined ? a : (m[2] === '' ? max : parseInt(m[2], 10));
+      if (a > b) { const t = a; a = b; b = t; }
+      out.push([Math.max(1, a), Math.min(max, b)]);
+    });
+    return out;
+  }
+  def('cut', 'Corta colunas (por caractere) ou campos (por delimitador)', 'cut -c 1-5 | cut -d : -f 1,3  (ou use um pipe)', (args, stdin, sess, io) => {
+    let cSpec = null, fSpec = null, delim = '\t';
+    for (let i = 0; i < args.length; i++) {
+      const a = args[i];
+      if (a === '-c' || a === '--characters') cSpec = args[++i];
+      else if (a.startsWith('-c') && a.length > 2) cSpec = a.slice(2);
+      else if (a === '-f' || a === '--fields') fSpec = args[++i];
+      else if (a.startsWith('-f') && a.length > 2) fSpec = a.slice(2);
+      else if (a === '-d' || a === '--delimiter') delim = args[++i];
+      else if (a.startsWith('-d') && a.length > 2) delim = a.slice(2);
+      else if (a === '-s') { /* silencioso: ignorado */ }
+    }
+    if (!cSpec && !fSpec) { io.err('cut: informe -c LISTA ou -f LISTA (com -d SEPARADOR)'); return 1; }
+    if (stdin == null) { io.err('cut: use um pipe ou redirecione um arquivo para a entrada'); return 1; }
+    const lines = String(stdin).replace(/\n$/, '').split('\n');
+    lines.forEach((ln) => {
+      if (cSpec) {
+        const ch = Array.from(ln); const ranges = cutList(cSpec, ch.length);
+        io.out(ranges.map(([a, b]) => ch.slice(a - 1, b).join('')).join('') + '\n');
+      } else {
+        const parts = ln.split(delim === '\\t' ? '\t' : delim); const ranges = cutList(fSpec, parts.length);
+        io.out(ranges.map(([a, b]) => parts.slice(a - 1, b).join(delim === '\\t' ? '\t' : delim)).join(delim === '\\t' ? '\t' : delim) + '\n');
+      }
+    });
+    return 0;
+  });
+  def('expr', 'Faz uma conta simples: expr 2 + 3', 'expr NÚMERO OPERADOR NÚMERO   (+  -  *  /  %  **)', (args, stdin, sess, io) => {
+    const a = args.join(' ').trim();
+    const m = a.match(/^(-?\d+(?:\.\d+)?)\s*(\*\*|[+\-*\/%])\s*(-?\d+(?:\.\d+)?)$/);
+    if (!m) { io.err('expr: use expr NÚMERO OPERADOR NÚMERO (ex.: expr 6 * 7)'); return 1; }
+    const x = Number(m[1]), y = Number(m[3]), op = m[2];
+    let r;
+    if (op === '+') r = x + y; else if (op === '-') r = x - y; else if (op === '*') r = x * y;
+    else if (op === '**') r = Math.pow(x, y);
+    else if (op === '/') { if (y === 0) { io.err('expr: divisão por zero'); return 1; } r = (Number.isInteger(x) && Number.isInteger(y)) ? Math.trunc(x / y) : x / y; }
+    else if (op === '%') { if (y === 0) { io.err('expr: divisão por zero'); return 1; } r = x % y; }
+    io.out(`${Number.isInteger(r) ? r : Number(r.toFixed(8))}\n`);
+    return r === 0 ? 1 : 0;
+  });
+  const MORSE_MAP = { A: '.-', B: '-...', C: '-.-.', D: '-..', E: '.', F: '..-.', G: '--.', H: '....', I: '..', J: '.---', K: '-.-', L: '.-..', M: '--', N: '-.', O: '---', P: '.--.', Q: '--.-', R: '.-.', S: '...', T: '-', U: '..-', V: '...-', W: '.--', X: '-..-', Y: '-.--', Z: '--..', '0': '-----', '1': '.----', '2': '..---', '3': '...--', '4': '....-', '5': '.....', '6': '-....', '7': '--...', '8': '---..', '9': '----.' };
+  def('morse', 'Converte texto em código Morse (ou -d para decodificar)', 'morse [-d] texto  (ou use um pipe)', (args, stdin, sess, io) => {
+    let dec = false; const rest = [];
+    args.forEach((a) => { if (a === '-d' || a === '--decode') dec = true; else rest.push(a); });
+    const src = rest.length ? rest.join(' ') : (stdin || '');
+    if (!src.trim()) { io.err('morse: informe um texto (ex.: morse SOS)'); return 1; }
+    const norm = src.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toUpperCase();
+    if (!dec) {
+      const words = norm.trim().split(/\s+/).map((w) => Array.from(w).map((ch) => MORSE_MAP[ch] || '').filter(Boolean).join(' '));
+      io.out(`${BYEL}${words.join('   /   ')}${R}\n`);
+      return 0;
+    }
+    const rev = {}; Object.keys(MORSE_MAP).forEach((k) => { rev[MORSE_MAP[k]] = k; });
+    const out = norm.replace(/\s*\/\s*/g, ' / ').split(/\s+/).map((t) => (t === '/' ? '/' : (rev[t] || ''))).join(' ');
+    io.out(`${out}\n`);
+    return 0;
+  });
+  def('say', 'Fala um texto em voz alta (usa a voz do aparelho)', 'say [-r 1.2] texto…', (args, stdin, sess, io) => {
+    let rate = 1; const rest = [];
+    for (let i = 0; i < args.length; i++) { if (args[i] === '-r' && args[i + 1]) { rate = Math.min(2, Math.max(0.5, Number(args[++i]) || 1)); } else rest.push(args[i]); }
+    const text = (rest.length ? rest.join(' ') : (stdin || '')).trim();
+    if (!text) { io.err('say: informe o texto que deve ser falado (ex.: say Olá, mamute)'); return 1; }
+    let ok = false;
+    try {
+      if (typeof Native !== 'undefined' && Native.isAndroid && Native.isAndroid() && Native.speak) { Native.speak(text, rate); ok = true; }
+      else if (typeof window !== 'undefined' && window.speechSynthesis && typeof SpeechSynthesisUtterance !== 'undefined') {
+        window.speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(text); u.lang = 'pt-BR'; u.rate = rate; window.speechSynthesis.speak(u); ok = true;
+      }
+    } catch (e) { ok = false; }
+    if (!ok) { io.err('say: a voz não está disponível neste ambiente'); return 1; }
+    io.out(`${D}Falando:${R} ${text}\n`);
+    return 0;
+  });
+  def('cowsay', 'A vaca do terminal repete o que você digitar', 'cowsay [texto…]', (args, stdin, sess, io) => {
+    const text = (args.length ? args.join(' ') : (stdin || '')).trim() || 'Muuu!';
+    const words = text.split(/\s+/); const lines = []; let cur = '';
+    words.forEach((w) => { if ((cur + ' ' + w).trim().length > 34 && cur) { lines.push(cur); cur = w; } else cur = (cur ? cur + ' ' : '') + w; });
+    if (cur) lines.push(cur);
+    const wmax = Math.max(...lines.map((l) => l.length), 1);
+    const top = ' ' + '_'.repeat(wmax + 2);
+    io.out(`${top}\n`);
+    lines.forEach((l, i) => {
+      const pre = lines.length === 1 ? '< ' : (i === 0 ? '/ ' : (i === lines.length - 1 ? '\\ ' : '| '));
+      const post = lines.length === 1 ? ' >' : (i === 0 ? ' \\' : (i === lines.length - 1 ? ' /' : ' |'));
+      io.out(`${pre}${l}${' '.repeat(wmax - l.length)}${post}\n`);
+    });
+    io.out(' ' + '-'.repeat(wmax + 2) + '\n');
+    io.out('        \\   ^__^\n         \\  (oo)\\_______\n            (__)\\       )\\/\\\n                ||----w |\n                ||     ||\n');
+    return 0;
+  });
   /* ------------------------------------------------------------ runner */
 
   function runPipeline(job, sess, res, emit) {

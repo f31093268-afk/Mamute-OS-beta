@@ -20,6 +20,8 @@
     <uses-feature android:name="android.hardware.bluetooth" android:required="false" />
     <uses-feature android:name="android.hardware.location" android:required="false" />
     <uses-feature android:name="android.hardware.wifi" android:required="false" />
+    <!-- v2.2.0: lanterna (flash traseiro) — o app continua instalável em aparelhos sem flash. -->
+    <uses-feature android:name="android.hardware.camera.flash" android:required="false" />
 
     <!-- Permite encontrar o serviço de reconhecimento de voz, os navegadores (Chrome/Firefox)
          e a Play Store no Android 11+. Nenhuma permissão de armazenamento é pedida: a pasta
@@ -27,6 +29,10 @@
     <queries>
         <intent>
             <action android:name="android.speech.RecognitionService" />
+        </intent>
+        <!-- v2.2.0: voz do aparelho (Voz Mamute e o comando "say" do Terminal). -->
+        <intent>
+            <action android:name="android.intent.action.TTS_SERVICE" />
         </intent>
         <intent>
             <action android:name="android.intent.action.VIEW" />
@@ -51,6 +57,7 @@
     <application
         android:allowBackup="false"
         android:hardwareAccelerated="true"
+        android:extractNativeLibs="true"
         android:icon="@mipmap/ic_launcher"
         android:roundIcon="@mipmap/ic_launcher_round"
         android:label="@string/app_name"

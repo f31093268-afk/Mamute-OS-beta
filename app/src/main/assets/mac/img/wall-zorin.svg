@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 844 390" preserveAspectRatio="xMidYMid slice">
+  <!-- Mamute OS 2.2 — "Zorin Mamute": azul-ardósia com lâminas de luz azuis e um traço laranja, inspirado no Zorin OS (desenho próprio). -->
+  <defs>
+    <linearGradient id="zBg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#0a1220"/><stop offset=".5" stop-color="#121e33"/><stop offset="1" stop-color="#0b1626"/>
+    </linearGradient>
+    <linearGradient id="zBlue" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#5aa2ff"/><stop offset="1" stop-color="#1f56c8"/>
+    </linearGradient>
+    <linearGradient id="zOrange" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#ffb15c"/><stop offset="1" stop-color="#f26a1b"/>
+    </linearGradient>
+    <radialGradient id="zGlow" cx=".72" cy=".3" r=".6">
+      <stop offset="0" stop-color="#3f8cff" stop-opacity=".45"/><stop offset="1" stop-color="#3f8cff" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <rect width="844" height="390" fill="url(#zBg)"/>
+  <rect width="844" height="390" fill="url(#zGlow)"/>
+  <g opacity=".08" stroke="#9fc3ff" stroke-width="1">
+    <path d="M0 60 H844 M0 130 H844 M0 200 H844 M0 270 H844 M0 340 H844"/>
+    <path d="M110 0 V390 M260 0 V390 M410 0 V390 M560 0 V390 M710 0 V390"/>
+  </g>
+  <path d="M470 -20 L844 120 L844 -20 Z" fill="url(#zBlue)" opacity=".55"/>
+  <path d="M520 -20 L844 200 L844 120 Z" fill="#7fb6ff" opacity=".28"/>
+  <path d="M844 390 L560 390 L844 250 Z" fill="url(#zBlue)" opacity=".45"/>
+  <path d="M0 390 L0 300 L210 390 Z" fill="#1c3f86" opacity=".65"/>
+  <path d="M150 250 L420 60 L560 60 L290 250 Z" fill="url(#zOrange)" opacity=".92"/>
+  <path d="M210 300 L470 118 L505 118 L245 300 Z" fill="#ffd2a1" opacity=".5"/>
+  <circle cx="660" cy="110" r="5" fill="#cfe2ff" opacity=".9"/>
+  <circle cx="700" cy="150" r="2.5" fill="#cfe2ff" opacity=".6"/>
+  <circle cx="110" cy="80" r="2.5" fill="#cfe2ff" opacity=".5"/>
+</svg>

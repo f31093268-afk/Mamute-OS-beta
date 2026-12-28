@@ -15,6 +15,10 @@ const WALLPAPERS = {
   aurora: { name: 'Aurora animada', src: 'img/wall-aurora.svg', live: true },
   pulso: { name: 'Pulso', src: 'img/wall-pulso.svg', live: true },
   estrelas: { name: 'Estrelas', src: 'img/wall-estrelas.svg', live: true },
+  /* v2.2.0 — papéis de parede dos temas inspirados no Linux */
+  mint: { name: 'Mint Mamute', src: 'img/wall-mint.svg' },
+  zorin: { name: 'Zorin Mamute', src: 'img/wall-zorin.svg' },
+  cutefish: { name: 'Cutefish Mamute', src: 'img/wall-cutefish.svg' },
 };
 window.WALLPAPERS = WALLPAPERS;
 /* v2.0.0 — widgets da Área de Trabalho. O relógio fica visível; os demais vêm
@@ -353,9 +357,11 @@ const Desktop = (() => {
 
   /* v2.0.0 — Dock enxuto (o essencial) e Launchpad com TODOS os apps. */
   const DOCK_APPS = ['finder', 'launchpad', 'store', 'terminal', 'notes', 'calculator', 'settings'];
-  const LP_ORDER = ['finder', 'launchpad', 'navegador', 'store', 'security', 'freefall', 'terminal', 'notes', 'textedit', 'calculator', 'calendar', 'clock', 'system-monitor', 'disk-utility', 'video-player', 'music', 'photos', 'tempo', 'conversor', 'qr', 'camera', 'gravador', 'cofre', 'clima', 'dicionario', 'tradutor', 'rascunho', 'tarefas', 'contatos', 'desenho', 'dados', 'metronomo', 'bussola', 'nivel', 'viewer', 'settings', 'about', 'update',
+  const LP_ORDER = ['finder', 'launchpad', 'navegador', 'store', 'security', 'freefall', 'terminal', 'linux', 'notes', 'textedit', 'calculator', 'calendar', 'clock', 'system-monitor', 'disk-utility', 'video-player', 'music', 'photos', 'tempo', 'conversor', 'qr', 'camera', 'gravador', 'cofre', 'clima', 'dicionario', 'tradutor', 'rascunho', 'tarefas', 'contatos', 'desenho', 'dados', 'metronomo', 'bussola', 'nivel', 'viewer', 'settings', 'about', 'update',
     /* v2.1.0 */
-    'adesivos', 'compras', 'habitos', 'pomodoro', 'diario', 'financas', 'desconto', 'senhas', 'cores', 'paleta', 'relogio-mundial', 'feriados', 'teclado', 'ruido', 'atalhos', 'barras', 'editor', 'scanner', 'livros', 'downloads', 'lixeira', 'velha', 'campo', 'sudoku', 'jogo2048', 'cobra', 'bluetooth'];
+    'adesivos', 'compras', 'habitos', 'pomodoro', 'diario', 'financas', 'desconto', 'senhas', 'cores', 'paleta', 'relogio-mundial', 'feriados', 'teclado', 'ruido', 'atalhos', 'barras', 'editor', 'scanner', 'livros', 'downloads', 'lixeira', 'velha', 'campo', 'sudoku', 'jogo2048', 'cobra', 'bluetooth',
+    /* v2.2.0 */
+    'voz', 'piano', 'morse', 'ceu', 'respiro', 'agua', 'flash', 'matematica', 'bases', 'xclock', 'lanterna', 'cifra', 'termo', 'genius', 'memoria', 'forca', 'pong'];
   /* Apps do sistema + apps instalados pela Loja Mamute (storeapp:<id>) */
   function lpApps() {
     const rest = Object.keys(AppRegistry).filter((id) => LP_ORDER.indexOf(id) < 0);
@@ -395,7 +401,8 @@ const Desktop = (() => {
     const dark = !!Store.get('dark');
     document.documentElement.setAttribute('data-theme', dark ? 'dark' : 'light');
     // Tema (skin) embutido: 'classic' (claro/escuro) ou 'mamute' (identidade própria: marfim, tinta verde-água e presa âmbar).
-    document.documentElement.dataset.skin = (Store.get('skin') === 'mamute' || Store.get('skin') === 'futuro') ? Store.get('skin') : 'classic';
+    const sk = Store.get('skin');
+    document.documentElement.dataset.skin = ['mamute', 'futuro', 'mint', 'zorin', 'cutefish'].indexOf(sk) >= 0 ? sk : 'classic';
     let a = ACCENTS[Store.get('accent')] || ACCENTS.blue;
     if (Store.get('accent') === 'custom') {
       const hex = String(Store.get('accentCustom') || '').trim();
@@ -405,6 +412,10 @@ const Desktop = (() => {
     if (Store.get('skin') === 'mamute' && (!Store.get('accent') || Store.get('accent') === 'blue')) a = { name: 'Âmbar Mamute', hex: '#c26a24', hi: '#e08a3c' };
     // No tema Futuro, o azul padrão vira ciano elétrico; outra cor escolhida por você continua valendo.
     if (Store.get('skin') === 'futuro' && (!Store.get('accent') || Store.get('accent') === 'blue')) a = { name: 'Ciano Futuro', hex: '#1fa9e6', hi: '#67d8ff' };
+    /* v2.2.0 — temas inspirados no Linux: cada um tem a sua cor padrão (o azul vira a cor do tema). */
+    if (sk === 'mint' && (!Store.get('accent') || Store.get('accent') === 'blue')) a = { name: 'Verde Menta', hex: '#2f9e6a', hi: '#5cc48f' };
+    if (sk === 'zorin' && (!Store.get('accent') || Store.get('accent') === 'blue')) a = { name: 'Azul Zorin', hex: '#3b82f6', hi: '#7fb6ff' };
+    if (sk === 'cutefish' && (!Store.get('accent') || Store.get('accent') === 'blue')) a = { name: 'Azul Cutefish', hex: '#2f8bfd', hi: '#6fb0ff' };
     document.documentElement.style.setProperty('--accent', a.hex);
     document.documentElement.style.setProperty('--accent-hi', a.hi);
   }
@@ -1273,7 +1284,7 @@ const Desktop = (() => {
       document.body.appendChild(pill);
     } else if (!on && pill) pill.remove();
   }
-  const KID_APPS = ['desenho', 'velha', 'campo', 'sudoku', 'jogo2048', 'cobra', 'adesivos', 'photos', 'camera', 'music', 'calculator', 'clock'];
+  const KID_APPS = ['desenho', 'velha', 'campo', 'sudoku', 'jogo2048', 'cobra', 'adesivos', 'photos', 'camera', 'music', 'calculator', 'clock', 'piano', 'matematica', 'genius', 'memoria', 'pong'];
   function renderKid() {
     const el = qs('kidmode');
     if (!el) return;

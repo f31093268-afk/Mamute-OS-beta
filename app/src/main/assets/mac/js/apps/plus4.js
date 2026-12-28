@@ -404,17 +404,18 @@
       let his = K.readJSON(HIS, []); if (!Array.isArray(his)) his = [];
       const saveFavs = () => K.writeJSON(FAV, favs);
       const saveHis = () => K.writeJSON(HIS, his.slice(0, 120));
-      const newTab = (url) => ({ id: U.uid(), url: url || START, title: url && url !== START ? (hostOf(url) || 'Página') : 'Início', hist: [], hi: -1, loading: false, loaded: false, blocked: false });
+      const newTab = (url) => ({ id: U.uid(), url: url || START, title: url && url !== START ? (hostOf(url) || 'Página') : 'Início', hist: [], hi: -1, loading: false, loaded: false, blocked: false, reader: false });
       let tabs = [newTab()], cur = 0, frameUrl = '', ignoreLoad = false, timer = 0;
       body.innerHTML = '<section class="app-root nv" data-app="navegador">' +
         '<div class="nv-tabs" data-el="nvtabs"></div>' +
         '<div class="nv-bar"><button class="icon-btn" data-act="back" aria-label="Voltar">' + Icons.sym('chevronLeft') + '</button><button class="icon-btn" data-act="fwd" aria-label="Avançar">' + Icons.sym('chevronRight') + '</button><button class="icon-btn" data-act="reload" aria-label="Recarregar">' + Icons.sym('refresh') + '</button>' +
         '<div class="nv-addr"><span class="nv-lock" data-el="nvlock">' + Icons.sym('globe') + '</span><input class="field-input" data-in="nvaddr" placeholder="Pesquise ou digite um endereço" autocomplete="off" spellcheck="false" enterkeyhint="go" aria-label="Endereço ou pesquisa"></div>' +
-        '<button class="icon-btn nv-star" data-act="star" aria-label="Favoritar">' + Icons.sym('star') + '</button><button class="icon-btn" data-act="menu" aria-label="Menu do navegador">' + Icons.sym('ellipsis') + '</button></div>' +
-        '<div class="nv-view" data-el="nvview"><iframe class="nv-frame" data-el="nvframe" title="Página aberta" allow="fullscreen; autoplay; clipboard-read; clipboard-write"></iframe><div class="nv-inner" data-el="nvinner"></div><div class="nv-block" data-el="nvblock"></div></div>' +
+        '<button class="icon-btn nv-read" data-act="read" aria-label="Modo leitura" title="Modo leitura"><span class="nv-aa">Aa</span></button><button class="icon-btn nv-star" data-act="star" aria-label="Favoritar">' + Icons.sym('star') + '</button><button class="icon-btn" data-act="menu" aria-label="Menu do navegador">' + Icons.sym('ellipsis') + '</button></div>' +
+        '<div class="nv-view" data-el="nvview"><iframe class="nv-frame" data-el="nvframe" title="Página aberta" allow="fullscreen; autoplay; clipboard-read; clipboard-write"></iframe><div class="nv-inner" data-el="nvinner"></div><div class="nv-block" data-el="nvblock"></div><div class="nv-reader" data-el="nvreader"></div></div>' +
         '<div class="nv-status" data-el="nvstat"></div></section>';
       const tabsEl = body.querySelector('[data-el="nvtabs"]'), addr = body.querySelector('[data-in="nvaddr"]'), frame = body.querySelector('[data-el="nvframe"]');
-      const innerEl = body.querySelector('[data-el="nvinner"]'), blockEl = body.querySelector('[data-el="nvblock"]'), viewEl = body.querySelector('[data-el="nvview"]'), statEl = body.querySelector('[data-el="nvstat"]');
+      const innerEl = body.querySelector('[data-el="nvinner"]'), blockEl = body.querySelector('[data-el="nvblock"]'), viewEl = body.querySelector('[data-el="nvview"]'), statEl = body.querySelector('[data-el="nvstat"]'), readerEl = body.querySelector('[data-el="nvreader"]');
+      let rdSize = 17;
       const tab = () => tabs[cur];
       function normUrl(q) {
         let s = String(q || '').trim();
@@ -431,9 +432,10 @@
         addr.placeholder = t.url === START ? 'Pesquise ou digite um endereço' : 'Digite um endereço ou pesquise';
         body.querySelector('[data-el="nvlock"]').innerHTML = Icons.sym(/^https:/i.test(t.url) ? 'lock' : isInternal(t.url) ? 'home' : 'globe');
         const sb = body.querySelector('[data-act="star"]'); if (sb) sb.classList.toggle('on', favs.some((f) => f.url === t.url));
+        const rb = body.querySelector('[data-act="read"]'); if (rb) rb.classList.toggle('on', !!t.reader);
         body.querySelector('[data-act="back"]').disabled = t.hi <= 0;
         body.querySelector('[data-act="fwd"]').disabled = t.hi >= t.hist.length - 1;
-        statEl.textContent = isInternal(t.url) ? '' : t.blocked ? 'Este site não permite ser exibido dentro de outra página' : t.loading ? 'Carregando ' + hostOf(t.url) + '…' : hostOf(t.url) + (t.loaded ? ' · carregado' : '');
+        statEl.textContent = isInternal(t.url) ? '' : t.reader ? hostOf(t.url) + ' · modo leitura' : t.blocked ? 'Este site não permite ser exibido dentro de outra página' : t.loading ? 'Carregando ' + hostOf(t.url) + '…' : hostOf(t.url) + (t.loaded ? ' · carregado' : '');
       }
       function setFrame(url) { if (frameUrl !== url) { frameUrl = url; ignoreLoad = false; try { frame.src = url; } catch (e) {} } }
       function pageStart() {
@@ -457,13 +459,14 @@
       }
       function view() {
         const t = tab();
+        if (t.reader) { viewEl.dataset.mode = 'read'; return; }
         if (isInternal(t.url)) { viewEl.dataset.mode = 'inner'; innerEl.innerHTML = t.url === START ? pageStart() : t.url === FAVP ? pageFavs() : pageHis(); }
         else if (t.blocked) { viewEl.dataset.mode = 'block'; blockEl.innerHTML = pageBlock(); }
         else { viewEl.dataset.mode = 'frame'; setFrame(t.url); }
       }
       function load(u) {
         const t = tab();
-        t.url = u; t.loaded = false; t.blocked = false; t.loading = !isInternal(u);
+        t.url = u; t.loaded = false; t.blocked = false; t.reader = false; t.loading = !isInternal(u);
         t.title = u === START ? 'Início' : u === FAVP ? 'Favoritos' : u === HISP ? 'Histórico' : (hostOf(u) || 'Página');
         clearTimeout(timer);
         if (!isInternal(u)) {
@@ -502,12 +505,48 @@
         if (tabs.length === 1) { tabs = [newTab()]; cur = 0; } else { tabs.splice(i, 1); if (cur >= tabs.length) cur = tabs.length - 1; else if (i < cur) cur--; }
         chrome(); view();
       }
+      /* v2.2.0 — Modo leitura: extrai o texto principal da página aberta (funciona em páginas acessíveis; no Android o visualizador integrado também tem o seu botão Aa) */
+      function readerText(d) {
+        try {
+          const clone = d.body.cloneNode(true);
+          clone.querySelectorAll('script,style,noscript,nav,header,footer,aside,form,iframe,svg,button,select,input,textarea,video,audio,canvas,figure,menu,[role="navigation"],[role="banner"],[role="contentinfo"],[aria-hidden="true"]').forEach((n) => n.remove());
+          const main = clone.querySelector('article, main, [role="main"]') || clone;
+          const clean = (x) => String(x || '').replace(/\s+/g, ' ').trim();
+          const sel = 'h1,h2,h3,h4,h5,h6,p,li,blockquote,pre,dd,figcaption,td,th';
+          const nodes = Array.from(main.querySelectorAll(sel)).filter((n) => !(n.parentElement && n.parentElement.closest(sel)));
+          let txt = nodes.map((n) => clean(n.textContent)).filter((x) => x.length > 0);
+          if (txt.length < 2) txt = clean(main.textContent).split(/\s{2,}|\n+/).map(clean).filter((x) => x.length > 0);
+          return { title: clean(d.title), lines: txt };
+        } catch (e) { return null; }
+      }
+      function drawReader() {
+        const b = readerEl.querySelector('[data-el="nvrdbody"]'); if (b) b.style.fontSize = rdSize + 'px';
+      }
+      function toggleReader() {
+        const t = tab();
+        if (isInternal(t.url)) { UI.toast('Abra uma página para usar o modo leitura', 1400); return; }
+        if (t.reader) { t.reader = false; chrome(); view(); return; }
+        if (t.blocked) { UI.toast('Esta página não pode ser lida aqui', 1400); return; }
+        let d = null;
+        try { d = frame.contentDocument; } catch (e) { d = null; }
+        if (!d || !d.body) { UI.toast('Modo leitura indisponível para este site', 1600); return; }
+        const got = readerText(d);
+        const text = got ? got.lines.join(' ') : '';
+        if (!got || text.length < 60) { UI.toast('Pouco texto nesta página para o modo leitura', 1600); return; }
+        t.reader = true;
+        readerEl.innerHTML = '<div class="nv-rd-head"><div class="nv-rd-ttl"><b>' + esc(got.title || t.title || hostOf(t.url)) + '</b><small>' + esc(hostOf(t.url)) + ' · ' + got.lines.length + ' linhas · ' + text.split(/\s+/).length + ' palavras</small></div>' +
+          '<div class="nv-rd-tools"><button class="icon-btn" data-act="rd-" aria-label="Diminuir letra" title="Diminuir letra">A−</button><button class="icon-btn" data-act="rd+" aria-label="Aumentar letra" title="Aumentar letra">A+</button><button class="icon-btn" data-act="read" aria-label="Fechar modo leitura" title="Fechar modo leitura">' + Icons.sym('xmark') + '</button></div></div>' +
+          '<div class="nv-rd-body" data-el="nvrdbody" style="font-size:' + rdSize + 'px">' + got.lines.map((p) => '<p>' + esc(p) + '</p>').join('') + '</div>' +
+          '<div class="nv-rd-foot">' + Icons.sym('book') + ' Modo leitura · texto extraído da página, sem menus nem anúncios</div>';
+        chrome(); view();
+      }
       frame.addEventListener('load', () => {
         if (ignoreLoad) return;
         const t = tab(); if (isInternal(t.url) || t.blocked) return;
         clearTimeout(timer);
         if (t.loading) { t.loading = false; t.loaded = true; try { const d = frame.contentDocument; if (d && d.title) t.title = String(d.title).slice(0, 40); } catch (e) {} chrome(); }
         else t.loaded = true;
+        if (t.reader) { t.reader = false; chrome(); view(); }
       });
       addr.addEventListener('keydown', (ev) => { if (ev.key === 'Enter') { ev.preventDefault(); const v = addr.value.trim(); if (v) { addr.blur(); go(v); } } });
       addr.addEventListener('focus', () => { setTimeout(() => { try { addr.select(); } catch (e) {} }, 20); });
@@ -523,6 +562,9 @@
           case 'back': if (t.hi > 0) { t.hi--; load(t.hist[t.hi]); } break;
           case 'fwd': if (t.hi < t.hist.length - 1) { t.hi++; load(t.hist[t.hi]); } break;
           case 'reload': reload(); break;
+          case 'read': toggleReader(); break;
+          case 'rd+': rdSize = Math.min(26, rdSize + 2); drawReader(); break;
+          case 'rd-': rdSize = Math.max(13, rdSize - 2); drawReader(); break;
           case 'newtab': if (tabs.length < 8) { tabs.push(newTab()); cur = tabs.length - 1; chrome(); view(); } else UI.toast('Máximo de 8 abas', 1300); break;
           case 'star': {
             if (isInternal(t.url)) { UI.toast('Abra uma página para favoritar', 1300); break; }
@@ -539,6 +581,7 @@
               { label: 'Nova aba', icon: 'plus', action: () => { if (tabs.length < 8) { tabs.push(newTab()); cur = tabs.length - 1; chrome(); view(); } } },
               { label: 'Favoritos', icon: 'star', action: () => go(FAVP) },
               { label: 'Histórico', icon: 'history', action: () => go(HISP) },
+              { label: 'Modo leitura', icon: 'book', disabled: () => isInternal(t.url), action: () => toggleReader() },
               { sep: true },
               { label: native ? 'Abrir no visualizador integrado' : 'Abrir no navegador do sistema', icon: 'external', disabled: () => isInternal(t.url), action: () => { if (!isInternal(t.url)) openExternal(t.url); } },
               { label: 'Copiar endereço', icon: 'copy', disabled: () => isInternal(t.url), action: () => K.copy(t.url, 'Endereço copiado') },

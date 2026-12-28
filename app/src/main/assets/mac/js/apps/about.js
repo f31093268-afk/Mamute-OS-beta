@@ -124,7 +124,8 @@
       const styleDonut = `--s1:${stops[0]}%;--s2:${stops[1]}%;--s3:${stops[2]}%;--s4:${stops[3]}%;--s5:${stops[4]}%;--s6:${stops[5]}%;--s7:${stops[6]}%;`;
       const usedStr = fmtGB(s.used) + ' de ' + fmtGB(s.totalGB);
       const screenStr = d.screenW ? `${d.screenW} × ${d.screenH} px · ${d.density}x` : '—';
-      const hostStr = d.model ? `${d.model} · Android ${d.android}` : '—';
+      const lx = (window.MamuteLinux && MamuteLinux.info) || null;
+      const hostStr = d.model ? `${d.model} · Android ${d.android}` : (lx ? `${lx.os || 'Linux'} · kernel ${lx.kernel || ''}` : '—');
 
       container.innerHTML = `
       <div class="ab">
@@ -139,6 +140,7 @@
             <span class="chip blue">macOS Sequoia 15.4</span>
             <span class="chip green">${U.esc(Store.get('chip') || 'Mamute Silicon')}</span>
             <span class="chip">${U.esc(Store.get('memory') || '')}</span>
+            ${lx ? `<span class="chip green ab-linux-chip">${Icons.sym('terminal')} Mamute OS para Linux</span>` : ''}
           </div>
         </div>
 
@@ -202,6 +204,7 @@
             <div class="row-main"><div class="row-title">Sistema hospedeiro</div></div>
             <div class="row-val">${U.esc(hostStr)}</div>
           </div>
+          ${lx ? `<div class="row ab-linux"><div class="row-ico green">${Icons.sym('terminal')}</div><div class="row-main"><div class="row-title">Mamute OS para Linux</div><div class="row-sub">${U.esc(lx.os || 'Linux')} · kernel ${U.esc(lx.kernel || '')}</div></div><div class="row-val">bash real</div></div>` : ''}
           <div class="row">
             <div class="row-ico purple">${Icons.sym('downloadCircle')}</div>
             <div class="row-main"><div class="row-title">Mamute</div></div>

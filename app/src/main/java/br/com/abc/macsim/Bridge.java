@@ -30,6 +30,9 @@ import android.provider.OpenableColumns;
 import android.speech.RecognitionListener;
 import android.speech.RecognizerIntent;
 import android.speech.SpeechRecognizer;
+import android.speech.tts.TextToSpeech;
+import android.hardware.camera2.CameraManager;
+import android.hardware.camera2.CameraCharacteristics;
 import android.os.Bundle;
 import android.content.pm.PackageInfo;
 import android.net.Uri;
@@ -1062,5 +1065,143 @@ public class Bridge {
                 act.startActivity(i);
             } catch (Exception ignored) {}
         });
+    }
+
+    /* ------------------------------------------------------------------ v2.2.0: voz e lanterna */
+    private TextToSpeech tts;
+    private boolean ttsReady = false;
+    private String pendingSpeak = null;
+    private float speakRate = 1f;
+
+    private void emitSpeak(boolean ok, String error, boolean stopped) {
+        try {
+            JSONObject o = new JSONObject();
+            o.put("event", "speak");
+            o.put("ok", ok);
+            if (stopped) o.put("stopped", true);
+            if (error != null) o.put("error", error);
+            emit(o);
+        } catch (Exception ignored) {}
+    }
+
+    private void speakNow(final String t) {
+        try {
+            if (tts == null) { emitSpeak(false, "Voz indisponível neste aparelho", false); return; }
+            tts.setSpeechRate(Math.max(0.5f, Math.min(2.0f, speakRate)));
+            tts.speak(t, TextToSpeech.QUEUE_FLUSH, null, "mamute");
+            emitSpeak(true, null, false);
+        } catch (Exception e) { emitSpeak(false, "Voz indisponível neste aparelho", false); }
+    }
+
+    @JavascriptInterface
+    public void speak(final String text, final float rate) {
+        final String t = text == null ? "" : text.trim();
+        if (t.isEmpty()) return;
+        speakRate = Math.max(0.5f, Math.min(2.0f, rate));
+        act.runOnUiThread(() -> {
+            try {
+                if (tts == null) {
+                    pendingSpeak = t;
+                    tts = new TextToSpeech(act.getApplicationContext(), status -> {
+                        if (status == TextToSpeech.SUCCESS) {
+                            try {
+                                tts.setLanguage(new java.util.Locale("pt", "BR"));
+                                tts.setSpeechRate(Math.max(0.5f, Math.min(2.0f, speakRate)));
+                            } catch (Exception ignored) {}
+                            ttsReady = true;
+                            String pend = pendingSpeak; pendingSpeak = null;
+                            if (pend != null) speakNow(pend);
+                        } else {
+                            ttsReady = false;
+                            emitSpeak(false, "Voz indisponível neste aparelho", false);
+                        }
+                    });
+                } else if (ttsReady) {
+                    speakNow(t);
+                } else {
+                    pendingSpeak = t;
+                }
+            } catch (Exception e) { emitSpeak(false, "Voz indisponível neste aparelho", false); }
+        });
+    }
+
+    @JavascriptInterface
+    public void stopSpeak() {
+        act.runOnUiThread(() -> {
+            try {
+                if (tts != null) { tts.stop(); emitSpeak(true, null, true); }
+            } catch (Exception ignored) {}
+        });
+    }
+
+    private String torchId(CameraManager cm) {
+        try {
+            for (String id : cm.getCameraIdList()) {
+                CameraCharacteristics c = cm.getCameraCharacteristics(id);
+                Boolean flash = c.get(CameraCharacteristics.FLASH_INFO_AVAILABLE);
+                Integer face = c.get(CameraCharacteristics.LENS_FACING);
+                if (flash != null && flash && face != null && face == CameraCharacteristics.LENS_FACING_BACK) return id;
+            }
+        } catch (Exception ignored) {}
+        return null;
+    }
+
+    @JavascriptInterface
+    public String torch(boolean on) {
+        try {
+            CameraManager cm = (CameraManager) act.getApplicationContext().getSystemService(Context.CAMERA_SERVICE);
+            if (cm == null) return "{\"ok\":false,\"error\":\"Lanterna indisponível neste aparelho\"}";
+            String id = torchId(cm);
+            if (id == null) return "{\"ok\":false,\"error\":\"Este aparelho não tem lanterna\"}";
+            cm.setTorchMode(id, on);
+            return "{\"ok\":true,\"on\":" + on + "}";
+        } catch (Exception e) {
+            return "{\"ok\":false,\"error\":\"Não foi possível acender a lanterna\"}";
+        }
+    }
+
+    @JavascriptInterface
+    public String hasTorch() {
+        try {
+            CameraManager cm = (CameraManager) act.getApplicationContext().getSystemService(Context.CAMERA_SERVICE);
+            return cm != null && torchId(cm) != null ? "true" : "false";
+        } catch (Exception e) { return "false"; }
+    }
+
+    /* ======================================================================
+       v2.2.0 — Linux de verdade dentro do app (proot + Alpine minirootfs).
+       O trabalho pesado fica em Linux.java; aqui só expomos para o JS.
+       ====================================================================== */
+    @JavascriptInterface
+    public String linuxPing() {
+        try { return Linux.ping(act); } catch (Throwable e) { return "{\"ok\":false,\"supported\":false,\"installed\":false}"; }
+    }
+
+    @JavascriptInterface
+    public void linuxSetup(final String id) {
+        new Thread(() -> {
+            try {
+                JSONObject o = new JSONObject();
+                o.put("event", "linux");
+                o.put("type", "setup");
+                o.put("id", id == null ? "" : id);
+                o.put("result", new JSONObject(Linux.setup(act)));
+                emit(o);
+            } catch (Throwable ignored) {}
+        }, "mamute-linux-setup").start();
+    }
+
+    @JavascriptInterface
+    public void linuxRun(final String id, final String cmd, final String cwd) {
+        new Thread(() -> {
+            try {
+                JSONObject o = new JSONObject();
+                o.put("event", "linux");
+                o.put("type", "run");
+                o.put("id", id == null ? "" : id);
+                o.put("result", new JSONObject(Linux.run(act, cmd, cwd)));
+                emit(o);
+            } catch (Throwable ignored) {}
+        }, "mamute-linux-run").start();
     }
 }

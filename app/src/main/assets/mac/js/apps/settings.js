@@ -60,7 +60,11 @@
                 <button data-theme="light"><div class="tprev light"><i></i></div><div class="tlab">Claro</div></button>
                 <button data-theme="mamute"><div class="tprev mamute"><i></i></div><div class="tlab">Mamute</div></button>
                 <button data-theme="futuro"><div class="tprev futuro"><i></i></div><div class="tlab">Futuro</div></button>
+                <button data-theme="mint"><div class="tprev mint"><i></i></div><div class="tlab">Mint Mamute</div></button>
+                <button data-theme="zorin"><div class="tprev zorin"><i></i></div><div class="tlab">Zorin Mamute</div></button>
+                <button data-theme="cutefish"><div class="tprev cutefish"><i></i></div><div class="tlab">Cutefish Mamute</div></button>
               </div></div>
+              <div class="st-note">Mint, Zorin e Cutefish são inspirados nos sistemas abertos Linux Mint, Zorin OS e Cutefish OS: cores, ícones, papéis de parede e nomes próprios do Mamute.</div>
               <div class="group-title">Ícones do Dock</div>
               <div class="group"><div class="segmented dockico-seg" style="margin:8px 10px">
                 <button data-dockico="color">Coloridos</button><button data-dockico="mamute">Mamute</button>
@@ -539,7 +543,8 @@
     }
 
     function renderAppearance() {
-      const skin = (Store.get('skin') === 'mamute' || Store.get('skin') === 'futuro') ? Store.get('skin') : 'classic';
+      const sk0 = Store.get('skin');
+      const skin = ['mamute', 'futuro', 'mint', 'zorin', 'cutefish'].indexOf(sk0) >= 0 ? sk0 : 'classic';
       root.querySelectorAll('.theme-preview button').forEach((b) => b.classList.toggle('on', skin === 'classic' ? ((b.dataset.theme === 'dark') === !!Store.get('dark')) : b.dataset.theme === skin));
       root.querySelectorAll('.dockico-seg button').forEach((b) => b.classList.toggle('on', (Store.get('dockIco') || 'color') === b.dataset.dockico));
       const sw = root.querySelector('.swatches');
@@ -823,6 +828,9 @@
       if (th) {
         if (th.dataset.theme === 'mamute') Store.setMany({ skin: 'mamute', dark: false, accent: Store.get('accent') === 'blue' ? 'orange' : Store.get('accent') });
         else if (th.dataset.theme === 'futuro') Store.setMany({ skin: 'futuro', dark: true });
+        else if (th.dataset.theme === 'mint') Store.setMany({ skin: 'mint', dark: false, accent: 'blue', wallpaper: 'mint' });
+        else if (th.dataset.theme === 'zorin') Store.setMany({ skin: 'zorin', dark: true, accent: 'blue', wallpaper: 'zorin' });
+        else if (th.dataset.theme === 'cutefish') Store.setMany({ skin: 'cutefish', dark: false, accent: 'blue', wallpaper: 'cutefish' });
         else Store.setMany({ skin: 'classic', dark: th.dataset.theme === 'dark' });
         U.haptic(8);
         return;

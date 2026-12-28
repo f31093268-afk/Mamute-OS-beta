@@ -36,7 +36,7 @@
   function mount(body, win, opts) {
     const st = {
       path: FS.normalize((opts && opts.path) || FS.join(FS.home(), 'Área de Trabalho')),
-      hist: [], hi: -1, sel: null, entries: [], ql: null, sideOpen: false,
+      hist: [], hi: -1, sel: null, entries: [], ql: null, sideOpen: false, q: '', sort: 'nome',
     };
 
     body.innerHTML = `
@@ -52,6 +52,8 @@
             </div>
             <div class="fd-crumb"></div>
             <button class="icon-btn fd-empty hidden" aria-label="Esvaziar Lixeira" title="Esvaziar Lixeira">${Icons.sym('trash')}</button>
+            <label class="fd-search"><span class="fd-search-ico">${Icons.sym('search')}</span><input class="fd-search-in" data-in="fdq" placeholder="Buscar nesta pasta" autocomplete="off" spellcheck="false" aria-label="Buscar nesta pasta"></label>
+            <button class="icon-btn fd-sort" aria-label="Ordenar" title="Ordenar por: nome">${Icons.sym('sort')}</button>
             <button class="icon-btn fd-new" aria-label="Nova Pasta" title="Nova Pasta">${Icons.sym('plus')}</button>
             <button class="icon-btn fd-view" aria-label="Alternar visualização" title="Visualização"></button>
           </div>
@@ -73,6 +75,8 @@
     const btnNew = root.querySelector('.fd-new');
     const btnView = root.querySelector('.fd-view');
     const btnEmpty = root.querySelector('.fd-empty');
+    const btnSort = root.querySelector('.fd-sort');
+    const searchIn = root.querySelector('.fd-search-in');
 
     const trashPath = () => FS.join(FS.home(), '.Trash');
     const isTrash = () => st.path === trashPath();
@@ -108,13 +112,25 @@
       renderSide();
       renderCrumb();
       const r = FS.list(st.path);
-      st.entries = r.ok ? r.entries : [];
-      if (st.sel && !st.entries.some((e) => e.name === st.sel)) st.sel = null;
+      const all = r.ok ? r.entries : [];
+      if (st.sel && !all.some((e) => e.name === st.sel)) st.sel = null;
+      const qq = st.q.trim().toLowerCase();
+      let list = qq ? all.filter((e) => e.name.toLowerCase().indexOf(qq) >= 0) : all.slice();
+      const sm = st.sort;
+      list.sort((a, b) => {
+        if (a.dir !== b.dir) return a.dir ? -1 : 1;
+        if (sm === 'tam') return (b.size || 0) - (a.size || 0);
+        if (sm === 'data') return (b.mtime || 0) - (a.mtime || 0);
+        return a.name.localeCompare(b.name, 'pt-BR');
+      });
+      st.entries = list;
 
       if (!r.ok) {
         contentEl.innerHTML = `<div class="empty-state">${Icons.sym('folder')}<div class="es-title">Não foi possível abrir esta pasta</div><div class="es-sub">${U.esc(r.error || '')}</div></div>`;
-      } else if (!st.entries.length) {
+      } else if (!all.length) {
         contentEl.innerHTML = `<div class="empty-state">${Icons.sym('folder')}<div class="es-title">${isTrash() ? 'A Lixeira está vazia' : 'Pasta vazia'}</div><div class="es-sub">${isTrash() ? 'Os itens que você mover para a Lixeira aparecem aqui.' : 'Toque em + para criar uma pasta ou abra o Terminal e crie arquivos com "touch".'}</div></div>`;
+      } else if (!st.entries.length) {
+        contentEl.innerHTML = `<div class="empty-state">${Icons.sym('search')}<div class="es-title">Nada encontrado</div><div class="es-sub">Nenhum item desta pasta combina com "${U.esc(st.q.trim())}".</div></div>`;
       } else if (uiState.view === 'grid') {
         contentEl.innerHTML = `<div class="fd-grid">${st.entries.map((e) => `
           <button class="fd-item${st.sel === e.name ? ' sel' : ''}" data-name="${U.esc(e.name)}">
@@ -142,9 +158,11 @@
       btnNew.classList.toggle('hidden', isTrash());
       btnEmpty.classList.toggle('hidden', !isTrash() || !st.entries.length);
       btnEmpty.disabled = !st.entries.length;
+      if (btnSort) { const lbl = { nome: 'nome', tam: 'tamanho', data: 'data' }[st.sort]; btnSort.title = 'Ordenar por: ' + lbl; btnSort.classList.toggle('on', st.sort !== 'nome'); btnSort.setAttribute('aria-label', 'Ordenar por ' + lbl); }
 
       const n = st.entries.length;
       let foot = `${n} ${n === 1 ? 'item' : 'itens'}`;
+      if (qq) foot = `${n} de ${all.length} · busca "${st.q.trim()}"`;
       if (st.sel) foot += ' · 1 selecionado';
       if (isTrash() && n) foot += ' · toque em 🗑 para esvaziar';
       footEl.textContent = foot;
@@ -221,7 +239,8 @@
     function navigate(p, push = true) {
       const np = FS.normalize(p);
       if (push) { st.hist = st.hist.slice(0, st.hi + 1); st.hist.push(np); st.hi = st.hist.length - 1; }
-      st.path = np; st.sel = null; st.ql = null; st.sideOpen = false;
+      st.path = np; st.sel = null; st.ql = null; st.sideOpen = false; st.q = '';
+      if (searchIn) searchIn.value = '';
       render();
     }
 
@@ -422,6 +441,11 @@
     btnBack.addEventListener('click', () => { if (st.hi > 0) { st.hi--; st.path = st.hist[st.hi]; st.sel = null; st.ql = null; render(); } });
     btnFwd.addEventListener('click', () => { if (st.hi < st.hist.length - 1) { st.hi++; st.path = st.hist[st.hi]; st.sel = null; st.ql = null; render(); } });
     btnNew.addEventListener('click', newFolder);
+    if (btnSort) btnSort.addEventListener('click', () => { const ord = ['nome', 'tam', 'data']; st.sort = ord[(ord.indexOf(st.sort) + 1) % ord.length]; render(); });
+    if (searchIn) {
+      searchIn.addEventListener('input', () => { st.q = searchIn.value; render(); });
+      searchIn.addEventListener('keydown', (ev) => { if (ev.key === 'Escape') { searchIn.value = ''; st.q = ''; render(); searchIn.blur(); } });
+    }
     btnEmpty.addEventListener('click', emptyTrash);
     btnView.addEventListener('click', () => {
       uiState.view = uiState.view === 'grid' ? 'list' : 'grid';

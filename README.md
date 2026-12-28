@@ -2,7 +2,7 @@
   <img src="docs/icon.png" width="128" alt="Ícone do Mamute">
 </p>
 <h1 align="center">Mamute OS</h1>
-<p align="center">Um sistema "de bolso" para Android, em português e travado na horizontal, agora na <b>versão 2.1</b>: <b>Navegador Mamute integrado</b> (abas, favoritos, histórico e internet de verdade no app Android), <b>Bluetooth e Wi‑Fi reais</b>, <b>Terminal Mamute repaginado</b> com muito mais comandos, <b>28 apps novos</b> (64 no total — Adesivos, Compras, Hábitos, Pomodoro, Diário, Finanças, Senhas, Paleta, Relógio Mundial, Feriados, Livros, Scanner, Editor, Lixeira, 5 jogos e mais), <b>Loja Mamute com 45 apps</b> (ChatGPT, Gemini, Claude, Copilot, Perplexity, Canva, TikTok, Roblox…), <b>Modo Foco</b>, <b>Modo Criança</b>, <b>protetor de tela</b> e <b>compartilhar entre apps</b>. Visual Futuro, tela inicial limpa, várias janelas ao mesmo tempo, pasta própria <b>Mamute OS</b> e a IA Freefall. <b>Consumo zero</b>: grátis, sem anúncios, sem contas e sem rede em segundo plano. Seus dados ficam só no seu aparelho.</p>
+<p align="center">Um sistema "de bolso" para Android, em português e travado na horizontal, agora na <b>versão 2.2</b>: <b>Linux de verdade dentro do app Android</b> (app <b>Linux Mamute</b> com Alpine Linux real via PRoot, sem root), <b>temas Mint Mamute, Zorin Mamute e Cutefish Mamute</b> inspirados nos sistemas abertos, <b>configuração inicial com prévia ao vivo</b> do tema, <b>18 apps novos</b> (82 no total — Termo, Genius, Memória, Forca, Pong, Piano, Voz, Céu, Respiro, Água, Matemática, Bases, Cifra, Morse, Flashcards, Xadrez, Lanterna e Linux Mamute), <b>Loja Mamute com 60 apps</b> em 19 categorias, <b>modo leitura no Navegador</b>, busca e ordenação no Arquivos e mais comandos no Terminal. Visual Futuro, tela inicial limpa, várias janelas ao mesmo tempo, pasta própria <b>Mamute OS</b> e a IA Freefall. <b>Consumo zero</b>: grátis, sem anúncios, sem contas e sem rede em segundo plano.</p>
 <p align="center">
   <a href="../../releases/latest"><b>⬇ Baixar o APK mais recente</b></a>
 </p>
@@ -81,6 +81,59 @@ Nada é enviado para lugar nenhum sem você pedir. Arquivos, notas, favoritos do
 | ![Firewall 640](docs/screenshots/102-security-firewall-640.jpg) | ![Tema 640](docs/screenshots/103-tema-mamute-640.jpg) | ![Tromba 640](docs/screenshots/104-tromba-640.jpg) |
 
 Mais capturas em [`docs/screenshots/`](docs/screenshots/).
+
+## Novidades da versão 2.2.0
+A 2.2 atende ao pedido de ter o **Linux também dentro do app Android** — não uma imitação: um **Alpine Linux de verdade**, rodando com o **PRoot**, sem root e sem internet — e de usar a inspiração dos sistemas abertos (Linux Mint, Zorin OS e Cutefish OS) em temas, papéis de parede e apps. Tudo continua leve para o aparelho, local, gratuito e sem contas.
+
+### Linux Mamute — Linux real dentro do Android (sem root)
+- Novo app **Linux Mamute** (ícone próprio do pinguim): na primeira abertura extrai o **Alpine Linux 3.25.1** (minirootfs oficial, ~3–4 MB por arquitetura) para `Mamute OS/Linux/<arch>/rootfs`, dentro do armazenamento do app — apagado ao desinstalar. A pasta visível `Mamute OS/Linux` do Arquivos aparece no Linux como `/home/mamute`.
+- O **PRoot 5.1.107.106** (pacotes oficiais do Termux, `arm64-v8a`, `armeabi-v7a` e `x86_64`) executa o `/bin/sh` real do Alpine com `/dev`, `/proc` e `/sys` montados por bind. Sem root, sem servidor e sem rede.
+- Terminal do app: 7 comandos rápidos (Sistema, uname, Raiz, apk, Disco, Memória, Pasta), histórico com ↑/↓, `cd` com prompt `root@alpine:~#`, `clear`/Ctrl+L, cores, tempo limite de 25 s e limite de saída.
+- **Terminal Mamute**: `linux <comando>` roda no Alpine real (ex.: `linux cat /etc/os-release`, `linux uname -a`, `linux apk --version`); `linux` sem argumentos abre o app. O `linux/README.md` e `linux/mamute-shd.py` continuam sendo a ponte do **modo Linux da ISO** (bash de verdade no notebook).
+- Créditos, versões, fontes e SHA-256 em [`app/src/main/assets/linux/NOTICE.md`](app/src/main/assets/linux/NOTICE.md) e na seção [Linux Mamute: créditos](#linux-mamute-créditos). Só binários oficiais são redistribuídos; nenhum código GPL do Termux é copiado para o app.
+
+### Temas inspirados no Linux: Mint, Zorin e Cutefish Mamute
+- **Mint Mamute** — claro, verde-menta, barra superior escura e cantos suaves (inspirado no Linux Mint/Cinnamon).
+- **Zorin Mamute** — azul-ardósia escuro com um traço laranja na barra e no Dock (inspirado no Zorin OS).
+- **Cutefish Mamute** — claro azulado, vidro branco e cantos bem arredondados (inspirado no Cutefish OS).
+- Cada um tem **papel de parede próprio** desenhado em SVG (`img/wall-mint.svg`, `img/wall-zorin.svg`, `img/wall-cutefish.svg`) e cor de destaque padrão. Em **Ajustes → Aparência** agora são **7 temas** e **12 papéis de parede**; tocar num tema aplica pele, papel de parede e cor juntos.
+
+### Configuração inicial com prévia ao vivo
+- O passo **Visual** ganhou um **mini-desktop de prévia**: barra, janela e Dock mudam de cor e o papel de parede aparece atrás, na hora, conforme o tema escolhido — 7 temas (Claro, Escuro, Mamute, Futuro, Mint, Zorin, Cutefish), 12 papéis de parede e 8 cores de destaque. Tocar num tema já seleciona o papel de parede e a cor dele; você pode trocar depois.
+- A tela de boas-vindas cita o Linux real dentro do Android e a versão 2.2.
+
+### 18 apps novos (82 no total)
+- **Jogos**: Termo Mamute (palavra de 5 letras, teclado na tela), Genius Mamute (sequência de cores com som), Memória Mamute (16 cartas), Forca Mamute e Pong Mamute (canvas, raquete pelo toque).
+- **Música e voz**: Piano Mamute (2 oitavas, grava e reproduz a melodia), Voz Mamute (fala o texto digitado; no Android usa o TextToSpeech).
+- **Educação**: Matemática Mamute (contas com placar + tabuada), Bases Mamute (decimal, binário, octal e hexadecimal ao mesmo tempo), Cifra Mamute (César, Base64, ROT13, reverso, morse), Flashcards Mamute.
+- **Utilidades e bem-estar**: Céu Mamute (fase da lua, iluminação, idade e próximas fases), Respiro Mamute (4·4·4·4 e 4·7·8), Água Mamute (8 copos, 2 L por dia, histórico de 7 dias), Relógio de Xadrez Mamute, Lanterna Mamute (LED real no Android, com SOS), Morse Mamute (texto ↔ código, com som) e **Linux Mamute**.
+
+### Apps que ficaram melhores
+- **Navegador Mamute**: **modo leitura** (botão Aa) que extrai só o texto da página, sem menu, cabeçalho e rodapé, com letra de 13 a 26 px; no Android o `BrowserActivity` também tem o modo leitura.
+- **Arquivos Mamute**: **busca** na pasta atual e **ordenação** (nome → tamanho → data), com contagem "x de y".
+- **Terminal Mamute**: novos comandos `sha256`, `rev`, `tr`, `cut`, `expr`, `morse`, `say` (voz do aparelho), `cowsay` e `linux` (Alpine real), com pipes funcionando.
+- **Loja Mamute**: **60 apps** em **19 categorias** e a aba "Do Mamute" com todos os apps nativos.
+- **Launchpad**: os **82 apps** em ordem alfabética; o modo criança inclui os jogos novos.
+- **Modo Linux (ISO)**: o Terminal usa um **bash de verdade** quando a ponte local `mamute-shd` está presente (a ISO ao vivo), com fallback automático; em **Sobre** aparece o selo **Mamute OS para Linux** com a distribuição e o kernel.
+
+### Android nesta versão
+- `Linux.java`: extração do minirootfs (tar.gz → rootfs, com symlinks, permissões e hardlinks), `ping`, `setup` e execução do PRoot; `Bridge.java` ganhou `linuxPing`, `linuxSetup` e `linuxRun`. O `build.sh` empacota `lib/` (jniLibs) e `assets/linux/` (rootfs das 3 arquiteturas); o manifesto usa `extractNativeLibs="true"`.
+- Ponte `speak`/`stopSpeak` (TextToSpeech) e `torch`/`hasTorch` (lanterna pela câmera); `BrowserActivity` com botão de modo leitura.
+- O APK passa de ~3,6 MB para ~15,8 MB por causa dos binários do PRoot e dos três rootfs do Alpine.
+
+| Linux Mamute (Alpine real) | Linux Mamute — comandos | Linux Mamute — 640×360 |
+| --- | --- | --- |
+| ![Linux Mamute](docs/screenshots/201-linux-mamute.jpg) | ![Linux Mamute comandos](docs/screenshots/203-linux-mamute-comandos.jpg) | ![Linux Mamute 640](docs/screenshots/202-linux-mamute-640.jpg) |
+| **Tema Mint Mamute** | **Tema Zorin Mamute** | **Tema Cutefish Mamute** |
+| ![Mint Mamute](docs/screenshots/204-tema-mint.jpg) | ![Zorin Mamute](docs/screenshots/205-tema-zorin.jpg) | ![Cutefish Mamute](docs/screenshots/206-tema-cutefish.jpg) |
+| **Ajustes → Aparência (7 temas)** | **Configuração inicial — prévia ao vivo** | **Configuração inicial — Mint escolhido** |
+| ![Ajustes temas](docs/screenshots/207-ajustes-temas.jpg) | ![Setup visual](docs/screenshots/208-setup-visual.jpg) | ![Setup Mint](docs/screenshots/209-setup-visual-mint.jpg) |
+| **Termo Mamute** | **Genius Mamute** | **Pong Mamute** |
+| ![Termo](docs/screenshots/179-termo.jpg) | ![Genius](docs/screenshots/180-genius.jpg) | ![Pong](docs/screenshots/183-pong.jpg) |
+| **Céu Mamute** | **Piano Mamute** | **Morse Mamute** |
+| ![Céu](docs/screenshots/184-ceu.jpg) | ![Piano](docs/screenshots/185-piano.jpg) | ![Morse](docs/screenshots/178-morse.jpg) |
+| **Modo leitura no Navegador** | **Lanterna Mamute** | **Força Mamute** |
+| ![Modo leitura](docs/screenshots/195-navegador-leitura.jpg) | ![Lanterna](docs/screenshots/196-lanterna.jpg) | ![Força](docs/screenshots/182-forca.jpg) |
 
 ## Novidades da versão 2.1.0
 
@@ -305,7 +358,7 @@ A interface agora calcula uma escala (`--ui`) a partir do tamanho da tela, usand
 - Barra de menus com menu Mamute (Sobre o Mamute, Ajustes Mamute, Atualizações Mamute, Bloquear Tela, Reiniciar, Desligar), **Tromba Mamute** (menu radial de ações rápidas), nome do app ativo, botão **Atualizar**, Spotlight, Central de Controle, bateria e relógio.
 - Dock flutuante e enxuto com 7 apps — Arquivos, Launchpad, Loja, Terminal, Notas, Calculadora e Ajustes (o resto abre pelo Launchpad, pelo Spotlight, pelo Terminal ou arrastando para o Dock); tamanho, espaçamento, ícone e ocultação automática configuráveis; Launchpad com busca e grade ajustável (4 a 7 colunas ou automática); Spotlight (busca apps, arquivos, notas, eventos, **contatos** e ações, e pesquisa no navegador); Central de Controle com Wi-Fi/Bluetooth/AirDrop simulados, brilho, volume, modo escuro e atalho de atualização.
 - Janelas com semáforo (fechar, minimizar com efeito gênio, maximizar/tela cheia), arrastar pela barra de título, foco, redimensionamento pelas bordas, **snap** em metades e quartos, **Organizar janelas**, **Missão Mamute**, várias janelas ao mesmo tempo e botão Voltar do Android integrado (fecha menus, janelas e overlays em ordem).
-- Temas **Futuro** (padrão, escuro com vidro fosco e brilho ciano), **Claro** (o Cutefish de sempre), **Escuro** e **Mamute** (marfim e âmbar), 8 cores de destaque, papéis de parede embutidos (**Futuro Mamute**, **Neon Mamute**, Mar, Sequoia, Sonoma, Ventura, Auroras animadas) e tema personalizado, 6 avatares, nome de usuário/Mac editáveis, **perfis locais** com pasta própria, modo **Não Perturbe**, **economia de energia**, **alto contraste** e **reduzir movimento**.
+- Temas **Futuro** (padrão, escuro com vidro fosco e brilho ciano), **Claro** (o Cutefish de sempre), **Escuro**, **Mamute** (marfim e âmbar) e os inspirados no Linux: **Mint Mamute**, **Zorin Mamute** e **Cutefish Mamute**, 8 cores de destaque, papéis de parede embutidos (**Futuro Mamute**, **Neon Mamute**, **Mint Mamute**, **Zorin Mamute**, **Cutefish Mamute**, Mar, Sequoia, Sonoma, Ventura, Auroras animadas) e tema personalizado, 6 avatares, nome de usuário/Mac editáveis, **perfis locais** com pasta própria, modo **Não Perturbe**, **economia de energia**, **alto contraste** e **reduzir movimento**.
 - Gestos de toque: toque longo na Área de Trabalho para criar pasta, mudar papel de parede ou abrir Ajustes; toque longo num ícone para Abrir, Renomear, Duplicar ou jogar na Lixeira.
 
 **Apps**
@@ -365,7 +418,7 @@ Cada versão nova precisa ser publicada como uma **Release** do GitHub com o APK
 2. Toque no arquivo e permita "instalar apps desconhecidos" para o navegador/gerenciador de arquivos, se o Android pedir.
 3. Abra o **Mamute OS** (segure o celular na horizontal). Na primeira vez aparece a **configuração inicial** em 5 passos.
 
-Quem já tem uma versão anterior instalada pode tocar em **Atualizar** dentro do app: ele encontra a 2.1.0, baixa e abre o instalador. Quem já usava senha continua com a senha antiga e todos os arquivos da pasta Mamute OS (a configuração inicial não volta numa atualização). Quem atualiza da 1.5.0 ou anterior recebe o tema Futuro uma vez; o que você escolher depois fica salvo.
+Quem já tem uma versão anterior instalada pode tocar em **Atualizar** dentro do app: ele encontra a 2.2.0, baixa e abre o instalador. Quem já usava senha continua com a senha antiga e todos os arquivos da pasta Mamute OS (a configuração inicial não volta numa atualização). Quem atualiza da 1.5.0 ou anterior recebe o tema Futuro uma vez; o que você escolher depois fica salvo.
 
 Requisitos: Android 7.0 (API 24) ou mais recente, com Android System WebView atualizado.
 
@@ -380,7 +433,7 @@ Toda versão do Mamute OS também sai como **imagem ISO inicializável para note
 | SHA-256 | `f67bea9c1bf16234fd302c1e695019a2ef510cfde1a48cea0f3e762e2a16bca3` |
 | Precisa de | PC/notebook x86_64 com 2 GB de RAM; pendrive de 2 GB (ou DVD) |
 
-> O ISO da **2.1.0** é montado e anexado à Release v2.1.0 pelo workflow a cada Release publicada (leva alguns minutos depois de a Release sair). O ISO da 2.0.0 continua disponível na [Release v2.0.0](https://github.com/f31093268-afk/Mamute-OS-beta/releases/tag/v2.0.0) e é o descrito abaixo.
+> O ISO de cada versão (inclusive o da **2.2.0**) é montado e anexado à Release pelo workflow a cada Release publicada (leva alguns minutos depois de a Release sair). O ISO da 2.0.0 continua disponível na [Release v2.0.0](https://github.com/f31093268-afk/Mamute-OS-beta/releases/tag/v2.0.0) e é o descrito abaixo.
 
 O que aparece na tela, na ordem:
 
@@ -447,24 +500,50 @@ O projeto não usa Gradle nem Android Studio: é um `build.sh` que chama as ferr
 ```bash
 # Requisitos: JDK 17+ (javac), Android SDK com platforms/android-36 e build-tools/36.0.0
 ANDROID_SDK=/caminho/do/android-sdk ./build.sh
-# gera dist/Mamute-v2.1.0.apk (assinado)
+# gera dist/Mamute-v2.2.0.apk (assinado)
 ```
 
 O script: gera `BuildConfig.java` → `aapt2 compile` + `aapt2 link` (recursos, ícones e assets) → `javac` (Java 8, contra `android.jar`) → `d8` → `zipalign` → `apksigner`.
 
-Os ícones do app são gerados por `python3 tools/make_icons.py`; as capturas deste README saem de `python3 tools/shoot.py` (177 cenários, incluindo 640×360, 740×360, 915×412, tablet 1024×640, retrato 390×844 e o Cinema com um WebM de teste em `tools/fixtures/`), e os testes funcionais de `python3 tools/functest.py` (351 verificações).
+Os ícones do app são gerados por `python3 tools/make_icons.py`; as capturas deste README saem de `python3 tools/shoot.py` (210 cenários, incluindo 640×360, 740×360, 915×412, tablet 1024×640, retrato 390×844 e o Cinema com um WebM de teste em `tools/fixtures/`), e os testes funcionais de `python3 tools/functest.py` (443 verificações).
 
 Estrutura:
 
 ```
-app/src/main/java/br/com/abc/macsim/   camada Android (MainActivity, BrowserActivity, Bridge, Fs, Updater, ApkProvider, FirewallService, MamuteNotifyService)
+app/src/main/java/br/com/abc/macsim/   camada Android (MainActivity, BrowserActivity, Bridge, Fs, Updater, ApkProvider, FirewallService, MamuteNotifyService, Linux)
 app/src/main/assets/mac/               interface do "computador" (HTML/CSS/JS, fontes, imagens, áudio)
+app/src/main/jniLibs/lib/<abi>/        PRoot, loader, libtalloc e libandroid-shmem (Termux) para arm64-v8a, armeabi-v7a e x86_64
+app/src/main/assets/linux/             Alpine minirootfs 3.25.1 (aarch64, armv7, x86_64) + NOTICE.md (créditos e SHA-256)
+linux/                                 ponte mamute-shd.py e instruções do modo Linux da ISO (bash real no notebook)
 app/src/main/res/                      ícone adaptativo + ícones legados + tema
 keystore/abc-release.jks               chave de assinatura (veja abaixo)
 build.sh                               build completo do APK
 docs/                                  ícone e capturas para este README
 tools/                                 scripts usados no desenvolvimento (ícones, capturas, testes, fixture de vídeo)
 ```
+
+## Linux Mamute: créditos
+
+O **Linux Mamute** (2.2.0) roda um Linux de verdade dentro do app Android com o **[PRoot](https://proot-me.github.io/)** e o **Alpine Linux 3.25.1** (minirootfs oficial). Nada disso é código escrito para o Mamute: são **binários e arquivos oficiais de terceiros**, redistribuídos **sem alteração** — só um ajuste de empacotamento (abaixo). A cópia completa de créditos, fontes e hashes também vai dentro do APK, em [`app/src/main/assets/linux/NOTICE.md`](app/src/main/assets/linux/NOTICE.md).
+
+| O que vai no APK | Origem oficial | Licença |
+| --- | --- | --- |
+| `jniLibs/lib/<abi>/libproot.so`, `libproot-loader.so` | **proot 5.1.107.106**, pacote oficial do Termux (`proot_5.1.107.106_{aarch64,arm,x86_64}.deb`) | GPLv2 |
+| `jniLibs/lib/<abi>/libtalloc.so` | **libtalloc 2.6.0**, pacote oficial do Termux | LGPLv2.1+ |
+| `jniLibs/lib/<abi>/libandroid-shmem.so` | **libandroid-shmem 0.7**, pacote oficial do Termux | ISC |
+| `assets/linux/rootfs-aarch64.tar.gz` | `alpine-minirootfs-3.25.1-aarch64.tar.gz` | MIT (cada pacote mantém a sua) |
+| `assets/linux/rootfs-armv7.tar.gz` | `alpine-minirootfs-3.25.1-armv7.tar.gz` | idem |
+| `assets/linux/rootfs-x86_64.tar.gz` | `alpine-minirootfs-3.25.1-x86_64.tar.gz` | idem |
+
+- **Fontes:** `https://packages.termux.dev/apt/termux-main/pool/main/` (proot, libtalloc, libandroid-shmem) e `https://dl-cdn.alpinelinux.org/alpine/v3.25/releases/<arch>/alpine-minirootfs-3.25.1-<arch>.tar.gz`. Código-fonte: [termux/proot](https://github.com/termux/proot), [talloc](https://talloc.samba.org/), [termux/libandroid-shmem](https://github.com/termux/libandroid-shmem), [alpinelinux.org](https://alpinelinux.org/).
+- **SHA-256 dos arquivos baixados** (conferidos na sandbox e registrados no `NOTICE.md`):
+  - proot: aarch64 `0ac16044ed235e085e9f18ad834ae96220ef46d60a81449b60a65aa18de7c5fa`, arm `39d23d3a4654bce616f7d70b59df33768f1ce175650ca519473b94b5956e1042`, x86_64 `e7d830fac451b3af5de9b86fb1aa593d6b63cd3c31794b794342f80347e60dfc`.
+  - libtalloc: aarch64 `9e1a28ccd53d96cf3f45ee51275f006f642cada4ee551dc38a1a96d4978d753d`, arm `4d158f3035a909f68ee3fe52533101b9437d3ee780382c54f5e4128ee66e96dc`, x86_64 `55769ac31bb6ff4ac4ef3df9e12d4d78a48ac788047d3b45581bdcf577c93fff`.
+  - libandroid-shmem: aarch64 `0da3a24d558b93c92bcf8d611e0826a99ff96e396b148e6cdf33b47c47c57ff6`, arm `5832fd11dca9be2a288dd8fbc2b2799b289c812c7a8764f1f8234c425aa64ce5`, x86_64 `ffa9e4c87467b158b148d0ff92dda796aa038276c2075af3269cdcdb06f25797`.
+  - Alpine minirootfs 3.25.1: aarch64 `ec3045bc27d4fdb0a6f4405f7f8a71058477832225c03f853f062e949d442964`, armv7 `8613f913a130001b88e2477f6c032da5c170eb7854aff9a5f3e25c6225235469`, x86_64 `b1382140c8e6c1b83d2aa7a1e2f1ea96d049110e9e75f79ea64af63ec0fa5a53`.
+- **Único ajuste feito nos binários:** em `libproot.so`, a dependência `libtalloc.so.2` foi renomeada para `libtalloc.so` com `patchelf --replace-needed`, porque o Android só extrai bibliotecas nativas com o prefixo `lib…so`. O app aponta o `LD_LIBRARY_PATH` para a pasta extraída do próprio APK. Nenhuma linha de código foi mudada.
+- **O que é do Mamute:** o app `Linux Mamute` (`js/apps/linuxapp.js`), a extração do rootfs em Java (`Linux.java`), a ponte (`Bridge.java`: `linuxPing`, `linuxSetup`, `linuxRun`), o comando `linux` do Terminal e a prévia para o navegador são escritos do zero. **Nenhum código GPL do Termux** (o app Termux) foi baixado, lido ou copiado; do Termux são usados apenas os pacotes binários oficiais já compilados, com o crédito e a licença acima. A análise de código do Termux na 2.1.0 foi só de ideias (abas, barra de teclas).
+- **Modo Linux da ISO:** o `linux/mamute-shd.py` é uma ponte própria do Mamute (Python 3, licença do projeto) que dá ao Terminal da ISO um `bash` de verdade do sistema; ela não usa nada do PRoot.
 
 ## Freefall: crédito e licença
 
@@ -503,14 +582,14 @@ Para que uma versão nova possa ser instalada **por cima** da anterior, todas pr
 
 ## Publicando uma nova versão
 
-1. Edite `build.sh` e aumente `VERSION_NAME` e `VERSION_CODE` (ex.: `2.1.0` e `9`).
-2. Rode `bash build.sh` → sai `dist/Mamute-v2.1.0.apk`.
+1. Edite `build.sh` e aumente `VERSION_NAME` e `VERSION_CODE` (ex.: `2.2.0` e `10`).
+2. Rode `bash build.sh` → sai `dist/Mamute-v2.2.0.apk`.
 3. Faça commit e push.
 4. Publique a Release com a tag igual à versão e o APK anexado:
 
 ```bash
-gh release create v2.1.0 dist/Mamute-v2.1.0.apk \
-  --title "Mamute OS v2.1.0" \
+gh release create v2.2.0 dist/Mamute-v2.2.0.apk \
+  --title "Mamute OS v2.2.0" \
   --notes "O que mudou nesta versão…"
 ```
 
@@ -520,7 +599,16 @@ Em até 6 horas (ou assim que o app abrir), o botão **Atualizar** no app já en
 
 ## O que foi testado
 
-- **Testes funcionais automatizados** (`tools/functest.py`) em Chromium headless 844×390: **351 verificações, todas passando** (base da 1.3.0 + bloco da 1.4.0 + bloco da 1.5.0 + bloco da 2.0.0 + bloco novo da 2.1.0). O bloco 2.1.0 (65 verificações) cobre:
+- **Testes funcionais automatizados** (`tools/functest.py`) em Chromium headless 844×390: **443 verificações, todas passando** (base da 1.3.0 + bloco da 1.4.0 + bloco da 1.5.0 + bloco da 2.0.0 + bloco da 2.1.0 + bloco novo da 2.2.0). O bloco **2.2.0 (99 verificações)** cobre:
+  - **Versão e catálogo**: `mamute22.css` é o último CSS carregado; app na 2.2.0/build 10; 82 apps registrados e no Launchpad, todos com ícone; Loja com 60 apps em 19 categorias e a aba "Do Mamute"; os 17 apps novos (fora o Linux Mamute, testado à parte) existem, têm "Mamute" no nome e ícone SVG, abrem e cabem na janela em paisagem.
+  - **Linux Mamute (prévia simulada no navegador)**: ícone próprio do pinguim em SVG; o app abre com o nome "Linux Mamute" e o estado "Pronto" depois da preparação; o boot mostra `NAME="Alpine Linux"`, `ID=alpine` e 3.25, `uname -a` (Linux) e `apk-tools 3.0.12-r0`; são 7 comandos rápidos e o prompt `root@alpine:~#`; `uname -a` digitado roda no shell; `cd /home/mamute` muda o prompt para `root@alpine:~/mamute#`; `ls -la /home/mamute` mostra a pasta. No Terminal Mamute, `linux cat /etc/os-release` e `linux apk --version` respondem pelo Alpine e `linux` sem argumentos abre o app.
+  - **Modo Linux (ponte `mamute-shd`, a mesma da ISO)**: a ponte local sobe (o teste usa a porta 8771 para não conflitar com a da ISO), o Terminal detecta o `bash` de verdade, roda `uname -s; echo mamute-bash`, o `cd /tmp && pwd` acompanha o diretório real, o **Sobre** mostra "Mamute OS para Linux" com a base e o bash real; com a ponte encerrada, o Terminal volta ao modo interno (sem quebrar).
+  - **Temas inspirados no Linux**: `mint` deixa `data-skin="mint"`, destaque `#2f9e6a`, janela clara e o papel `wall-mint.svg`; `zorin` deixa destaque `#3b82f6`, janela azul-ardósia escura e `wall-zorin.svg`; `cutefish` deixa destaque `#2f8bfd`, janela clara azulada e `wall-cutefish.svg`. Em **Ajustes → Aparência** aparecem os 7 temas com o atual marcado, **Ajustes → Papéis de parede** tem 12 papéis (3 novos) e tocar em "Zorin Mamute" aplica pele, modo escuro, papel de parede e cor juntos. Na **configuração inicial**, o passo Visual tem a prévia ao vivo e os 7 temas, e escolher Mint muda a prévia e o papel na hora.
+  - **Jogos**: Termo (avisa com menos de 5 letras e acertar a palavra vence), Genius (começar mostra a sequência; repetir a cor certa sobe de nível), Memória (16 cartas; duas iguais = 1 jogada), Forca (letra certa aparece, letra errada conta erro, completar vence) e Pong (canvas 480×270 desenhado, iniciar/pausar).
+  - **Música, voz e utilidades**: Piano (15 teclas brancas e 10 pretas; tocar mostra a nota), Voz (falar muda o status, parar), Lanterna (ligar/desligar pelo LED nativo e SOS), Água (2 copos = 500 ml, histórico de 7 dias), Respiro (Inspire; trocar para 4·7·8 zera o ciclo), Céu (fase, iluminação, idade e próximas fases; +1 dia avança a idade), Xadrez (relógios em 05:00, o do jogador corre, tocar passa a vez), Morse (SOS ↔ `... --- ...`), Bases (255 = FF = 11111111 = 377), Cifra (César +1 em MAMUTE = NBNVUF; Base64 de Mamute), Matemática (resposta certa marca ponto; tabuada do 7), Flashcards (criar, estudar, verso e sessão concluída).
+  - **Apps melhorados**: **Arquivos** tem campo de busca e botão de ordenar, a busca filtra a pasta, mostra "Nada encontrado" e ordena por tamanho; o **Terminal** executa `rev`, `morse`, `tr` e `cut` com pipe, `expr 6 * 7 = 42`, `sha256` e `cowsay`, e `say` usa a voz do aparelho; o **Navegador** tem o botão Aa, o modo leitura abre o painel com o texto da página de teste tirando menu, cabeçalho e rodapé, A+ aumenta e A− diminui a letra, e fechar volta para a página.
+  - O conjunto termina sem erros de página (a verificação "sem erros de página" do bloco 2.1, que roda por último, passou).
+- **Bloco 2.1.0 (continua passando)** — 65 verificações:
   - **Versão e catálogo**: app na 2.1.0/build 9, 64 apps no total, os 28 novos com nome "Mamute" e ícone SVG próprio; Launchpad com busca e 64 apps; Loja com 45 apps e a aba "Do Mamute".
   - **Navegador Mamute**: links abrem nele por padrão (`openLink` com modo "navegador"), opção de navegador externo em Ajustes → Navegador, abas (nova aba, fechar), digitar `example.org` carrega o site de verdade dentro do iframe, estrela guarda o favorito em `Mamute OS/Library/Navegador/favoritos.json`, o histórico vai para `historico.json`, `mamute://favoritos` abre a página interna e um site que se recusa a abrir em iframe (Google) cai no modo de bloqueio com o botão de abrir fora.
   - **Terminal Mamute 2.1**: abas de sessão com `pwd` próprio por aba, `export`, `alias`, `cal`, `factor`, `base64`, `diff`, `fortune`, pipe com `wc` e `clear`; barra de teclas e botão de ditar presentes.
@@ -548,12 +636,19 @@ Em até 6 horas (ou assim que o app abrir), o botão **Atualizar** no app já en
   - **Pausa de animações** (`?paused=1` → `html.paused`) e **retrato** (390×844 com `Permitir retrato`: orientação vira `sensor`, interface se adapta e widgets de topo somem para não cobrir a tela).
   - **Bloco 1.5.0**: `css/mamute15.css` é o último CSS carregado e tem regras aplicadas; os widgets têm alça de redimensionar; arrastar o canto do Relógio aumenta o widget, o tamanho vai para `Store.wgSize`, não abre o app do widget, continua igual depois de recarregar a página e o toque duplo na alça devolve o tamanho original.
   - Nenhum erro de página e nenhuma requisição externa durante os testes.
-- **Capturas em paisagem e retrato** (`tools/shoot.py`, **177 cenários**): 844×390, 640×360, 740×360, 915×412, tablet 1024×640 e retrato 390×844 — inclui as **39 capturas novas da 2.1.0** (Navegador no início, com o example.com aberto, bloqueado e em 640×360; Terminal 2.1 e com abas; Ajustes → Navegador e Modos; Bluetooth; Modo Foco; Modo Criança; protetor de tela; widgets novos; Launchpad 2.1; os apps novos; os 5 jogos; Loja "Do Mamute" e ChatGPT; compartilhar; desktop e Launchpad em 640×360). São **317 capturas JPG** em `docs/screenshots/`. As capturas finais foram revisadas à mão.
-- **APK 2.1.0 (versionCode 9)**: recompilado depois das últimas correções, alinhado e assinado com a mesma keystore; `apksigner` confirmou o certificado SHA-256 `a8bf698d769177508fe2893475a496e3faf4103f15a365cafd9927006871f1aa`; `aapt2 dump badging` confirmou pacote `br.com.abc.macsim`, rótulo **Mamute OS**, versão 2.1.0/9, `sensorLandscape`, as permissões `INTERNET`, `ACCESS_NETWORK_STATE`, `RECORD_AUDIO`, `REQUEST_INSTALL_PACKAGES`, `ACCESS_WIFI_STATE`, `BLUETOOTH`/`BLUETOOTH_ADMIN` (até Android 11), `BLUETOOTH_CONNECT`, `BLUETOOTH_SCAN` (sem localização) e `ACCESS_FINE_LOCATION` (até Android 11, exigida pelo scan), além da activity `BrowserActivity` ("Navegador Mamute") e dos serviços `FirewallService` e `MamuteNotifyService`. Tamanho e SHA-256 do APK estão na Release v2.1.0.
-- **Release v2.1.0 publicada** no GitHub (`f31093268-afk/Mamute-OS-beta`) com o APK anexado; o APK público foi baixado de volta e o SHA-256 comparado com o local.
+- **Capturas em paisagem e retrato** (`tools/shoot.py`, **210 cenários**): 844×390, 640×360, 740×360, 915×412, tablet 1024×640 e retrato 390×844 — inclui as **33 capturas novas da 2.2.0** (Linux Mamute, comandos e em 640×360; temas Mint, Zorin e Cutefish Mamute; Ajustes → Aparência com os 7 temas; configuração inicial com prévia ao vivo e com Mint escolhido; Mint em 640×360; modo leitura no Navegador e em 640×360; Loja 2.2; Terminal 2.2; Launchpad 2.2 em 640×360; Termo, Genius, Memória, Força, Pong, Céu, Piano, Água, Cifra, Bases, Matemática, Xadrez, Lanterna, Respiro, Flashcards, Morse e Arquivos com busca). São **347 capturas JPG** em `docs/screenshots/`. As capturas finais foram revisadas à mão.
+- **APK 2.2.0 (versionCode 10)**: compilado depois das últimas correções, alinhado e assinado com a mesma keystore; `apksigner` confirmou o certificado SHA-256 `a8bf698d769177508fe2893475a496e3faf4103f15a365cafd9927006871f1aa`; `aapt2 dump badging` confirmou pacote `br.com.abc.macsim`, rótulo **Mamute OS**, versão 2.2.0/10, `sensorLandscape`, `native-code: arm64-v8a, armeabi-v7a, x86_64`, `extractNativeLibs=true`, e o zip traz as bibliotecas do PRoot e os três rootfs do Alpine **sem compressão** (Stored). Tamanho e SHA-256 do APK estão na Release v2.2.0.
+- **Release v2.2.0 publicada** no GitHub (`f31093268-afk/Mamute-OS-beta`) com o APK anexado; o APK público foi baixado de volta e o SHA-256 comparado com o local.
+- **Validações do Linux Mamute fora do Android**: o rootfs Alpine x86_64 foi extraído e aberto num `chroot` na sandbox (mostrou `/etc/os-release` 3.25.1, `uname` e `apk-tools 3.0.12-r0`); o extrator em Java (`Linux.java`) foi comparado com `tar xzf` em aarch64 e x86_64 (`diff -r` sem diferenças, 340 links simbólicos, ~100 ms). O PRoot oficial do Termux é compilado para o Android (bionic) e não roda na sandbox, então a execução do PRoot em si não foi exercitada aqui.
 
 ## O que não foi testado
 
+- **PRoot + Alpine num aparelho Android real (2.2)**: o `Linux.java` (extração do tar.gz, `ping`, `setup`, `run` pelo PRoot com `LD_LIBRARY_PATH`, `PROOT_LOADER` e timeout de 25 s), os pacotes oficiais do Termux em `jniLibs/lib/<abi>` e os três rootfs estão compilados e dentro do APK, mas **não foram executados num celular** (a sandbox não é Android e o PRoot do Termux é bionic). O que foi testado: o extrator (comparado com `tar`) e o rootfs (em `chroot`), além de toda a interface do app com a **prévia simulada** no navegador. No primeiro uso real, o app mostra "Preparando…" enquanto extrai o rootfs; se o PRoot não iniciar, o app mostra o erro em vez de fingir.
+- **Linux Mamute — prévia no navegador**: no computador de teste (e na prévia da ISO sem a ponte) os comandos são respondidos por um simulador embutido em `bridge.js` (`cat /etc/os-release`, `uname -a`, `apk --version`, `ls`, `free`, `df`, `pwd`, `whoami`, `id`, `echo`, `cd`, com `;` e `| head`). Quem responde de verdade é o Alpine no app Android.
+- **Temas Mint, Zorin e Cutefish Mamute**: as cores, papéis de parede, prévias do setup e a aplicação em Ajustes foram testados no Chromium; em WebViews mais antigos (Android 7–8) as variáveis CSS dos temas funcionam, mas o visual pode variar.
+- **Voz (TextToSpeech) e lanterna (câmera) da 2.2**: `Bridge.speak`/`stopSpeak` e `torch`/`hasTorch` foram compilados e testados com a ponte simulada; o TTS e o LED reais dependem do aparelho.
+- **Modo leitura no `BrowserActivity` (2.2)**: o botão e a extração foram compilados; o teste do modo leitura foi feito no Navegador em iframe, com uma página de teste local.
+- **ISO da 2.2.0**: gerada pelo workflow a partir da mesma pasta do app; o boot em QEMU não foi refeito nesta rodada.
 - **Navegador Mamute no aparelho Android (2.1)**: a `BrowserActivity` (WebView de verdade com abas, barra de endereço, voltar/avançar/recarregar, favoritos, histórico, botão de abrir no navegador externo e a ponte de Bluetooth/Wi‑Fi para as páginas) foi compilada e revisada no código, mas não executada num celular. No computador de teste e no ISO, o Navegador funciona dentro de um **iframe**: ele carrega páginas reais (o example.com abriu), mas não consegue ler a navegação interna da página — o histórico registra o endereço que você digitou ou tocou — e sites que proíbem abrir dentro de outro site (Google, por exemplo) mostram o painel "abrir fora" com o botão para o navegador externo.
 - **Bluetooth de verdade (2.1)**: ligar/desligar, listar pareados, escanear dispositivos BLE (8 s, sem filtro por nome) e as permissões novas foram compilados e testados só com a ponte Android simulada. Não há Bluetooth no computador de teste; o pareamento e o scan reais dependem do aparelho.
 - **Wi‑Fi real (2.1)**: o nome da rede (SSID) e o estado real do Wi‑Fi vêm do `WifiManager` no Android e o botão "Abrir Wi‑Fi do Android" chama os Ajustes do sistema — compilados, testados com a ponte simulada.

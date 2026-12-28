@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 844 390" preserveAspectRatio="xMidYMid slice">
+  <!-- Mamute OS 2.2 — "Cutefish Mamute": ondas claras e azuladas com bolhas suaves, inspirado no Cutefish OS (desenho próprio). -->
+  <defs>
+    <linearGradient id="cBg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#f7fbff"/><stop offset=".5" stop-color="#e3f0ff"/><stop offset="1" stop-color="#bfdcff"/>
+    </linearGradient>
+    <linearGradient id="cWave1" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#8dc4ff" stop-opacity=".55"/><stop offset="1" stop-color="#4c94f5" stop-opacity=".35"/>
+    </linearGradient>
+    <linearGradient id="cWave2" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#ffffff" stop-opacity=".8"/><stop offset="1" stop-color="#cfe4ff" stop-opacity=".5"/>
+    </linearGradient>
+    <linearGradient id="cOrb" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#9cc8ff"/>
+    </linearGradient>
+    <radialGradient id="cSun" cx=".22" cy=".2" r=".55">
+      <stop offset="0" stop-color="#ffffff" stop-opacity=".95"/><stop offset="1" stop-color="#ffffff" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <rect width="844" height="390" fill="url(#cBg)"/>
+  <rect width="844" height="390" fill="url(#cSun)"/>
+  <circle cx="676" cy="120" r="104" fill="url(#cOrb)" opacity=".55"/>
+  <circle cx="676" cy="120" r="104" fill="none" stroke="#ffffff" stroke-width="2" opacity=".7"/>
+  <circle cx="742" cy="70" r="26" fill="url(#cOrb)" opacity=".7"/>
+  <circle cx="620" cy="56" r="14" fill="url(#cOrb)" opacity=".6"/>
+  <path d="M0 250 C 130 190 250 210 370 250 S 560 310 700 250 S 820 220 844 232 L844 390 L0 390 Z" fill="url(#cWave2)"/>
+  <path d="M0 296 C 140 240 260 262 390 300 S 580 350 720 292 S 820 270 844 280 L844 390 L0 390 Z" fill="url(#cWave1)"/>
+  <path d="M0 336 C 150 300 280 320 400 346 S 600 380 730 338 S 830 320 844 326 L844 390 L0 390 Z" fill="#4c94f5" opacity=".35"/>
+  <path d="M0 250 C 130 190 250 210 370 250 S 560 310 700 250 S 820 220 844 232" fill="none" stroke="#ffffff" stroke-width="2.5" opacity=".85"/>
+  <g fill="#ffffff" opacity=".65">
+    <circle cx="150" cy="120" r="10"/><circle cx="196" cy="86" r="5"/><circle cx="250" cy="140" r="7"/><circle cx="330" cy="96" r="4"/>
+  </g>
+</svg>

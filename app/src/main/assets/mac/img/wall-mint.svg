@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 844 390" preserveAspectRatio="xMidYMid slice">
+  <!-- Mamute OS 2.2 — "Mint Mamute": inspirado na leveza e no verde do Linux Mint (desenho próprio). -->
+  <defs>
+    <linearGradient id="mSky" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#f4fbf6"/><stop offset=".45" stop-color="#d9f2e4"/><stop offset="1" stop-color="#a9dfc2"/>
+    </linearGradient>
+    <radialGradient id="mGlow" cx=".78" cy=".18" r=".7">
+      <stop offset="0" stop-color="#ffffff" stop-opacity=".85"/><stop offset=".55" stop-color="#e6fff1" stop-opacity=".25"/><stop offset="1" stop-color="#e6fff1" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="mLeaf" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#8fe0ae"/><stop offset="1" stop-color="#2f9e6a"/>
+    </linearGradient>
+    <linearGradient id="mLeaf2" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#b8efcf"/><stop offset="1" stop-color="#4bbd84"/>
+    </linearGradient>
+    <linearGradient id="mHill" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#5cc48f" stop-opacity=".55"/><stop offset="1" stop-color="#1f7f55" stop-opacity=".75"/>
+    </linearGradient>
+  </defs>
+  <rect width="844" height="390" fill="url(#mSky)"/>
+  <rect width="844" height="390" fill="url(#mGlow)"/>
+  <circle cx="690" cy="86" r="150" fill="#ffffff" opacity=".28"/>
+  <circle cx="690" cy="86" r="86" fill="#ffffff" opacity=".42"/>
+  <path d="M0 300 C 120 240 220 260 330 300 S 520 360 640 300 S 800 250 844 270 L844 390 L0 390 Z" fill="url(#mHill)"/>
+  <path d="M0 340 C 140 300 250 330 360 350 S 560 380 700 340 S 820 320 844 330 L844 390 L0 390 Z" fill="#1c7350" opacity=".55"/>
+  <g transform="translate(120 110) rotate(-24)">
+    <path d="M0 60 C 20 10 70 -10 120 0 C 110 50 70 90 20 92 C 10 92 4 80 0 60 Z" fill="url(#mLeaf)" opacity=".9"/>
+    <path d="M6 62 C 40 40 80 22 114 4" fill="none" stroke="#eafff2" stroke-width="2.4" opacity=".8"/>
+  </g>
+  <g transform="translate(215 175) rotate(32)">
+    <path d="M0 40 C 15 6 48 -6 82 0 C 74 34 46 62 12 62 C 6 62 2 52 0 40 Z" fill="url(#mLeaf2)" opacity=".85"/>
+    <path d="M4 42 C 28 26 54 14 78 4" fill="none" stroke="#f2fff8" stroke-width="2" opacity=".8"/>
+  </g>
+  <g transform="translate(640 250) rotate(-14)">
+    <path d="M0 50 C 16 12 56 -6 96 0 C 88 42 56 74 16 76 C 8 76 3 64 0 50 Z" fill="url(#mLeaf)" opacity=".55"/>
+  </g>
+  <circle cx="320" cy="90" r="4" fill="#ffffff" opacity=".7"/>
+  <circle cx="380" cy="60" r="2.5" fill="#ffffff" opacity=".6"/>
+  <circle cx="470" cy="120" r="3" fill="#ffffff" opacity=".55"/>
+</svg>

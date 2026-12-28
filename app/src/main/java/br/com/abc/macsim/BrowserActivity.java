@@ -34,6 +34,7 @@ import android.widget.EditText;
 import android.widget.FrameLayout;
 import android.widget.LinearLayout;
 import android.widget.ProgressBar;
+import android.widget.ScrollView;
 import android.widget.TextView;
 import android.widget.Toast;
 
@@ -52,7 +53,22 @@ public class BrowserActivity extends Activity {
     private EditText addr;
     private TextView title;
     private ProgressBar bar;
-    private TextView backBtn, fwdBtn, reloadBtn, closeBtn, homeBtn;
+    private TextView backBtn, fwdBtn, reloadBtn, closeBtn, homeBtn, readBtn, rdTitle;
+    /* v2.2.0 — Modo leitura: extrai o texto da página e mostra em tela limpa, sem menus nem anúncios */
+    private LinearLayout readerWrap;
+    private ScrollView readerScroll;
+    private TextView readerBody;
+    private boolean readerOn = false;
+    private int readerSp = 17;
+    private static final String READER_JS =
+        "(function(){try{var c=document.body.cloneNode(true);" +
+        "var bad=c.querySelectorAll('script,style,noscript,nav,header,footer,aside,form,iframe,svg,button,select,input,textarea,video,audio,canvas,figure,menu,[role=\"navigation\"],[role=\"banner\"],[role=\"contentinfo\"],[aria-hidden=\"true\"]');" +
+        "for(var i=0;i<bad.length;i++)bad[i].remove();" +
+        "var m=c.querySelector('article, main, [role=\"main\"]')||c;" +
+        "var t=(m.innerText||m.textContent||'').replace(/\\r/g,'');" +
+        "var ls=t.split('\\n').map(function(x){return x.replace(/\\s+/g,' ').trim();}).filter(function(x){return x.length>0;});" +
+        "return JSON.stringify({title:(document.title||'').trim(),lines:ls.slice(0,400)});" +
+        "}catch(e){return JSON.stringify({error:String(e)});}})()";
 
     @SuppressLint("SetJavaScriptEnabled")
     @Override
@@ -113,8 +129,10 @@ public class BrowserActivity extends Activity {
         top.addView(addr);
 
         homeBtn = navBtn("⌂", "Início", v -> { if (web != null) web.loadUrl(HOME); });
+        readBtn = navBtn("Aa", "Modo leitura", v -> toggleReader());
         closeBtn = navBtn("✕", "Fechar", v -> finish());
         top.addView(homeBtn);
+        top.addView(readBtn);
         top.addView(closeBtn);
         root.addView(top, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(42)));
 
@@ -154,7 +172,7 @@ public class BrowserActivity extends Activity {
         s.setSupportMultipleWindows(false);
         s.setMediaPlaybackRequiresUserGesture(true);
         s.setCacheMode(WebSettings.LOAD_DEFAULT);
-        s.setUserAgentString(s.getUserAgentString() + " MamuteOS/2.1");
+        s.setUserAgentString(s.getUserAgentString() + " MamuteOS/2.2");
         if (Build.VERSION.SDK_INT >= 26) {
             try { s.setSafeBrowsingEnabled(true); } catch (Exception ignored) {}
         }
@@ -178,6 +196,7 @@ public class BrowserActivity extends Activity {
             }
             @Override
             public void onPageStarted(WebView view, String url, android.graphics.Bitmap favicon) {
+                if (readerOn) closeReader();
                 if (addr != null && !addr.hasFocus()) addr.setText(url);
                 updateNav();
             }
@@ -211,6 +230,39 @@ public class BrowserActivity extends Activity {
             }
         });
         root.addView(web, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f));
+
+        // ---------------------------------------------------------------- modo leitura (v2.2.0)
+        readerWrap = new LinearLayout(this);
+        readerWrap.setOrientation(LinearLayout.VERTICAL);
+        readerWrap.setBackgroundColor(Color.parseColor("#0B0E14"));
+        readerWrap.setVisibility(View.GONE);
+        LinearLayout rdBar = new LinearLayout(this);
+        rdBar.setOrientation(LinearLayout.HORIZONTAL);
+        rdBar.setGravity(Gravity.CENTER_VERTICAL);
+        rdBar.setBackgroundColor(Color.parseColor("#11151F"));
+        rdBar.setPadding(dp(10), dp(3), dp(6), dp(3));
+        rdTitle = new TextView(this);
+        rdTitle.setTextColor(Color.parseColor("#9AA6BC"));
+        rdTitle.setTextSize(TypedValue.COMPLEX_UNIT_SP, 11);
+        rdTitle.setSingleLine(true);
+        rdTitle.setText("Modo leitura");
+        rdBar.addView(rdTitle, new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
+        TextView rdMinus = navBtn("A−", "Diminuir letra", v -> setReaderSize(readerSp - 2));
+        TextView rdPlus = navBtn("A+", "Aumentar letra", v -> setReaderSize(readerSp + 2));
+        rdBar.addView(rdMinus);
+        rdBar.addView(rdPlus);
+        readerWrap.addView(rdBar, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT));
+        readerScroll = new ScrollView(this);
+        readerScroll.setBackgroundColor(Color.parseColor("#0B0E14"));
+        readerBody = new TextView(this);
+        readerBody.setTextColor(Color.parseColor("#EAF0FF"));
+        readerBody.setTextSize(TypedValue.COMPLEX_UNIT_SP, readerSp);
+        readerBody.setLineSpacing(dp(4), 1f);
+        readerBody.setPadding(dp(22), dp(14), dp(22), dp(28));
+        readerBody.setTextIsSelectable(true);
+        readerScroll.addView(readerBody, new FrameLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT));
+        readerWrap.addView(readerScroll, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f));
+        root.addView(readerWrap, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f));
         setContentView(root);
 
         String url = null;
@@ -274,6 +326,54 @@ public class BrowserActivity extends Activity {
         b.setBackgroundColor(Color.parseColor("#1B2130"));
         b.setOnClickListener(click);
         return b;
+    }
+
+    private void setReaderSize(int sp) {
+        readerSp = Math.max(13, Math.min(28, sp));
+        if (readerBody != null) readerBody.setTextSize(TypedValue.COMPLEX_UNIT_SP, readerSp);
+    }
+
+    private void toast(String m) {
+        try { Toast.makeText(BrowserActivity.this, m, Toast.LENGTH_SHORT).show(); } catch (Exception ignored) {}
+    }
+
+    private void toggleReader() {
+        if (readerOn) { closeReader(); return; }
+        if (web == null || web.getUrl() == null) return;
+        web.evaluateJavascript(READER_JS, value -> {
+            try {
+                if (value == null || value.equals("null") || value.isEmpty()) { toast("Modo leitura indisponível nesta página"); return; }
+                String inner = new org.json.JSONArray("[" + value + "]").getString(0);
+                org.json.JSONObject o = new org.json.JSONObject(inner);
+                if (o.has("error")) { toast("Modo leitura indisponível nesta página"); return; }
+                org.json.JSONArray lines = o.optJSONArray("lines");
+                if (lines == null || lines.length() == 0) { toast("Pouco texto nesta página para o modo leitura"); return; }
+                StringBuilder sb = new StringBuilder();
+                for (int i = 0; i < lines.length(); i++) sb.append(lines.optString(i, "")).append("\n\n");
+                String text = sb.toString().trim();
+                if (text.length() < 60) { toast("Pouco texto nesta página para o modo leitura"); return; }
+                String ttl = o.optString("title", "");
+                String host = "";
+                try { host = Uri.parse(web.getUrl()).getHost(); } catch (Exception ignored) {}
+                if (host == null) host = "";
+                rdTitle.setText((ttl.isEmpty() ? "Modo leitura" : ttl) + (host.isEmpty() ? "" : "  ·  " + host));
+                readerBody.setText(text);
+                readerBody.setTextSize(TypedValue.COMPLEX_UNIT_SP, readerSp);
+                readerScroll.scrollTo(0, 0);
+                readerOn = true;
+                readerWrap.setVisibility(View.VISIBLE);
+                web.setVisibility(View.GONE);
+                if (bar != null) bar.setVisibility(View.GONE);
+                if (readBtn != null) readBtn.setTextColor(Color.parseColor("#5AA9FF"));
+            } catch (Exception e) { toast("Modo leitura indisponível nesta página"); }
+        });
+    }
+
+    private void closeReader() {
+        readerOn = false;
+        if (readerWrap != null) readerWrap.setVisibility(View.GONE);
+        if (web != null) web.setVisibility(View.VISIBLE);
+        if (readBtn != null) readBtn.setTextColor(Color.parseColor("#EAF0FF"));
     }
 
     private int dp(int v) {

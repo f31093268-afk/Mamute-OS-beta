@@ -91,7 +91,8 @@
   }
 
   function promptHtml(sess) {
-    return `<span class="p-user">${U.esc(sess.user)}</span><span class="p-sign">@</span><span class="p-host">${U.esc(sess.host)}</span> <span class="p-path">${U.esc(prettyPath(sess))}</span> <span class="p-sign">%</span> `;
+    const lx = !!(window.MamuteLinux && MamuteLinux.ready);
+    return `<span class="p-user">${U.esc(sess.user)}</span><span class="p-sign">@</span><span class="p-host">${U.esc(lx ? 'mamute-linux' : sess.host)}</span> <span class="p-path">${U.esc(prettyPath(sess))}</span> <span class="p-sign">${lx ? '$' : '%'}</span> `;
   }
 
   function mount(body, win, opts) {
@@ -282,6 +283,13 @@
       try { Store.set('terminalHistory', JSON.stringify(sess.history.slice(-300))); } catch (e) {}
     }
 
+    /* v2.2.0 — "linux <comando>": roda no Alpine Linux real (PRoot) e mostra a saída aqui; "linux" sem argumentos abre o app Linux Mamute. */
+    const lxWait = {}; let lxSeq = 0;
+    const offLx = Bus.on('native', (ev) => {
+      if (!ev || ev.event !== 'linux' || ev.type !== 'run') return;
+      const cb = lxWait[ev.id];
+      if (cb) { delete lxWait[ev.id]; cb(ev.result || { ok: false, error: 'sem resposta do Linux' }); }
+    });
     function runLine(line) {
       const trimmed = line.trim();
       // echo the command line
@@ -296,8 +304,7 @@
       histIdx = sess.history.length;
       draft = '';
 
-      let res;
-      try { res = Shell.run(line, sess); } catch (e) { res = { output: `\x1b[31mzsh: erro interno: ${U.esc(String(e && e.message || e))}\x1b[0m\n`, code: 1, open: [] }; }
+      const finish = (res) => {
       if (res.clear) outEl.innerHTML = '';
       if (res.output) printAnsi(res.output);
       if (res.open && res.open.length) {
@@ -320,6 +327,30 @@
       if (tabs[cur].title !== base) { tabs[cur].title = base; renderTabs(); updateTitle(); }
       syncTab();
       scrollDown();
+      };
+      const internal = () => { try { return Shell.run(line, sess); } catch (e) { return { output: `\x1b[31mzsh: erro interno: ${U.esc(String(e && e.message || e))}\x1b[0m\n`, code: 1, open: [] }; } };
+      if (/^linux(\s|$)/.test(trimmed)) {
+        const sub = trimmed.replace(/^linux\s*/, '').trim();
+        if (!sub || sub === 'sh' || sub === 'shell' || sub === 'app') { WM.open('linux'); finish({ output: '' }); return; }
+        const ping = (window.Native && typeof Native.linuxPing === 'function') ? Native.linuxPing() : null;
+        if (!ping || !ping.ok || !ping.supported) { finish({ output: '\x1b[31mLinux Mamute: indisponível neste aparelho.\x1b[0m\n' }); return; }
+        if (!ping.installed) { finish({ output: '\x1b[33mO Linux Mamute ainda não foi preparado. Abra o app Linux Mamute uma vez para extrair o Alpine (só na primeira vez).\x1b[0m\n' }); return; }
+        const id = 'term-' + (++lxSeq) + '-' + Date.now();
+        const timer = setTimeout(() => { if (lxWait[id]) { delete lxWait[id]; finish({ output: '\x1b[31mLinux Mamute: tempo esgotado.\x1b[0m\n' }); } }, 30000);
+        lxWait[id] = (r) => {
+          clearTimeout(timer);
+          if (!r || !r.ok) { finish({ output: '\x1b[31mLinux Mamute: ' + U.esc(String((r && r.error) || 'falhou')) + '\x1b[0m\n' }); return; }
+          const clean = String(r.out == null ? '' : r.out).replace(/\x1b/g, '');
+          finish({ output: clean + (r.code ? '\x1b[33m[código ' + r.code + ']\x1b[0m\n' : '') });
+        };
+        Native.linuxRun(id, sub, '/root');
+        return;
+      }
+      if (window.MamuteLinux && MamuteLinux.wants(line)) {
+        MamuteLinux.exec(line, sess).then((r) => finish(r || internal()), () => finish(internal()));
+        return;
+      }
+      finish(internal());
     }
 
     function cancelLine() {
@@ -486,7 +517,7 @@
       onResize() { measureCols(); },
       onFocus() { refreshPrompt(); },
       onReopen(o) { if (o && o.cwd) { sess.cwd = FS.normalize(o.cwd); refreshPrompt(); } },
-      onClose() { if (voiceSession && window.Native && Native.voiceStop) window.Native.voiceStop(voiceSession); voiceSession = null; offVoice(); offFocus(); offStore(); return true; },
+      onClose() { if (voiceSession && window.Native && Native.voiceStop) window.Native.voiceStop(voiceSession); voiceSession = null; offVoice(); offLx(); offFocus(); offStore(); return true; },
       onBack() { return false; },
       run: runLine,
       newTab, closeTab, copyOut, pasteLine,

@@ -14,8 +14,8 @@
 set -euo pipefail
 cd "$(dirname "$0")"
 
-VERSION_NAME="${VERSION_NAME:-2.1.0}"
-VERSION_CODE="${VERSION_CODE:-9}"
+VERSION_NAME="${VERSION_NAME:-2.2.0}"
+VERSION_CODE="${VERSION_CODE:-10}"
 GITHUB_REPO="${GITHUB_REPO:-f31093268-afk/Mamute-OS-beta}"
 MIN_SDK=24
 TARGET_SDK=34
@@ -82,6 +82,13 @@ find "$B/classes" -name '*.class' > "$B/classes.txt"
 
 echo "==> empacotando classes.dex"
 ( cd "$B/dex" && zip -q -j "$OLDPWD/$B/base.apk" classes.dex )
+# v2.2.0: bibliotecas nativas do Linux embutido (proot + loader + libs do Termux, e
+# libs do projeto) vão em lib/<abi>/ sem compressão; o Android extrai para
+# nativeLibraryDir (o único lugar de onde o app pode executar código no Android 10+).
+if [ -d "$APP/jniLibs" ]; then
+  echo "==> empacotando libs nativas (jniLibs)"
+  ( cd "$APP/jniLibs" && find lib -type f | sort | zip -q -0 -@ "$OLDPWD/$B/base.apk" )
+fi
 
 echo "==> zipalign"
 "$BT/zipalign" -f -p 4 "$B/base.apk" "$B/aligned.apk"

@@ -18,6 +18,17 @@ const Setup = (() => {
     ['blue', '#0A84FF'], ['purple', '#BF5AF2'], ['pink', '#FF375F'], ['red', '#FF453A'],
     ['orange', '#FF9F0A'], ['yellow', '#FFD60A'], ['green', '#30D158'], ['graphite', '#8E8E93'],
   ];
+  /* v2.2.0 — temas com prévia ao vivo: Claro/Escuro, Futuro, Mamute e os inspirados no Linux (Mint, Zorin e Cutefish Mamute). */
+  const THEMES = [
+    ['light', 'Claro', 'Cutefish', { skin: 'classic', dark: false, accent: 'blue', wall: 'cutefish' }],
+    ['dark', 'Escuro', 'Noite', { skin: 'classic', dark: true, accent: 'blue', wall: 'futuro' }],
+    ['mint', 'Mint', 'Mint Mamute', { skin: 'mint', dark: false, accent: 'blue', wall: 'mint' }],
+    ['zorin', 'Zorin', 'Zorin Mamute', { skin: 'zorin', dark: true, accent: 'blue', wall: 'zorin' }],
+    ['cutefish', 'Cutefish', 'Cutefish Mamute', { skin: 'cutefish', dark: false, accent: 'blue', wall: 'cutefish' }],
+    ['futuro', 'Futuro', 'Mamute', { skin: 'futuro', dark: true, accent: 'blue', wall: 'futuro' }],
+    ['mamute', 'Mamute', 'Âmbar', { skin: 'mamute', dark: false, accent: 'blue', wall: 'mar' }],
+  ];
+  const TH = {}; THEMES.forEach((t) => { TH[t[0]] = t[3]; });
   let step = 0;
   let draft = null;
   let opts = {};
@@ -26,11 +37,15 @@ const Setup = (() => {
 
   function defaults() {
     const hasPass = !!Store.get('passwordEnabled');
+    const curSkin = Store.get('skin') || 'classic';
+    const theme = (curSkin !== 'classic' && TH[curSkin]) ? curSkin : (Store.get('dark') ? 'dark' : 'light');
     return {
       fullName: Store.get('fullName') && Store.get('fullName') !== 'Usuário' ? Store.get('fullName') : '',
       username: Store.get('username') || 'usuario',
       avatar: Number(Store.get('avatar')) || 0,
-      dark: !!Store.get('dark'),
+      theme,
+      skin: TH[theme].skin,
+      dark: TH[theme].dark,
       wallpaper: Store.get('wallpaper') || 'futuro',
       accent: Store.get('accent') || 'blue',
       passwordEnabled: opts.reopen ? hasPass : false,
@@ -76,7 +91,7 @@ const Setup = (() => {
       if (av) draft.avatar = Number(av.dataset.av) || 0;
     } else if (step === 2) {
       const th = q('.su-theme.on');
-      if (th) draft.dark = th.dataset.theme === 'dark';
+      if (th && TH[th.dataset.theme]) { draft.theme = th.dataset.theme; draft.skin = TH[draft.theme].skin; draft.dark = TH[draft.theme].dark; }
       const wp = q('.su-wall.on');
       if (wp) draft.wallpaper = wp.dataset.wall;
       const ac = q('.su-acc.on');
@@ -133,7 +148,8 @@ const Setup = (() => {
       username,
       avatar: draft.avatar,
       dark: draft.dark,
-      skin: draft.dark ? Store.get('skin') : 'classic',
+      skin: (TH[draft.theme] || TH.light).skin,
+      dark: !!(TH[draft.theme] || TH.light).dark,
       wallpaper: draft.wallpaper,
       accent: draft.accent,
       passwordEnabled: !!draft.passwordEnabled,
@@ -157,7 +173,7 @@ const Setup = (() => {
     if (step === 0) {
       return `<div class="su-hero">
           <div class="su-logo">${Icons.mammoth()}</div>
-          <span class="su-eyebrow">Mamute OS 1.3</span>
+          <span class="su-eyebrow">Mamute OS 2.2</span>
           <h1>Bem-vindo ao seu computador de bolso</h1>
           <p>O Mamute OS roda inteiro dentro do seu celular. Arquivos, notas, fotos e ajustes ficam só neste aparelho, dentro da pasta <b>Mamute OS</b>.</p>
           <div class="su-feats">
@@ -165,6 +181,7 @@ const Setup = (() => {
             <span>${Icons.sym('store')}Loja Mamute</span>
             <span>${Icons.sym('sparkles')}Freefall Mamute</span>
             <span>${Icons.sym('terminal')}Terminal funcional</span>
+            <span>${Icons.app('linux')}Linux real dentro do Android</span>
           </div>
         </div>`;
     }
@@ -180,13 +197,19 @@ const Setup = (() => {
         </div>`;
     }
     if (step === 2) {
+      const theme = TH[draft.theme] ? draft.theme : 'light';
+      const d = TH[theme];
+      const wpick = WALLPAPERS[draft.wallpaper] || WALLPAPERS[d.wall] || WALLPAPERS.futuro || Object.values(WALLPAPERS)[0];
       const walls = Object.entries(WALLPAPERS).map(([id, w]) => `<button type="button" class="su-wall${id === draft.wallpaper ? ' on' : ''}" data-wall="${id}" style="background-image:url('${w.src}')"><span>${esc(w.name)}</span></button>`).join('');
-      return `<div class="su-head"><span class="su-eyebrow">Passo 3 de 5</span><h2>Deixe com a sua cara</h2><p>Dá para trocar tudo depois em Ajustes Mamute.</p></div>
+      const themes = THEMES.map(([id, label, sub]) => `<button type="button" class="su-theme${id === theme ? ' on' : ''}" data-theme="${id}"><i class="su-mini ${id === 'light' || id === 'dark' ? id : id}"></i><span>${esc(label)}</span><small>${esc(sub)}</small></button>`).join('');
+      return `<div class="su-head"><span class="su-eyebrow">Passo 3 de 5</span><h2>Escolha o visual</h2><p>Prévia ao vivo: toque em um tema e veja o Mamute OS mudar na hora. Dá para trocar tudo depois em Ajustes Mamute.</p></div>
         <div class="su-visual">
-          <div class="su-themes">
-            <button type="button" class="su-theme${!draft.dark ? ' on' : ''}" data-theme="light"><i class="su-mini light"></i><span>Claro</span><small>Cutefish</small></button>
-            <button type="button" class="su-theme${draft.dark ? ' on' : ''}" data-theme="dark"><i class="su-mini dark"></i><span>Escuro</span><small>Noite</small></button>
+          <div class="su-prev" data-pv="${esc(theme)}" style="background-image:url('${wpick.src}')" aria-label="Prévia do tema ${esc(theme)}">
+            <div class="su-prev-bar"><i></i><i></i><i></i><i></i></div>
+            <div class="su-prev-win"><b></b><span></span><span></span></div>
+            <div class="su-prev-dock"><i></i><i></i><i></i><i></i></div>
           </div>
+          <div class="su-themes">${themes}</div>
           <div class="su-walls">${walls}</div>
           <div class="su-accs">${ACC.map(([id, c]) => `<button type="button" class="su-acc${id === draft.accent ? ' on' : ''}" data-acc="${id}" style="--c:${c}" aria-label="Cor ${id}"></button>`).join('')}</div>
         </div>`;
@@ -240,7 +263,7 @@ const Setup = (() => {
       draft.avatar = Number(b.dataset.av);
       render();
     });
-    el.querySelectorAll('.su-theme').forEach((b) => b.onclick = () => { readStep(); draft.dark = b.dataset.theme === 'dark'; render(); });
+    el.querySelectorAll('.su-theme').forEach((b) => b.onclick = () => { readStep(); const id = b.dataset.theme; if (!TH[id]) return; draft.theme = id; draft.skin = TH[id].skin; draft.dark = TH[id].dark; draft.accent = TH[id].accent; draft.wallpaper = TH[id].wall; render(); });
     el.querySelectorAll('.su-wall').forEach((b) => b.onclick = () => { readStep(); draft.wallpaper = b.dataset.wall; render(); });
     el.querySelectorAll('.su-acc').forEach((b) => b.onclick = () => { readStep(); draft.accent = b.dataset.acc; render(); });
     el.querySelectorAll('.su-pass-choice').forEach((b) => b.onclick = () => { readStep(); draft.passwordEnabled = b.dataset.pass === 'yes'; render(); });

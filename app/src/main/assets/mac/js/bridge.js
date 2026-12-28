@@ -52,12 +52,12 @@ function makeMockNative() {
     deviceInfo() {
       return JSON.stringify({ model: 'Pixel 8 (pré-visualização)', manufacturer: 'Google', brand: 'google', device: 'shiba', product: 'shiba', hardware: 'shiba', board: 'shiba', android: '15', sdk: 35, patch: '2025-01-05', kernel: '6.1.0', uptime: Date.now() % 86400000, locale: 'pt_BR', ramTotal: 8 * 1024 ** 3, ramAvail: 4 * 1024 ** 3, cores: 8, abi: 'arm64-v8a', abis: ['arm64-v8a', 'armeabi-v7a'], screenW: 1080, screenH: 2400, density: 2.75, densityDpi: 440, batteryLevel: 86, batteryCharging: false, batteryTemp: 31.5, webview: 'Chrome/130', deviceTotal: 128 * 1024 ** 3, deviceFree: 64 * 1024 ** 3, appData: 148 * 1024 ** 2, sandbox: 24 * 1024 ** 2, mamutePath: '/Android/data/br.com.abc.macsim/files/Mamute OS', mamuteSize: 24 * 1024 ** 2, external: true });
     },
-    appInfo() { return JSON.stringify({ versionName: '2.1.0', versionCode: 9, package: 'br.com.abc.macsim', repo: 'f31093268-afk/Mamute-OS-beta', canInstall: true, installed: Date.now() - 86400000 }); },
+    appInfo() { return JSON.stringify({ versionName: '2.2.0', versionCode: 10, package: 'br.com.abc.macsim', repo: 'f31093268-afk/Mamute-OS-beta', canInstall: true, installed: Date.now() - 86400000 }); },
     canInstallPackages() { return true; },
     updateCheck() {
       setTimeout(() => {
         const has = localStorage.getItem('abcmock:hasUpdate') === '1';
-        M._emit({ event: 'check', ok: true, hasUpdate: has, latestVersion: has ? '2.2.0' : '2.1.0', latestTag: has ? 'v2.2.0' : 'v2.1.0', currentVersion: '2.1.0', notes: has ? 'Novidades desta versão:\n• Navegador Mamute integrado, com abas, favoritos e histórico\n• Terminal Mamute repaginado, com muito mais comandos\n• Mais apps: Adesivos, Compras, Hábitos, Pomodoro, Diário, Finanças, Senhas, Livros, Jogos e mais' : '', apkUrl: 'mock://update.apk', apkName: has ? 'Mamute-v2.2.0.apk' : 'Mamute-v2.1.0.apk', apkSize: 19000000, htmlUrl: 'https://github.com/f31093268-afk/Mamute-OS-beta/releases' });
+        M._emit({ event: 'check', ok: true, hasUpdate: has, latestVersion: has ? '2.3.0' : '2.2.0', latestTag: has ? 'v2.3.0' : 'v2.2.0', currentVersion: '2.2.0', notes: has ? 'Novidades desta versão:\n• Navegador Mamute integrado, com abas, favoritos e histórico\n• Terminal Mamute repaginado, com muito mais comandos\n• Mais apps: Adesivos, Compras, Hábitos, Pomodoro, Diário, Finanças, Senhas, Livros, Jogos e mais' : '', apkUrl: 'mock://update.apk', apkName: has ? 'Mamute-v2.2.0.apk' : 'Mamute-v2.1.0.apk', apkSize: 19000000, htmlUrl: 'https://github.com/f31093268-afk/Mamute-OS-beta/releases' });
       }, 700);
     },
     updateDownload(url, name, digest) {
@@ -128,6 +128,52 @@ function makeMockNative() {
     bluetoothEnable() {},
     openWifiSettings() {},
     openBluetoothSettings() {},
+    /* v2.2.0 — voz e lanterna: no app Android usam o TTS e o flash de verdade. */
+    speak(text, rate) { setTimeout(() => M._emit({ event: 'speak', ok: true, preview: true, text: String(text || '').slice(0, 60) }), 40); },
+    stopSpeak() { setTimeout(() => M._emit({ event: 'speak', ok: true, stopped: true }), 20); },
+    torch(on) { return JSON.stringify({ ok: true, on: !!on, preview: true }); },
+    hasTorch() { return 'true'; },
+    /* v2.2.0 — Linux Mamute (PRoot + Alpine): no Android roda o Alpine de verdade; na prévia simulamos o básico. */
+    linuxPing() { return JSON.stringify({ ok: true, android: false, supported: true, abi: 'arm64-v8a', arch: 'aarch64', os: 'Alpine Linux 3.25.1', kernel: 'prévia', shell: '/bin/sh', installed: M._lxInstalled, proot: false, size: M._lxInstalled ? 14500000 : 0, free: 0, root: '/Mamute OS/Linux/arm64-v8a/rootfs' }); },
+    linuxSetup(id) { setTimeout(() => { M._lxInstalled = true; M._emit({ event: 'linux', type: 'setup', id: id, result: { ok: true, installed: true, abi: 'arm64-v8a', arch: 'aarch64', os: 'Alpine Linux 3.25.1', ms: 1800, files: 84, bytes: 13000000, size: 14500000, free: 0, preview: true } }); }, 700); },
+    linuxRun(id, cmd, cwd) {
+      const wd0 = cwd || '/root';
+      const one = (c, wd) => {
+        const R = (out, code, newCwd) => ({ ok: true, out: out, code: code || 0, cwd: newCwd || wd, ms: 40, timedOut: false, preview: true });
+        if (/cat\s+\/etc\/os-release/.test(c)) return R('NAME="Alpine Linux"\nID=alpine\nVERSION_ID=3.25.1\nPRETTY_NAME="Alpine Linux v3.25"\nHOME_URL="https://alpinelinux.org/"\nBUG_REPORT_URL="https://gitlab.alpinelinux.org/alpine/aports/-/issues"');
+        if (/uname\s+-a/.test(c)) return R('Linux mamute 6.1.0-mamute #1 SMP PREEMPT aarch64 Linux (prévia no navegador)');
+        if (/apk\s+--version/.test(c)) return R('apk-tools 3.0.12-r0, compiled for aarch64.');
+        if (/^ls\s+\/home\/mamute/.test(c)) return R('total 0\ndrwxr-xr-x    2 root     root             0 Jan  1 00:00 .\n(na prévia a pasta “Mamute OS/Linux” do Arquivos aparece aqui)');
+        if (/^ls\s+-la\s+\/home\/mamute/.test(c)) return R('total 0\ndrwxr-xr-x    2 root     root             0 Jan  1 00:00 .');
+        if (/^ls(\s+-la)?\s*\/?\s*$/.test(c)) return R('bin\ndev\netc\nhome\nlib\nmedia\nmnt\nopt\nproc\nroot\nrun\nsbin\nsys\ntmp\nusr\nvar');
+        if (/^free/.test(c)) return R('              total        used        free      shared  buff/cache   available\nMem:        3800000     1200000     2100000       20000      500000     2300000\nSwap:             0           0           0');
+        if (/^df/.test(c)) return R('Filesystem           1K-blocks      Used Available Use% Mounted on\n/dev/block/dm-4        15000000   5000000  10000000  33% /\ntmpfs                  1900000         0   1900000   0% /tmp');
+        if (/^pwd\s*$/.test(c)) return R(wd);
+        if (/^whoami\s*$/.test(c)) return R('root');
+        if (/^id\s*$/.test(c)) return R('uid=0(root) gid=0(root) groups=0(root)');
+        if (/^echo\s+/.test(c)) return R(c.replace(/^echo\s+/, '').replace(/^["']|["']$/g, ''));
+        if (/^cd\s+(\S+)/.test(c)) { let d = c.match(/^cd\s+(\S+)/)[1]; if (d === '/home/mamute' || d === '~/mamute') d = '/home/mamute'; else if (d === '~' || d === '/root') d = '/root'; else if (d[0] !== '/') d = (wd === '/' ? '' : wd) + '/' + d; return R('', 0, d); }
+        return R('sh: ' + c.split(/\s+/)[0] + ': not found\n(prévia no navegador: no app Android quem responde é o Alpine Linux de verdade)', 127);
+      };
+      const out = [];
+      let cur = wd0, code = 0;
+      String(cmd || '').split(';').forEach((part) => {
+        let c = part.trim();
+        if (!c) return;
+        let head = 0;
+        const m = c.match(/^(.*?)\s*\|\s*head\s+-n?\s*(\d+)\s*$/);
+        if (m) { c = m[1].trim(); head = parseInt(m[2], 10) || 0; }
+        const r = one(c, cur);
+        if (r.cwd) cur = r.cwd;
+        code = r.code;
+        let o = r.out;
+        if (head > 0) o = o.split('\n').slice(0, head).join('\n');
+        if (o) out.push(o);
+      });
+      const res = { ok: true, out: out.join('\n'), code: code, cwd: cur, ms: 40, timedOut: false, preview: true };
+      setTimeout(() => M._emit({ event: 'linux', type: 'run', id: id, result: res }), 60);
+    },
+    _lxInstalled: false,
     _emit(o) { if (window.__nativeEvent) window.__nativeEvent(JSON.stringify(o)); },
   };
   return M;
@@ -162,7 +208,7 @@ const Native = {
   fsUsage(path) { return this._json(window.Native.fsUsage(path), { ok: false, error: 'ponte indisponível' }); },
 
   deviceInfo() { return this._json(window.Native.deviceInfo(), {}); },
-  appInfo() { return this._json(window.Native.appInfo(), { versionName: '2.1.0', versionCode: 9, repo: 'f31093268-afk/Mamute-OS-beta' }); },
+  appInfo() { return this._json(window.Native.appInfo(), { versionName: '2.2.0', versionCode: 10, repo: 'f31093268-afk/Mamute-OS-beta' }); },
   canInstallPackages() { try { return !!window.Native.canInstallPackages(); } catch (e) { return true; } },
 
   updateCheck() { try { window.Native.updateCheck(); } catch (e) { Bus.emit('native', { event: 'check', ok: false, error: 'Não foi possível iniciar a verificação.' }); } },
@@ -202,6 +248,23 @@ const Native = {
     try { this._orientation = mode; window.Native.setOrientation(mode); }
     catch (e) { try { window.__orientation = mode; } catch (e2) {} }
   },
+  /* v2.2.0 — voz (TTS do aparelho) e lanterna (flash traseiro) */
+  speak(text, rate) { try { if (window.Native.speak) window.Native.speak(String(text == null ? '' : text), Number(rate) || 1); } catch (e) {} },
+  stopSpeak() { try { if (window.Native.stopSpeak) window.Native.stopSpeak(); } catch (e) {} },
+  torch(on) {
+    try {
+      if (!window.Native.torch) return { ok: false, error: 'Lanterna indisponível neste aparelho' };
+      return this._json(window.Native.torch(!!on), { ok: false, error: 'Lanterna indisponível neste aparelho' });
+    } catch (e) { return { ok: false, error: 'Lanterna indisponível neste aparelho' }; }
+  },
+  hasTorch() { try { return window.Native.hasTorch ? String(window.Native.hasTorch()) === 'true' : false; } catch (e) { return false; } },
+  /* v2.2.0 — Linux Mamute (PRoot + Alpine). ping devolve objeto; setup/run avisam por evento 'linux'. */
+  linuxPing() {
+    try { return this._json(window.Native.linuxPing ? window.Native.linuxPing() : null, { ok: false, supported: false, installed: false, error: 'Linux indisponível neste aparelho' }); }
+    catch (e) { return { ok: false, supported: false, installed: false, error: String(e) }; }
+  },
+  linuxSetup(id) { try { if (window.Native.linuxSetup) { window.Native.linuxSetup(String(id)); return true; } } catch (e) {} return false; },
+  linuxRun(id, cmd, cwd) { try { if (window.Native.linuxRun) { window.Native.linuxRun(String(id), String(cmd), String(cwd || '/root')); return true; } } catch (e) {} return false; },
 };
 
 /* ------------------------------------------------------------------ Store */

@@ -13,6 +13,7 @@ const Icons = (() => {
     plus: '<path d="M12 5.2v13.6M5.2 12h13.6"/>',
     minus: '<path d="M5.2 12h13.6"/>',
     check: '<path d="M5 12.8l4.6 4.6L19.2 7.2"/>',
+    bulb: '<path d="M9.2 18h5.6M10.4 21h3.2M12 3.4a6.4 6.4 0 0 0-3.8 11.5c.5.4.9 1 .9 1.7h5.8c0-.7.4-1.3.9-1.7A6.4 6.4 0 0 0 12 3.4z"/>',
     chevronLeft: '<path d="M14.8 5.4L8.2 12l6.6 6.6"/>',
     chevronRight: '<path d="M9.2 5.4L15.8 12l-6.6 6.6"/>',
     chevronUp: '<path d="M5.4 14.8L12 8.2l6.6 6.6"/>',
@@ -578,6 +579,98 @@ const Icons = (() => {
     <text x="47" y="63" text-anchor="middle" font-family="system-ui,-apple-system,sans-serif" font-weight="800" font-size="20" letter-spacing=".4" fill="#D32F2F">PDF</text>
   `, { gloss: 0.3 });
 
+  /* ---- v2.2.0: ícones dos 17 apps novos (utilitários, educação, música, acessibilidade e jogos) ---- */
+  defs.voz = base([['0', '#FFB199'], ['.5', '#FF5E7E'], ['1', '#A3185A']], `
+    <rect x="39" y="16" width="18" height="34" rx="9" fill="#fff"/>
+    <path d="M30 42a18 18 0 0 0 36 0" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round"/>
+    <path d="M48 60v10M38 72h20" stroke="#fff" stroke-width="5" stroke-linecap="round"/>
+    <path d="M72 26c5 5 5 15 0 20M80 20c9 9 9 27 0 36" fill="none" stroke="rgba(255,255,255,.75)" stroke-width="4" stroke-linecap="round"/>
+  `, { gloss: 0.3 });
+  defs.piano = base([['0', '#4A5B82'], ['.5', '#1A2338'], ['1', '#06080F']], `
+    <rect x="16" y="28" width="64" height="42" rx="7" fill="#F7FAFF"/>
+    <path d="M29 28v42M42 28v42M55 28v42M68 28v42" stroke="#C9D2E3" stroke-width="2"/>
+    <path d="M26 28h6v24h-6zM39 28h6v24h-6zM52 28h6v24h-6zM65 28h6v24h-6z" fill="#0E1320"/>
+    <rect x="16" y="66" width="64" height="4" rx="2" fill="#9AA8C4"/>
+  `, { gloss: 0.28 });
+  defs.morse = base([['0', '#7DF3E1'], ['.5', '#12A594'], ['1', '#065A5A']], `
+    <rect x="14" y="32" width="68" height="34" rx="11" fill="rgba(6,30,40,.35)"/>
+    <circle cx="25" cy="49" r="3.6" fill="#fff"/><circle cx="34" cy="49" r="3.6" fill="#fff"/><circle cx="43" cy="49" r="3.6" fill="#fff"/>
+    <rect x="50" y="45" width="12" height="8" rx="4" fill="#fff"/><rect x="64" y="45" width="12" height="8" rx="4" fill="#FFE27A"/>
+  `, { gloss: 0.3 });
+  defs.ceu = base([['0', '#31478A'], ['.5', '#16224C'], ['1', '#070B1E']], `
+    <path d="M60 20a27 27 0 1 0 20 44 21 21 0 1 1-20-44z" fill="#FFF1B8"/>
+    <circle cx="70" cy="28" r="2.6" fill="#fff"/><circle cx="78" cy="40" r="1.9" fill="#fff"/><circle cx="30" cy="24" r="1.7" fill="#fff"/><circle cx="22" cy="38" r="1.3" fill="#fff"/>
+  `, { gloss: 0.26 });
+  defs.respiro = base([['0', '#9BF7D2'], ['.5', '#16B48A'], ['1', '#065A4E']], `
+    <circle cx="48" cy="46" r="29" fill="none" stroke="rgba(255,255,255,.32)" stroke-width="4"/>
+    <circle cx="48" cy="46" r="20" fill="none" stroke="rgba(255,255,255,.62)" stroke-width="4"/>
+    <circle cx="48" cy="46" r="10" fill="#fff"/>
+  `, { gloss: 0.3 });
+  defs.agua = base([['0', '#9BE8FF'], ['.5', '#1D9BF0'], ['1', '#0A3F8F']], `
+    <path d="M48 14c10 14 20 24 20 36a20 20 0 0 1-40 0c0-12 10-22 20-36z" fill="#fff"/>
+    <path d="M38 50c0 7 4 12 10 13" fill="none" stroke="#7FD3FF" stroke-width="4" stroke-linecap="round"/>
+  `, { gloss: 0.32 });
+  defs.flash = base([['0', '#FFE98A'], ['.5', '#FFB61A'], ['1', '#9A5A00']], `
+    <rect x="24" y="24" width="36" height="46" rx="7" fill="rgba(255,255,255,.55)" transform="rotate(-10 42 47)"/>
+    <rect x="34" y="24" width="38" height="48" rx="7" fill="#fff"/>
+    <path d="M53 35l2.6 9.6L65 48l-9.4 2.6L53 60l-2.6-9.4L41 48l9.4-3.4z" fill="#FF9F1A"/>
+  `, { gloss: 0.3 });
+  defs.matematica = base([['0', '#B7A6FF'], ['.5', '#6C4DE0'], ['1', '#2A1670']], `
+    <path d="M22 30h16M30 22v16" stroke="#fff" stroke-width="6" stroke-linecap="round"/>
+    <path d="M56 23l13 13M69 23L56 36" stroke="#fff" stroke-width="6" stroke-linecap="round"/>
+    <path d="M22 58h16M22 69h16" stroke="#FFE27A" stroke-width="6" stroke-linecap="round"/>
+    <path d="M52 62h20" stroke="#FFE27A" stroke-width="4.4" stroke-linecap="round"/>
+    <circle cx="62" cy="53" r="3.4" fill="#FFE27A"/><circle cx="62" cy="71" r="3.4" fill="#FFE27A"/>
+  `, { gloss: 0.3 });
+  defs.bases = base([['0', '#8FD8FF'], ['.5', '#3A6FE0'], ['1', '#16206E']], `
+    <rect x="14" y="24" width="72" height="24" rx="7" fill="rgba(255,255,255,.16)"/>
+    <text x="50" y="42" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace" font-weight="800" font-size="17" fill="#fff">1010</text>
+    <rect x="14" y="53" width="72" height="24" rx="7" fill="rgba(255,255,255,.16)"/>
+    <text x="50" y="71" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace" font-weight="800" font-size="17" fill="#FFE27A">FF</text>
+  `, { gloss: 0.3 });
+  defs.xclock = base([['0', '#F0CE96'], ['.5', '#A9702F'], ['1', '#4A2A10']], `
+    <circle cx="46" cy="48" r="27" fill="#FFF8EA" stroke="#6B3F14" stroke-width="5"/>
+    <path d="M46 31v18l12 7" fill="none" stroke="#2A1A0C" stroke-width="5" stroke-linecap="round"/>
+    <path d="M46 14v6M80 48h-6M46 82v-6M12 48h6" stroke="#FFE6B0" stroke-width="4" stroke-linecap="round"/>
+  `, { gloss: 0.3 });
+  defs.lanterna = base([['0', '#5B6B8C'], ['.5', '#222B44'], ['1', '#0A0E1C']], `
+    <path d="M52 36l30-16v52L52 56z" fill="#FFE27A" opacity=".55"/>
+    <rect x="18" y="37" width="26" height="22" rx="6" fill="#E8EEF9"/>
+    <rect x="42" y="33" width="11" height="30" rx="4" fill="#FFD35C"/>
+    <path d="M24 44h12" stroke="#9AA8C4" stroke-width="3" stroke-linecap="round"/>
+  `, { gloss: 0.28 });
+  defs.cifra = base([['0', '#7BF0C2'], ['.5', '#159C78'], ['1', '#064A3C']], `
+    <rect x="13" y="29" width="74" height="38" rx="11" fill="rgba(4,40,34,.35)"/>
+    <text x="29" y="55" text-anchor="middle" font-family="system-ui,-apple-system,sans-serif" font-weight="800" font-size="22" fill="#fff">A</text>
+    <path d="M41 48h14m-5-5l5 5-5 5" fill="none" stroke="#FFE27A" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/>
+    <text x="68" y="55" text-anchor="middle" font-family="system-ui,-apple-system,sans-serif" font-weight="800" font-size="22" fill="#FFE27A">D</text>
+  `, { gloss: 0.3 });
+  defs.termo = base([['0', '#8EF0A8'], ['.5', '#1E9E57'], ['1', '#0A4A2C']], `
+    <rect x="15" y="28" width="12" height="12" rx="3" fill="#3BC46B"/><rect x="29" y="28" width="12" height="12" rx="3" fill="#E8B923"/><rect x="43" y="28" width="12" height="12" rx="3" fill="#8A94A6"/><rect x="57" y="28" width="12" height="12" rx="3" fill="#3BC46B"/><rect x="71" y="28" width="12" height="12" rx="3" fill="#8A94A6"/>
+    <rect x="15" y="43" width="12" height="12" rx="3" fill="#8A94A6"/><rect x="29" y="43" width="12" height="12" rx="3" fill="#3BC46B"/><rect x="43" y="43" width="12" height="12" rx="3" fill="#E8B923"/><rect x="57" y="43" width="12" height="12" rx="3" fill="#8A94A6"/><rect x="71" y="43" width="12" height="12" rx="3" fill="#3BC46B"/>
+    <rect x="15" y="58" width="12" height="12" rx="3" fill="none" stroke="rgba(255,255,255,.5)" stroke-width="1.6"/><rect x="29" y="58" width="12" height="12" rx="3" fill="none" stroke="rgba(255,255,255,.5)" stroke-width="1.6"/><rect x="43" y="58" width="12" height="12" rx="3" fill="none" stroke="rgba(255,255,255,.5)" stroke-width="1.6"/><rect x="57" y="58" width="12" height="12" rx="3" fill="none" stroke="rgba(255,255,255,.5)" stroke-width="1.6"/><rect x="71" y="58" width="12" height="12" rx="3" fill="none" stroke="rgba(255,255,255,.5)" stroke-width="1.6"/>
+  `, { gloss: 0.28 });
+  defs.genius = base([['0', '#C9A8FF'], ['.5', '#6D3FE0'], ['1', '#2A1266']], `
+    <circle cx="37" cy="37" r="14" fill="#3BC46B"/><circle cx="63" cy="37" r="14" fill="#FF4B4B"/><circle cx="37" cy="63" r="14" fill="#FFC83B"/><circle cx="63" cy="63" r="14" fill="#3B9BFF"/>
+    <circle cx="50" cy="50" r="8" fill="#1B1038" stroke="rgba(255,255,255,.5)" stroke-width="1.6"/>
+  `, { gloss: 0.3 });
+  defs.memoria = base([['0', '#FFB3E0'], ['.5', '#E0459E'], ['1', '#6E0E52']], `
+    <rect x="20" y="26" width="32" height="44" rx="7" fill="rgba(255,255,255,.55)" transform="rotate(-10 36 48)"/>
+    <rect x="36" y="26" width="32" height="44" rx="7" fill="#fff"/>
+    <path d="M52 42c3-4 9-3 9 2 0 5-9 10-9 10s-9-5-9-10c0-5 6-6 9-2z" fill="#E0459E"/>
+  `, { gloss: 0.3 });
+  defs.forca = base([['0', '#9FC3FF'], ['.5', '#3D6FD6'], ['1', '#152A70']], `
+    <path d="M20 76h42M34 76V20h28v9" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+    <circle cx="62" cy="38" r="9" fill="none" stroke="#FFE27A" stroke-width="5"/>
+    <path d="M62 47v17M62 52l-8 7M62 52l8 7" fill="none" stroke="#FFE27A" stroke-width="4.4" stroke-linecap="round"/>
+  `, { gloss: 0.28 });
+  defs.pong = base([['0', '#1E5F73'], ['.5', '#0C2C44'], ['1', '#040B18']], `
+    <path d="M50 12v76" stroke="rgba(255,255,255,.22)" stroke-width="3" stroke-dasharray="6 8"/>
+    <rect x="16" y="30" width="7" height="26" rx="3.5" fill="#5CE1E6"/>
+    <rect x="77" y="26" width="7" height="26" rx="3.5" fill="#A78BFA"/>
+    <circle cx="45" cy="44" r="6" fill="#fff"/>
+  `, { gloss: 0.3 });
+
   const BRANDS = {
     steam: { c: [['0', '#5B8DEF'], ['.55', '#1B3C7A'], ['1', '#0B1830']], svg: `<circle cx="50" cy="50" r="26" fill="none" stroke="#fff" stroke-width="5"/><circle cx="39" cy="58" r="7" fill="#fff"/><circle cx="61" cy="40" r="8" fill="#fff"/><path d="M44 55L56 44" stroke="#fff" stroke-width="5" stroke-linecap="round"/>` },
     discord: { c: [['0', '#9AA7FF'], ['.55', '#5865F2'], ['1', '#2B2F8F']], svg: `<path d="M28 38c7-5 15-7 22-7s15 2 22 7c4 11 5 21 2 29-6 4-12 6-18 6l-4-7-4 7c-6 0-12-2-18-6-3-8-2-18 2-29z" fill="#fff"/><circle cx="40" cy="50" r="4.4" fill="#5865F2"/><circle cx="60" cy="50" r="4.4" fill="#5865F2"/><path d="M43 61c4 2.6 10 2.6 14 0" stroke="#5865F2" stroke-width="3" stroke-linecap="round" fill="none"/>` },
@@ -627,6 +720,23 @@ const Icons = (() => {
     notion: { c: [['0', '#FFFFFF'], ['.6', '#F2F2F2'], ['1', '#C9C9C9']], border: 1, svg: `<rect x="24" y="24" width="52" height="52" rx="10" fill="#141414"/><path d="M38 66V34l24 32V34" fill="none" stroke="#fff" stroke-width="7" stroke-linejoin="round" stroke-linecap="round"/>` },
     globoplay: { c: [['0', '#4A8BFF'], ['.5', '#0F3FA8'], ['1', '#081C55']], svg: `<circle cx="50" cy="50" r="27" fill="#fff"/><path d="M43 35v30l25-15z" fill="#0F3FA8"/>` },
     bluetooth: { c: [['0', '#6FB4FF'], ['.55', '#1D6FF2'], ['1', '#0B2E7A']], svg: `<circle cx="50" cy="50" r="27" fill="rgba(255,255,255,.16)"/><path d="M40 37l20 16-10 8.5V28l10 8.5L40 63" fill="none" stroke="#fff" stroke-width="5.4" stroke-linecap="round" stroke-linejoin="round"/>` },
+    /* ---- v2.2.0: novas marcas da Loja Mamute (música, educação, trabalho, leitura, saúde, finanças e jogos) ---- */
+    deezer: { c: [['0', '#FF8A65'], ['.5', '#A238FF'], ['1', '#4A0E8F']], svg: `<rect x="24" y="52" width="14" height="8" rx="2" fill="#fff"/><rect x="40" y="44" width="14" height="8" rx="2" fill="#fff"/><rect x="56" y="36" width="18" height="8" rx="2" fill="#fff"/><rect x="40" y="60" width="14" height="8" rx="2" fill="#fff"/><rect x="56" y="52" width="18" height="8" rx="2" fill="#fff"/><rect x="56" y="68" width="18" height="8" rx="2" fill="#fff"/>` },
+    soundcloud: { c: [['0', '#FFC46B'], ['.5', '#FF6A00'], ['1', '#A63A00']], svg: `<path d="M40 66h30a11 11 0 0 0 0-22 16 16 0 0 0-30-4 12 12 0 0 0 0 26z" fill="#fff"/><path d="M22 46v18M28 42v22M34 48v16" stroke="#fff" stroke-width="4" stroke-linecap="round"/>` },
+    ytmusic: { c: [['0', '#FF7A7A'], ['.5', '#FF0000'], ['1', '#8F0000']], svg: `<circle cx="50" cy="50" r="26" fill="#fff"/><circle cx="50" cy="50" r="19" fill="none" stroke="#FF0000" stroke-width="4"/><path d="M45 42v16l13-8z" fill="#FF0000"/>` },
+    khan: { c: [['0', '#9BF5C4'], ['.5', '#14BF96'], ['1', '#075E4E']], svg: `<path d="M26 72c2-24 20-42 46-44 0 26-16 44-40 46 10-10 20-18 32-26-14 4-26 12-38 24z" fill="#fff"/>` },
+    coursera: { c: [['0', '#7FB8FF'], ['.5', '#0056D2'], ['1', '#00296B']], svg: `<path d="M66 36a22 22 0 1 0 4 22" fill="none" stroke="#fff" stroke-width="8" stroke-linecap="round"/>` },
+    slack: { c: [['0', '#8A5A9E'], ['.5', '#4A154B'], ['1', '#1E0A1F']], svg: `<rect x="44" y="22" width="8" height="22" rx="4" fill="#36C5F0"/><rect x="44" y="56" width="8" height="22" rx="4" fill="#2EB67D"/><rect x="22" y="44" width="22" height="8" rx="4" fill="#ECB22E"/><rect x="56" y="44" width="22" height="8" rx="4" fill="#E01E5A"/>` },
+    trello: { c: [['0', '#6FB8FF'], ['.5', '#0079BF'], ['1', '#00456E']], svg: `<rect x="22" y="24" width="56" height="52" rx="9" fill="#fff"/><rect x="30" y="32" width="17" height="34" rx="3" fill="#0079BF"/><rect x="53" y="32" width="17" height="22" rx="3" fill="#0079BF"/>` },
+    teams: { c: [['0', '#B9A2FF'], ['.5', '#6264A7'], ['1', '#2B2D5E']], svg: `<rect x="22" y="30" width="38" height="40" rx="7" fill="#fff"/><text x="41" y="59" text-anchor="middle" font-family="system-ui,-apple-system,sans-serif" font-weight="800" font-size="26" fill="#6264A7">T</text><circle cx="68" cy="38" r="8" fill="#fff"/><path d="M56 56a12 12 0 0 1 24 0v10H56z" fill="#fff"/>` },
+    kindle: { c: [['0', '#4A4A55'], ['.5', '#1E1E24'], ['1', '#050507']], svg: `<rect x="26" y="22" width="48" height="54" rx="5" fill="#fff"/><text x="50" y="64" text-anchor="middle" font-family="Georgia,serif" font-weight="700" font-size="34" fill="#232F3E">k</text><path d="M26 70h48" stroke="#FF9900" stroke-width="4"/>` },
+    wattpad: { c: [['0', '#FFA45C'], ['.5', '#FF6126'], ['1', '#8F2A00']], svg: `<text x="50" y="66" text-anchor="middle" font-family="system-ui,-apple-system,sans-serif" font-weight="900" font-size="40" fill="#fff">W</text>` },
+    strava: { c: [['0', '#FFB05C'], ['.5', '#FC4C02'], ['1', '#8A2500']], svg: `<path d="M42 24L22 62h14l6-12 6 12h14z" fill="#fff"/><path d="M62 44l-9 18h9l3-6 3 6h9z" fill="#fff"/>` },
+    nike: { c: [['0', '#4A4A52'], ['.5', '#111114'], ['1', '#000000']], svg: `<path d="M20 58c10 12 28 8 46-2 7-4 12-8 16-12-10 4-26 10-40 10-8 0-16-2-22 4z" fill="#fff"/>` },
+    nubank: { c: [['0', '#B58CFF'], ['.5', '#820AD1'], ['1', '#3D0570']], svg: `<text x="50" y="64" text-anchor="middle" font-family="system-ui,-apple-system,sans-serif" font-weight="800" font-size="34" fill="#fff">nu</text>` },
+    inter: { c: [['0', '#FFB85C'], ['.5', '#FF7A00'], ['1', '#8F3F00']], svg: `<circle cx="50" cy="50" r="27" fill="#fff"/><text x="50" y="60" text-anchor="middle" font-family="system-ui,-apple-system,sans-serif" font-weight="800" font-size="26" fill="#FF7A00">in</text>` },
+    freefire: { c: [['0', '#FF6B4A'], ['.5', '#E0261B'], ['1', '#4A0A08']], svg: `<path d="M50 22l26 28-26 28-26-28z" fill="#FFD35C"/><path d="M50 34c8 8 10 14 6 20-2 4-8 6-12 2-5-5-2-12 6-22z" fill="#E0261B"/>` },
+
   };
   function brand(id) {
     const b = BRANDS[id];
@@ -688,6 +798,21 @@ const Icons = (() => {
   defs.cobra = base([['0', '#8CE8A0'], ['.55', '#1FAF52'], ['1', '#0B5A2A']], `<path d="M24 70h26a10 10 0 0 0 0-20H38a10 10 0 0 1 0-20h22" fill="none" stroke="#fff" stroke-width="12" stroke-linecap="round"/><circle cx="72" cy="64" r="9" fill="#FF5252"/><path d="M72 55c2-5 6-7 10-6" fill="none" stroke="#3DBE5A" stroke-width="4" stroke-linecap="round"/>`, { gloss: 0.26 });
   defs.navegador = base([['0', '#7FE0FF'], ['.55', '#2A7BE8'], ['1', '#0B2F86']], `<rect x="14" y="22" width="72" height="58" rx="12" fill="#fff"/><path d="M14 36h72" stroke="#2A7BE8" stroke-width="4"/><circle cx="24" cy="29" r="2.6" fill="#FF5252"/><circle cx="33" cy="29" r="2.6" fill="#FFD54F"/><circle cx="42" cy="29" r="2.6" fill="#3DBE5A"/><circle cx="50" cy="58" r="13" fill="none" stroke="#2A7BE8" stroke-width="4"/><ellipse cx="50" cy="58" rx="22" ry="8" fill="none" stroke="#2A7BE8" stroke-width="3.4" transform="rotate(-24 50 58)"/>`, { gloss: 0.26 });
   defs.bluetooth = base([['0', '#8FD0FF'], ['.55', '#1E7BF0'], ['1', '#0A2E86']], `<circle cx="50" cy="50" r="27" fill="rgba(255,255,255,.16)"/><path d="M40 37l20 16-10 8.5V28l10 8.5L40 63" fill="none" stroke="#fff" stroke-width="5.4" stroke-linecap="round" stroke-linejoin="round"/>`);
+  /* ---- v2.2.0: Linux Mamute — pinguim (Tux) no azul do Alpine ---- */
+  defs.linux = base([['0', '#7FD4FF'], ['.5', '#1E7BE0'], ['1', '#0A2A66']], `
+    <ellipse cx="50" cy="58" rx="27" ry="30" fill="#10141C"/>
+    <ellipse cx="50" cy="64" rx="17" ry="21" fill="#F7FAFF"/>
+    <ellipse cx="36" cy="87" rx="10" ry="5" fill="#FFA726"/>
+    <ellipse cx="64" cy="87" rx="10" ry="5" fill="#FFA726"/>
+    <circle cx="50" cy="31" r="17" fill="#10141C"/>
+    <ellipse cx="42.5" cy="28" rx="4.2" ry="5.2" fill="#fff"/>
+    <ellipse cx="57.5" cy="28" rx="4.2" ry="5.2" fill="#fff"/>
+    <circle cx="43.2" cy="28.6" r="2.1" fill="#0B0E14"/>
+    <circle cx="56.8" cy="28.6" r="2.1" fill="#0B0E14"/>
+    <path d="M43 35.5h14l-7 8.5z" fill="#FF9800"/>
+    <path d="M31 52c-8 4-13 10-14 18 5 1 10-1 14-6z" fill="#10141C"/>
+    <path d="M69 52c8 4 13 10 14 18-5 1-10-1-14-6z" fill="#10141C"/>
+  `, { gloss: 0.26 });
   const APPS = ['finder', 'launchpad', 'terminal', 'notes', 'calculator', 'music', 'photos', 'settings', 'trash', 'textedit', 'about', 'update', 'folder', 'doc', 'image', 'disk', 'user', 'store', 'freefall', 'browser', 'viewer', 'archive', 'code', 'exe', 'pdf', 'security'];
 
   function app(name) {
