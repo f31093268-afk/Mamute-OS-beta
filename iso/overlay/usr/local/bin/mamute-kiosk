@@ -24,11 +24,18 @@ SPLASH=$(pick_splash)
 # Diagnóstico (opcional): se existir /etc/mamute-debug, abre o DevTools do Chromium na porta 9222.
 CDP=""
 [ -f /etc/mamute-debug ] && CDP="--remote-debugging-port=9222 --remote-debugging-address=0.0.0.0 --remote-allow-origins=*"
+# Primeiro uso: abre o assistente de boas-vindas (idioma, aparência, rede, conta,
+# instalar no disco). Depois de "Experimentar" ou de instalar no disco, o arquivo
+# ~/.config/mamute-wizard-done existe e o desktop abre direto.
+START_PAGE="file:///opt/mamute/index.html"
+if [ ! -f "$HOME/.config/mamute-wizard-done" ] && [ -f /usr/local/share/mamute/welcome.html ]; then
+  START_PAGE="file:///usr/local/share/mamute/welcome.html"
+fi
 # --disable-gpu: renderização por software. É o que corrige a tela preta do Chromium
 # quando o X roda sobre o framebuffer do firmware UEFI (efifb/simpledrm).
 exec chromium \
   --kiosk \
-  --app=file:///opt/mamute/index.html \
+  --app="$START_PAGE" \
   --user-data-dir=/home/mamute/.config/mamute-os \
   --no-first-run \
   --no-default-browser-check \

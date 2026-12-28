@@ -1,17 +1,9 @@
 #!/bin/sh
 # Mamute OS — abertura: desenha a tela de início (logo do mamute) no framebuffer
 # até a interface gráfica assumir. Sem framebuffer, sai em silêncio.
-FB=/dev/fb0
-[ -e "$FB" ] || exit 0
-DIR=/usr/local/share/mamute/splash
-size=$(cat /sys/class/graphics/fb0/virtual_size 2>/dev/null)
-W=${size%,*}
-H=${size#*,}
-IMG=""
-for cand in "$DIR/splash-${W}x${H}.png" "$DIR/splash-1920x1080.png" "$DIR/splash-1366x768.png" "$DIR/splash-1280x800.png" "$DIR/splash-1024x768.png"; do
-  [ -f "$cand" ] && IMG="$cand" && break
-done
-[ -n "$IMG" ] || exit 0
-if command -v fbi >/dev/null 2>&1; then
-  exec fbi -d "$FB" -T 1 -a --noverbose "$IMG" </dev/null >/dev/null 2>&1
-fi
+# Feito em Python puro (lê as artes cruas splash-*.bgra): não depende de fbida.
+[ -e /dev/fb0 ] || exit 0
+[ -f /etc/mamute-no-splash ] && exit 0
+python3 /usr/local/bin/mamute-fbsplash.py >/dev/null 2>&1 || true
+# mantém o serviço vivo (o X mata o splash ao assumir a tela)
+sleep 30

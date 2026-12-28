@@ -60,23 +60,31 @@ if [ -z "$DEBOOTSTRAP" ]; then
 fi
 
 # Pacotes do sistema ao vivo (Linux real: kernel, Xorg, Chromium, bash, rede, som).
-PACKAGES="systemd systemd-sysv udev dbus linux-image-amd64 \
-console-setup keyboard-configuration locales tzdata \
+PACKAGES="systemd systemd-sysv udev dbus linux-image-amd64 initramfs-tools \
+console-setup keyboard-configuration locales tzdata xkb-data \
 bash bash-completion coreutils less nano vim-tiny procps psmisc file tree htop sudo passwd \
 xserver-xorg-core xserver-xorg-input-libinput xserver-xorg-video-fbdev xserver-xorg-video-vesa \
-xinit xauth x11-xserver-utils x11-utils xterm openbox feh fbida \
+xinit xauth x11-xserver-utils x11-utils xterm openbox feh \
 chromium fonts-dejavu-core fonts-liberation2 fonts-noto-color-emoji \
 network-manager wpasupplicant rfkill iw iproute2 iputils-ping dnsutils curl wget \
 firmware-iwlwifi firmware-realtek firmware-atheros firmware-brcm80211 firmware-mediatek firmware-misc-nonfree \
 alsa-utils pipewire pipewire-pulse wireplumber \
-python3 busybox-static usbutils pciutils ntfs-3g exfatprogs dosfstools polkitd dbus-x11"
+python3 busybox-static usbutils pciutils ntfs-3g exfatprogs dosfstools polkitd dbus-x11 \
+squashfs-tools fdisk e2fsprogs grub-pc-bin grub-efi-amd64-bin efibootmgr"
 
-# Aplicativos do desktop Linux de verdade (conjunto do Linux Mint): navegador
-# Firefox, LibreOffice, Thunderbird, GIMP, VLC, Nemo, editores e utilitários.
-# Entram só os que existirem nesta versão do Debian (lista filtrada no build).
+# Opcionais: entram só se existirem nesta versão do Debian.
+OPTIONAL="fim xdg-utils firmware-sof-signed evince gnome-disk-utility"
+
+# Aplicativos do desktop Linux de verdade (conjunto do Linux Mint / Xfce):
+# navegador Firefox, LibreOffice, Thunderbird, GIMP, VLC, Nemo, editores de
+# texto (Pluma/Mousepad), leitor de PDF (Atril), visualizador de fotos (Eog,
+# Ristretto), calculadora, monitor do sistema, terminais, compactadores,
+# Timeshift, Simple Scan, Drawing e Xfburn. Entram só os que existirem nesta
+# versão do Debian (lista filtrada no build).
 APPS="libreoffice-writer libreoffice-calc libreoffice-impress libreoffice-gtk3 \
-thunderbird gimp vlc nemo xed xreader pix galculator gnome-system-monitor \
-gnome-terminal file-roller timeshift"
+thunderbird gimp vlc nemo pluma mousepad atril eog ristretto galculator \
+gnome-system-monitor gnome-terminal xfce4-terminal file-roller xarchiver \
+timeshift simple-scan drawing xfburn fastfetch"
 if [ "${WITH_MINT_APPS:-1}" != "1" ]; then APPS=""; fi
 
 mkdir -p "$WORK" "$OUT_DIR"
@@ -163,7 +171,11 @@ EOF
   }
 
   say "Instalando os pacotes (Chromium, Xorg, kernel, rede, som, firmware)"
-  apt_install "$PACKAGES" "$WORK/apt-install.log" || { tail -40 "$WORK/apt-install.log"; echo "ERRO: falha no apt-get install"; exit 1; }
+  OPT_OK=""
+  for p in $OPTIONAL; do
+    if $SUDO chroot "$ROOTFS" apt-cache show "$p" >/dev/null 2>&1; then OPT_OK="$OPT_OK $p"; fi
+  done
+  apt_install "$PACKAGES $OPT_OK" "$WORK/apt-install.log" || { tail -40 "$WORK/apt-install.log"; echo "ERRO: falha no apt-get install"; exit 1; }
 
   # Aplicativos do desktop Linux (Firefox, LibreOffice, Thunderbird, GIMP, VLC, Nemo…)
   APPS_OK=""
@@ -270,9 +282,26 @@ PY
 
 $SUDO mkdir -p "$ROOTFS/usr/local/share/mamute/splash"
 $SUDO cp "$ART"/splash-*.png "$ROOTFS/usr/local/share/mamute/splash/"
+# Versão crua (BGRA, 32 bits) das artes de abertura para o splash no framebuffer
+# (mamute-fbsplash.py escreve direto em /dev/fb0, sem depender do pacote fbida).
+if python3 -c "import PIL" >/dev/null 2>&1; then
+  $SUDO python3 - "$ROOTFS/usr/local/share/mamute/splash" <<'PYSPLASH'
+import os, sys
+from PIL import Image
+d = sys.argv[1]
+for f in sorted(os.listdir(d)):
+    if not (f.startswith('splash-') and f.endswith('.png')): continue
+    im = Image.open(os.path.join(d, f)).convert('RGB')
+    r, g, b = im.split()
+    im2 = Image.merge('RGBA', (b, g, r, Image.new('L', im.size, 255)))
+    open(os.path.join(d, f[:-4] + '.bgra'), 'wb').write(im2.tobytes())
+    print('  splash cru:', f[:-4] + '.bgra', im.size)
+PYSPLASH
+fi
 $SUDO cp "$REPO/app/src/main/assets/mac/img/wall-mar.jpg" "$ROOTFS/usr/local/share/mamute/wallpaper.jpg"
 $SUDO chmod -R a+rX "$ROOTFS/usr/local/share/mamute"
 $SUDO chmod 755 "$ROOTFS"/usr/local/bin/* 2>/dev/null || true
+$SUDO chmod 755 "$ROOTFS"/usr/local/sbin/* 2>/dev/null || true
 $SUDO cp "$HERE/rootfs-setup.sh" "$ROOTFS/setup-rootfs.sh"
 $SUDO env MAMUTE_VERSION="$VERSION" MAMUTE_REPO="$GITHUB_REPO" MAMUTE_SUITE="$SUITE" MAMUTE_ARCH="$ARCH" \
   chroot "$ROOTFS" /bin/bash /setup-rootfs.sh

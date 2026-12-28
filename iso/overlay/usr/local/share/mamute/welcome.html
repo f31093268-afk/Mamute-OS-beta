@@ -1,0 +1,621 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mamute OS — Bem-vindo</title>
+<style>
+  :root {
+    --bg: #081226; --bg2: #0e1e3d; --panel: rgba(255,255,255,.055); --panel2: rgba(255,255,255,.09);
+    --line: rgba(255,255,255,.12); --text: #e9f0ff; --muted: #9fb0d0; --acc: #1fa9e6; --acc2: #67d8ff;
+    --amber: #e08a3c; --ok: #37d39b; --bad: #ff6b6b; --r: 16px;
+    --font: "Noto Sans", "Liberation Sans", "DejaVu Sans", system-ui, sans-serif;
+  }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; margin: 0; }
+  body {
+    font-family: var(--font); color: var(--text); overflow: hidden;
+    background:
+      radial-gradient(1100px 600px at 85% -10%, rgba(31,169,230,.28), transparent 60%),
+      radial-gradient(900px 600px at -10% 110%, rgba(224,138,60,.18), transparent 60%),
+      linear-gradient(160deg, var(--bg) 0%, var(--bg2) 60%, #0a1830 100%);
+    font-size: clamp(13px, 1.05vw, 16px);
+  }
+  #app { display: flex; height: 100%; }
+  /* ---------------------------------------------------------------- lateral */
+  aside {
+    width: clamp(210px, 20vw, 300px); flex: none; display: flex; flex-direction: column;
+    background: rgba(4,10,24,.55); border-right: 1px solid var(--line); backdrop-filter: blur(14px);
+    padding: 22px 18px 18px;
+  }
+  .brand { display: flex; align-items: center; gap: 12px; padding: 4px 6px 18px; }
+  .brand img { width: 52px; height: 52px; border-radius: 14px; box-shadow: 0 8px 24px rgba(0,0,0,.45); }
+  .brand b { display: block; font-size: 1.25em; letter-spacing: .2px; }
+  .brand span { color: var(--muted); font-size: .82em; }
+  ol.steps { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 2px; }
+  ol.steps li {
+    display: flex; align-items: center; gap: 10px; padding: 9px 10px; border-radius: 12px;
+    color: var(--muted); font-size: .95em; border: 1px solid transparent; transition: .15s;
+  }
+  ol.steps li .ic { width: 26px; text-align: center; font-size: 1.05em; }
+  ol.steps li.done { color: #cfe0ff; }
+  ol.steps li.done .ic::after { content: "✓"; }
+  ol.steps li.cur { background: var(--panel2); color: #fff; border-color: rgba(103,216,255,.35); box-shadow: inset 0 0 0 1px rgba(31,169,230,.18); }
+  .sidefoot { margin-top: auto; color: var(--muted); font-size: .78em; line-height: 1.5; padding: 10px 6px 0; border-top: 1px solid var(--line); }
+  .sidefoot b { color: #cfe0ff; font-weight: 600; }
+  /* ---------------------------------------------------------------- principal */
+  main { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+  header { padding: 26px 38px 6px; }
+  header h1 { margin: 0; font-size: clamp(20px, 2.1vw, 30px); font-weight: 700; letter-spacing: .2px; }
+  header p { margin: 8px 0 0; color: var(--muted); max-width: 70ch; line-height: 1.5; }
+  #body { flex: 1; overflow: auto; padding: 18px 38px 10px; }
+  footer { display: flex; align-items: center; gap: 12px; padding: 14px 38px 22px; border-top: 1px solid var(--line); background: rgba(4,10,24,.25); }
+  footer .grow { flex: 1; }
+  button {
+    font: inherit; color: var(--text); background: var(--panel2); border: 1px solid var(--line);
+    padding: 10px 20px; border-radius: 12px; cursor: pointer; transition: .15s; font-weight: 600;
+  }
+  button:hover { background: rgba(255,255,255,.16); }
+  button:disabled { opacity: .4; cursor: default; }
+  button.primary { background: linear-gradient(180deg, var(--acc2), var(--acc)); color: #03111f; border-color: transparent; box-shadow: 0 8px 22px rgba(31,169,230,.35); }
+  button.primary:hover { filter: brightness(1.07); }
+  button.amber { background: linear-gradient(180deg, #f0a45a, var(--amber)); color: #1d0e02; border-color: transparent; box-shadow: 0 8px 22px rgba(224,138,60,.32); }
+  button.ghost { background: transparent; }
+  .card { background: var(--panel); border: 1px solid var(--line); border-radius: var(--r); padding: 16px 18px; }
+  .grid { display: grid; gap: 14px; }
+  .row { display: flex; gap: 12px; align-items: center; }
+  .muted { color: var(--muted); }
+  .small { font-size: .86em; }
+  .grow { flex: 1; }
+  /* boas-vindas */
+  .hero { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); gap: 22px; align-items: center; }
+  .hero .big { display: flex; align-items: center; gap: 18px; margin-bottom: 8px; }
+  .hero .big img { width: clamp(74px, 7vw, 110px); height: clamp(74px, 7vw, 110px); border-radius: 24px; box-shadow: 0 14px 40px rgba(0,0,0,.5); }
+  .hero .big h2 { margin: 0; font-size: clamp(22px, 2.4vw, 34px); }
+  .hero .big span { color: var(--acc2); font-weight: 600; }
+  .feat { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-top: 16px; }
+  .feat .card { padding: 12px 14px; }
+  .feat b { display: block; margin-bottom: 4px; }
+  .feat .ico { font-size: 1.5em; }
+  .shot { border-radius: 18px; overflow: hidden; border: 1px solid var(--line); box-shadow: 0 24px 60px rgba(0,0,0,.5); background: #0b1630; }
+  .shot img { display: block; width: 100%; }
+  .pills { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
+  .pill { padding: 6px 12px; border-radius: 999px; background: var(--panel2); border: 1px solid var(--line); font-size: .84em; color: #d5e3ff; }
+  /* opções em cartão (idioma, tema, disco) */
+  .opts { display: grid; gap: 10px; }
+  .opts.c3 { grid-template-columns: repeat(3, 1fr); }
+  .opt {
+    display: flex; align-items: center; gap: 12px; padding: 12px 14px; border-radius: 14px; cursor: pointer;
+    background: var(--panel); border: 1px solid var(--line); transition: .15s;
+  }
+  .opt:hover { background: var(--panel2); }
+  .opt.sel { border-color: var(--acc2); box-shadow: 0 0 0 2px rgba(31,169,230,.35), inset 0 0 0 1px rgba(103,216,255,.25); background: rgba(31,169,230,.12); }
+  .opt .flag { font-size: 1.4em; }
+  .opt b { display: block; }
+  .opt small { color: var(--muted); }
+  .sw { display: flex; gap: 4px; }
+  .sw i { width: 14px; height: 26px; border-radius: 5px; display: block; }
+  label.f { display: block; margin-bottom: 12px; }
+  label.f span { display: block; margin-bottom: 5px; color: #cfe0ff; font-weight: 600; font-size: .92em; }
+  input[type=text], input[type=password], select {
+    width: 100%; font: inherit; color: var(--text); background: rgba(0,0,0,.28); border: 1px solid var(--line);
+    border-radius: 11px; padding: 10px 12px; outline: none;
+  }
+  input:focus, select:focus { border-color: var(--acc2); box-shadow: 0 0 0 3px rgba(31,169,230,.2); }
+  select option { background: #0e1e3d; }
+  .two { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+  .kbd { display: flex; align-items: center; gap: 12px; padding: 10px 14px; border-radius: 12px; background: rgba(0,0,0,.25); border: 1px dashed var(--line); margin-top: 4px; }
+  .kbd b { font-family: "DejaVu Sans Mono", monospace; color: var(--acc2); min-width: 120px; }
+  /* prévia ao vivo da aparência */
+  .look { display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr); gap: 20px; align-items: start; }
+  .pv { position: relative; height: clamp(200px, 26vh, 300px); border-radius: 16px; overflow: hidden; border: 1px solid var(--line); background-size: cover; background-position: center; box-shadow: 0 18px 44px rgba(0,0,0,.45); }
+  .pv[data-skin=futuro] { --pacc: #1fa9e6; --pwin: rgba(9,20,42,.74); --ptext: #e9f0ff; --pbar: rgba(255,255,255,.08); }
+  .pv[data-skin=mamute] { --pacc: #c26a24; --pwin: rgba(250,245,235,.93); --ptext: #2a2118; --pbar: rgba(0,0,0,.06); }
+  .pv[data-skin=classic] { --pacc: #3b82f6; --pwin: rgba(255,255,255,.9); --ptext: #1f2937; --pbar: rgba(0,0,0,.06); }
+  .pv .top { position: absolute; left: 0; right: 0; top: 0; height: 26px; display: flex; align-items: center; gap: 8px; padding: 0 10px; font-size: 10px; color: #fff; background: rgba(5,12,28,.42); backdrop-filter: blur(6px); }
+  .pv .top b { font-size: 11px; }
+  .pv .top .clk { margin-left: auto; opacity: .9; }
+  .pv .win { position: absolute; left: 7%; top: 20%; width: 56%; height: 52%; border-radius: 10px; background: var(--pwin); color: var(--ptext); box-shadow: 0 14px 30px rgba(0,0,0,.4); overflow: hidden; border: 1px solid rgba(255,255,255,.12); }
+  .pv .win .bar { height: 20px; display: flex; align-items: center; gap: 5px; padding: 0 8px; background: var(--pbar); font-size: 9px; font-weight: 700; }
+  .pv .win .bar i { width: 7px; height: 7px; border-radius: 50%; background: var(--pacc); display: block; opacity: .9; }
+  .pv .win .ln { height: 6px; border-radius: 3px; background: currentColor; opacity: .16; margin: 7px 10px 0; }
+  .pv .win .ln.s { width: 45%; } .pv .win .ln.m { width: 70%; } .pv .win .ln.a { background: var(--pacc); opacity: .75; width: 55%; }
+  .pv .dock { position: absolute; left: 50%; bottom: 8px; transform: translateX(-50%); display: flex; gap: 6px; padding: 5px 8px; border-radius: 12px; background: rgba(255,255,255,.14); backdrop-filter: blur(8px); border: 1px solid rgba(255,255,255,.18); }
+  .pv .dock i { width: 20px; height: 20px; border-radius: 6px; background: var(--pacc); opacity: .9; display: block; }
+  .pv .dock i:nth-child(2) { opacity: .6; } .pv .dock i:nth-child(3) { opacity: .75; background: #fff; } .pv .dock i:nth-child(4) { opacity: .5; } .pv .dock i:nth-child(5) { opacity: .85; }
+  .pv .cap { position: absolute; right: 10px; top: 34px; font-size: 9px; padding: 3px 7px; border-radius: 999px; background: rgba(0,0,0,.45); color: #fff; }
+  .walls { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; margin-top: 8px; }
+  .wall { aspect-ratio: 16 / 10; border-radius: 10px; background-size: cover; background-position: center; border: 2px solid transparent; cursor: pointer; transition: .12s; }
+  .wall:hover { transform: translateY(-1px); }
+  .wall.sel { border-color: var(--acc2); box-shadow: 0 0 0 2px rgba(31,169,230,.35); }
+  .sub { font-weight: 700; margin: 14px 0 6px; font-size: .95em; color: #d5e3ff; }
+  /* rede */
+  .wifi { display: grid; gap: 8px; }
+  .wifi .opt .sig { display: flex; gap: 2px; align-items: flex-end; height: 16px; }
+  .wifi .opt .sig i { width: 4px; background: var(--muted); border-radius: 2px; display: block; }
+  .wifi .opt .sig i.on { background: var(--acc2); }
+  .wifi .opt .lock { font-size: .85em; }
+  .netpw { display: flex; gap: 8px; margin-top: 8px; }
+  .netpw input { flex: 1; }
+  .msg { padding: 10px 14px; border-radius: 12px; margin-top: 10px; font-size: .92em; }
+  .msg.ok { background: rgba(55,211,155,.14); border: 1px solid rgba(55,211,155,.4); }
+  .msg.bad { background: rgba(255,107,107,.14); border: 1px solid rgba(255,107,107,.4); }
+  .msg.info { background: rgba(31,169,230,.12); border: 1px solid rgba(31,169,230,.35); }
+  /* interruptor */
+  .tog { display: flex; align-items: center; gap: 14px; padding: 12px 14px; border-radius: 14px; background: var(--panel); border: 1px solid var(--line); cursor: pointer; }
+  .tog + .tog { margin-top: 8px; }
+  .tog .tx b { display: block; }
+  .tog .tx small { color: var(--muted); }
+  .tog .sw2 { margin-left: auto; width: 46px; height: 26px; border-radius: 999px; background: rgba(255,255,255,.16); position: relative; flex: none; transition: .15s; }
+  .tog .sw2::after { content: ""; position: absolute; top: 3px; left: 3px; width: 20px; height: 20px; border-radius: 50%; background: #fff; transition: .15s; }
+  .tog.on .sw2 { background: var(--acc); }
+  .tog.on .sw2::after { left: 23px; }
+  /* resumo */
+  .sum { display: grid; gap: 8px; }
+  .sum .it { display: flex; align-items: center; gap: 12px; padding: 10px 14px; border-radius: 12px; background: var(--panel); border: 1px solid var(--line); }
+  .sum .it b { min-width: 150px; color: #cfe0ff; font-weight: 600; font-size: .92em; }
+  .sum .it span { flex: 1; }
+  .sum .it button { padding: 5px 12px; font-size: .85em; border-radius: 9px; }
+  .go { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-top: 16px; }
+  .go button { padding: 16px 18px; font-size: 1.05em; border-radius: 16px; display: flex; flex-direction: column; align-items: flex-start; gap: 4px; text-align: left; }
+  .go button small { font-weight: 400; opacity: .85; font-size: .78em; }
+  /* instalar */
+  .disks { display: grid; gap: 10px; }
+  .disk { display: flex; align-items: center; gap: 14px; padding: 13px 16px; border-radius: 14px; background: var(--panel); border: 1px solid var(--line); cursor: pointer; }
+  .disk.sel { border-color: var(--acc2); background: rgba(31,169,230,.12); box-shadow: 0 0 0 2px rgba(31,169,230,.3); }
+  .disk .ic { font-size: 1.6em; }
+  .disk b { display: block; } .disk small { color: var(--muted); }
+  .disk .sz { margin-left: auto; font-weight: 700; }
+  .warn { background: rgba(255,107,107,.12); border: 1px solid rgba(255,107,107,.4); border-radius: 14px; padding: 12px 16px; margin-top: 14px; line-height: 1.5; }
+  .agree { display: flex; align-items: center; gap: 10px; margin-top: 12px; cursor: pointer; }
+  .agree input { width: 18px; height: 18px; }
+  .prog { height: 12px; border-radius: 999px; background: rgba(255,255,255,.1); overflow: hidden; margin: 10px 0; }
+  .prog i { display: block; height: 100%; width: 0; background: linear-gradient(90deg, var(--acc), var(--acc2)); transition: width .4s; }
+  .log { font-family: "DejaVu Sans Mono", monospace; font-size: .8em; white-space: pre-wrap; word-break: break-word; max-height: 26vh; overflow: auto; background: rgba(0,0,0,.35); border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; color: #cfe0ff; }
+  .banner { margin: 0 38px; padding: 8px 14px; border-radius: 12px; background: rgba(255,180,80,.14); border: 1px solid rgba(255,180,80,.4); font-size: .88em; display: none; }
+  .okbox { text-align: center; padding: 26px 10px; }
+  .okbox .big { font-size: 3.2em; }
+  .okbox h2 { margin: 8px 0 6px; }
+  ::-webkit-scrollbar { width: 10px; } ::-webkit-scrollbar-thumb { background: rgba(255,255,255,.18); border-radius: 8px; }
+</style>
+</head>
+<body>
+<div id="app">
+  <aside>
+    <div class="brand">
+      <img src="file:///usr/local/share/mamute/logo.png" alt="Mamute OS">
+      <div><b>Mamute OS</b><span id="ver">ao vivo · Linux Debian</span></div>
+    </div>
+    <ol class="steps" id="steps"></ol>
+    <div class="sidefoot">
+      <b>Linux de verdade.</b> Kernel, bash, apt, Wi-Fi, som e os programas do desktop (Firefox, LibreOffice, GIMP, VLC, Nemo…) por baixo do Mamute OS.
+    </div>
+  </aside>
+  <main>
+    <div class="banner" id="banner">A ponte com o Linux (mamute-shd) não respondeu. Você pode continuar; idioma, rede e instalação podem não funcionar.</div>
+    <header><h1 id="ttl"></h1><p id="sub"></p></header>
+    <section id="body"></section>
+    <footer>
+      <button id="back" class="ghost">‹ Voltar</button>
+      <div class="grow"></div>
+      <button id="next" class="primary">Avançar ›</button>
+    </footer>
+  </main>
+</div>
+<script>
+(() => {
+  const API = 'http://127.0.0.1:8770';
+  const IMG = 'file:///opt/mamute/img/';
+  const $ = (s, r) => (r || document).querySelector(s);
+  const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const S = {
+    step: 0, bridge: false, info: null, ver: '',
+    lang: 'pt_BR', layout: 'br',
+    skin: 'futuro', dark: true, wallpaper: 'mar',
+    fullname: '', username: '', hostname: 'mamute-os', password: '', pass2: '', showPass: false,
+    privacy: { reports: false, location: false, suggestions: false, stats: false, autoUpdates: true },
+    net: { ok: false, wifi: [], eth: [], loaded: false, err: '' }, netSel: '', netPw: '', netMsg: null, netBusy: false,
+    disks: [], disk: '', agree: false, disksLoaded: false,
+    inst: { started: false, done: false, ok: false, pct: 0, text: '', code: null, err: '' },
+  };
+  const WALLS = [
+    ['mar', 'Mar'], ['futuro', 'Futuro'], ['sequoia', 'Sequoia'], ['sonoma', 'Sonoma'], ['ventura', 'Ventura'],
+    ['aurora', 'Aurora'], ['neon', 'Neon'], ['pulso', 'Pulso'], ['estrelas', 'Estrelas'],
+  ];
+  const wallSrc = (k) => IMG + 'wall-' + k + (['mar', 'sequoia', 'sonoma', 'ventura'].includes(k) ? '.jpg' : '.svg');
+  const SKINS = [
+    ['futuro', 'Futuro', 'Azul-marinho com ciano elétrico', ['#0b1630', '#1fa9e6', '#67d8ff']],
+    ['mamute', 'Mamute', 'Marfim, verde-água e âmbar', ['#f6f1e6', '#2b8a7e', '#c26a24']],
+    ['classic', 'Clássico', 'Claro e azul, estilo computador', ['#f4f6fb', '#3b82f6', '#e5e9f2']],
+  ];
+  const LANGS = [['pt_BR', 'Português (Brasil)', '🇧🇷'], ['en_US', 'English (United States)', '🇺🇸'], ['es_ES', 'Español', '🇪🇸']];
+  const KEYS = [['br', 'Português (Brasil) — ABNT2'], ['us', 'Inglês (EUA)'], ['es', 'Espanhol']];
+
+  async function api(path, body) {
+    try {
+      const opt = body !== undefined
+        ? { method: 'POST', cache: 'no-store', headers: { 'Content-Type': 'application/json', 'X-Mamute-Bridge': '1' }, body: JSON.stringify(body) }
+        : { cache: 'no-store' };
+      const r = await fetch(API + path, opt);
+      return await r.json();
+    } catch (e) { return { ok: false, error: String(e && e.message || e) }; }
+  }
+
+  /* ------------------------------------------------------------ passos */
+  const STEPS = [
+    { t: 'Bem-vindo', ic: '🐘', h: 'Bem-vindo ao Mamute OS', s: 'Um Linux de verdade, leve e bonito, com o desktop Mamute por cima. Em poucos passos deixamos tudo do seu jeito.', r: rWelcome, n: 'Começar ›' },
+    { t: 'Idioma e teclado', ic: '🌐', h: 'Idioma e teclado', s: 'Escolha o idioma do sistema e o layout do seu teclado. Você pode testar a digitação aqui mesmo.', r: rLang },
+    { t: 'Aparência', ic: '🎨', h: 'Aparência', s: 'Escolha o tema e o papel de parede. A prévia ao lado muda na hora — e o desktop abre assim.', r: rLook },
+    { t: 'Rede', ic: '📶', h: 'Rede', s: 'Conecte-se ao Wi-Fi ou use o cabo. Sem internet o Mamute OS funciona normalmente; a rede só é necessária para navegar e baixar programas.', r: rNet, n: 'Avançar ›' },
+    { t: 'Conta', ic: '👤', h: 'Sua conta', s: 'Nome, usuário e senha. No sistema ao vivo você já entra como “mamute”; esta conta é criada quando você instalar no disco.', r: rAccount },
+    { t: 'Privacidade', ic: '🛡️', h: 'Privacidade', s: 'O Mamute OS não envia seus dados para ninguém. Escolha o que quiser — tudo vem desligado.', r: rPrivacy },
+    { t: 'Resumo', ic: '✅', h: 'Tudo pronto', s: 'Confira suas escolhas. Você pode experimentar o Mamute OS sem instalar nada ou instalá-lo no disco agora.', r: rSummary, n: '' },
+    { t: 'Instalar', ic: '💾', h: 'Instalar o Mamute OS no disco', s: 'Escolha o disco onde o Mamute OS será instalado. O instalador copia o sistema, cria a conta e coloca o menu de boot (BIOS e UEFI).', r: rInstall, n: '' },
+  ];
+
+  function renderSide() {
+    $('#steps').innerHTML = STEPS.map((s, i) =>
+      `<li class="${i === S.step ? 'cur' : (i < S.step ? 'done' : '')}"><span class="ic">${i < S.step ? '' : s.ic}</span><span>${esc(s.t)}</span></li>`).join('');
+  }
+  function render() {
+    const st = STEPS[S.step];
+    renderSide();
+    $('#ttl').textContent = st.h;
+    $('#sub').textContent = st.s;
+    const b = $('#body');
+    b.innerHTML = st.r();
+    b.scrollTop = 0;
+    const back = $('#back'), next = $('#next');
+    back.disabled = S.step === 0 || S.inst.started;
+    back.style.visibility = S.step === 0 ? 'hidden' : 'visible';
+    next.style.display = st.n === '' ? 'none' : '';
+    next.textContent = st.n || 'Avançar ›';
+    next.disabled = !canNext();
+    bind();
+  }
+  function canNext() {
+    if (S.step === 4) return validAccount().ok;
+    return true;
+  }
+  function go(n) {
+    if (n < 0 || n >= STEPS.length) return;
+    if (S.step >= 1 && S.step <= 5 && n > S.step) saveQuiet();
+    S.step = n; render();
+  }
+  function saveQuiet() {
+    if (!S.bridge) return;
+    api('/wizard/save', payload()).catch(() => {});
+  }
+  function payload() {
+    return {
+      lang: S.lang, layout: S.layout, skin: S.skin, dark: S.dark, wallpaper: S.wallpaper,
+      fullname: S.fullname.trim() || 'Mamute', username: (S.username.trim() || 'mamute').toLowerCase(),
+      hostname: (S.hostname.trim() || 'mamute-os').toLowerCase(), password: S.password, privacy: S.privacy,
+    };
+  }
+
+  /* ------------------------------------------------------------ 0. boas-vindas */
+  function rWelcome() {
+    return `
+    <div class="hero">
+      <div>
+        <div class="big"><img src="file:///usr/local/share/mamute/logo.png" alt=""><div><h2>Mamute OS <span id="wver"></span></h2><span class="muted">Linux Debian · edição para notebooks e PCs</span></div></div>
+        <p style="line-height:1.55;margin:6px 0 0">O Mamute OS é um <b>Linux de verdade</b> — kernel, bash, apt, systemd, Wi-Fi e som reais — com o desktop Mamute OS em tela cheia por cima. Roda em computadores simples: <b>a partir de 523 MB de RAM</b>, sem placa de vídeo dedicada, em BIOS ou UEFI, de pendrive, CD/DVD ou instalado no disco.</p>
+        <div class="feat">
+          <div class="card"><div class="ico">💻</div><b>Terminal real</b><span class="small muted">O Terminal Mamute roda bash de verdade: <code>uname -a</code>, <code>apt</code>, <code>nano</code>, <code>htop</code>…</span></div>
+          <div class="card"><div class="ico">🧩</div><b>Programas de verdade</b><span class="small muted">Firefox, LibreOffice, Thunderbird, GIMP, VLC, Nemo, Pluma, Atril, Calculadora, Monitor, Timeshift…</span></div>
+          <div class="card"><div class="ico">⚡</div><b>Leve e rápido</b><span class="small muted">Sem compositor pesado; funciona em PC antigo, em pendrive e em TV box.</span></div>
+        </div>
+        <div class="pills"><span class="pill">🐘 Base Debian 13</span><span class="pill">🧬 Kernel 6.12 LTS</span><span class="pill">💾 BIOS + UEFI</span><span class="pill">📴 Funciona offline</span></div>
+      </div>
+      <div class="shot"><img src="file:///usr/local/share/mamute/welcome-shot.jpg" alt="Desktop do Mamute OS" onerror="this.parentNode.style.display='none'"></div>
+    </div>`;
+  }
+
+  /* ------------------------------------------------------------ 1. idioma e teclado */
+  function rLang() {
+    return `
+    <div class="sub">Idioma do sistema</div>
+    <div class="opts c3">
+      ${LANGS.map(([k, n, f]) => `<div class="opt ${S.lang === k ? 'sel' : ''}" data-lang="${k}"><span class="flag">${f}</span><div><b>${esc(n)}</b><small>${k === 'pt_BR' ? 'Recomendado' : ''}</small></div></div>`).join('')}
+    </div>
+    <div class="sub">Layout do teclado</div>
+    <div class="two">
+      <label class="f"><span>Teclado</span><select id="kbLayout">${KEYS.map(([k, n]) => `<option value="${k}" ${S.layout === k ? 'selected' : ''}>${esc(n)}</option>`).join('')}</select></label>
+      <div>
+        <span class="small muted">Teste o teclado:</span>
+        <div class="kbd"><input id="kbTest" type="text" placeholder="Digite aqui: ç, ã, é, ~, ção…" autocomplete="off"><b id="kbOut">—</b></div>
+      </div>
+    </div>
+    <div class="msg info small" style="margin-top:14px">O layout já é aplicado nesta sessão ao vivo e fica guardado para o sistema instalado. Dá para mudar depois em Ajustes › Teclado.</div>`;
+  }
+
+  /* ------------------------------------------------------------ 2. aparência */
+  function rLook() {
+    return `
+    <div class="look">
+      <div>
+        <div class="pv" id="pv" data-skin="${S.skin}" style="background-image:url('${wallSrc(S.wallpaper)}')">
+          <div class="top"><b>Mamute OS</b><span>Arquivo&nbsp;&nbsp;Editar&nbsp;&nbsp;Ver</span><span class="clk">12:40</span></div>
+          <div class="win"><div class="bar"><i></i><i></i><i></i><span style="margin-left:4px">Terminal Mamute</span></div><div class="ln a"></div><div class="ln m"></div><div class="ln"></div><div class="ln s"></div><div class="ln m"></div></div>
+          <div class="dock"><i></i><i></i><i></i><i></i><i></i></div>
+          <span class="cap">prévia ao vivo</span>
+        </div>
+        <div class="small muted" style="margin-top:8px">Prévia do desktop com o tema <b id="pvSkin">${esc((SKINS.find((x) => x[0] === S.skin) || SKINS[0])[1])}</b> e o papel de parede <b id="pvWall">${esc((WALLS.find((x) => x[0] === S.wallpaper) || WALLS[0])[1])}</b>.</div>
+      </div>
+      <div>
+        <div class="sub">Tema</div>
+        <div class="opts">
+          ${SKINS.map(([k, n, d, c]) => `<div class="opt ${S.skin === k ? 'sel' : ''}" data-skin="${k}"><span class="sw"><i style="background:${c[0]}"></i><i style="background:${c[1]}"></i><i style="background:${c[2]}"></i></span><div><b>${esc(n)}</b><small>${esc(d)}</small></div></div>`).join('')}
+        </div>
+        <div class="sub">Papel de parede</div>
+        <div class="walls">
+          ${WALLS.map(([k, n]) => `<div class="wall ${S.wallpaper === k ? 'sel' : ''}" data-wall="${k}" title="${esc(n)}" style="background-image:url('${wallSrc(k)}')"></div>`).join('')}
+        </div>
+        <div class="small muted" style="margin-top:8px">Mais temas, cores, ícones, dock e fontes em Ajustes › Aparência, dentro do desktop.</div>
+      </div>
+    </div>`;
+  }
+
+  /* ------------------------------------------------------------ 3. rede */
+  function rNet() {
+    const n = S.net;
+    if (!n.loaded) { scanNet(); }
+    let html = '';
+    if (n.err) html += `<div class="msg bad">${esc(n.err)}</div>`;
+    const eth = (n.eth || []);
+    if (eth.length) {
+      html += `<div class="sub">Cabo (Ethernet)</div>` + eth.map((e) => `<div class="opt"><span class="flag">🔌</span><div><b>${esc(e.dev)}</b><small>${e.state === 'connected' ? 'Conectado' + (e.conn ? ' — ' + esc(e.conn) : '') : esc(e.state || 'desconectado')}</small></div></div>`).join('');
+    }
+    html += `<div class="sub" style="display:flex;align-items:center;gap:10px">Redes Wi-Fi <button id="netRescan" style="padding:4px 12px;font-size:.85em">Procurar de novo</button>${n.scanning ? '<span class="small muted">procurando…</span>' : ''}</div>`;
+    if (!n.wifi.length) {
+      html += `<div class="msg info">Nenhuma rede Wi-Fi encontrada agora. Se o computador não tem Wi-Fi, use o cabo de rede — ou siga sem internet: o Mamute OS funciona offline.</div>`;
+    } else {
+      html += `<div class="wifi">` + n.wifi.map((w) => {
+        const bars = Math.max(1, Math.min(4, Math.ceil((w.signal || 0) / 25)));
+        const sig = [1, 2, 3, 4].map((i) => `<i class="${i <= bars ? 'on' : ''}" style="height:${4 + i * 3}px"></i>`).join('');
+        const sel = S.netSel === w.ssid;
+        return `<div class="opt ${sel ? 'sel' : ''}" data-ssid="${esc(w.ssid)}">
+          <span class="flag">${w.security ? '🔒' : '📶'}</span>
+          <div style="flex:1;min-width:0"><b>${esc(w.ssid)}${w.active ? ' <span style="color:var(--ok);font-weight:600">· conectado</span>' : ''}</b><small>${w.security ? esc(w.security) : 'aberta'}</small></div>
+          <span class="sig">${sig}</span></div>
+          ${sel ? `<div class="netpw"><input id="netPw" type="password" placeholder="Senha do Wi-Fi (se houver)" value="${esc(S.netPw)}"><button id="netGo" class="primary" ${S.netBusy ? 'disabled' : ''}>${S.netBusy ? 'Conectando…' : 'Conectar'}</button></div>` : ''}`;
+      }).join('') + `</div>`;
+    }
+    if (S.netMsg) html += `<div class="msg ${S.netMsg.ok ? 'ok' : 'bad'}">${esc(S.netMsg.text)}</div>`;
+    return html;
+  }
+  async function scanNet() {
+    S.net.loaded = true; S.net.scanning = true; render();
+    const r = await api('/net/scan');
+    S.net.scanning = false;
+    if (r && r.ok) { S.net.wifi = r.wifi || []; S.net.eth = r.eth || []; S.net.err = ''; }
+    else { S.net.err = 'Não foi possível consultar o NetworkManager' + (r && r.error ? ': ' + r.error : ''); }
+    if (S.step === 3) render();
+  }
+  async function connectNet() {
+    if (!S.netSel) return;
+    S.netBusy = true; S.netMsg = null; render();
+    const r = await api('/net/connect', { ssid: S.netSel, password: S.netPw });
+    S.netBusy = false;
+    if (r && r.ok) { S.netMsg = { ok: true, text: 'Conectado a “' + S.netSel + '”.' }; S.netPw = ''; S.netSel = ''; S.net.loaded = false; scanNet(); }
+    else { S.netMsg = { ok: false, text: 'Não foi possível conectar: ' + ((r && (r.error || r.msg)) || 'verifique a senha') }; render(); }
+  }
+
+  /* ------------------------------------------------------------ 4. conta */
+  function validAccount() {
+    const u = (S.username || '').trim().toLowerCase();
+    if (!S.fullname.trim()) return { ok: false, msg: 'Informe seu nome.' };
+    if (!/^[a-z][a-z0-9_-]{1,23}$/.test(u)) return { ok: false, msg: 'Usuário: comece com letra minúscula; use letras, números, - ou _ (2 a 24).' };
+    if (!/^[a-zA-Z0-9-]{1,30}$/.test((S.hostname || '').trim())) return { ok: false, msg: 'Nome do computador inválido (use letras, números e -).' };
+    if ((S.password || '').length < 4) return { ok: false, msg: 'A senha precisa de pelo menos 4 caracteres.' };
+    if (S.password !== S.pass2) return { ok: false, msg: 'As duas senhas não são iguais.' };
+    return { ok: true };
+  }
+  function rAccount() {
+    const v = validAccount();
+    const strength = Math.min(4, Math.floor((S.password || '').length / 3));
+    return `
+    <div class="two">
+      <div>
+        <label class="f"><span>Nome completo</span><input id="aFull" type="text" value="${esc(S.fullname)}" placeholder="Ex.: Maria Silva" autocomplete="off" maxlength="60"></label>
+        <label class="f"><span>Nome de usuário</span><input id="aUser" type="text" value="${esc(S.username)}" placeholder="Ex.: maria" autocomplete="off" maxlength="24"></label>
+        <label class="f"><span>Nome do computador</span><input id="aHost" type="text" value="${esc(S.hostname)}" placeholder="mamute-os" autocomplete="off" maxlength="30"></label>
+      </div>
+      <div>
+        <label class="f"><span>Senha</span><input id="aPass" type="${S.showPass ? 'text' : 'password'}" value="${esc(S.password)}" autocomplete="off" maxlength="64"></label>
+        <label class="f"><span>Confirmar senha</span><input id="aPass2" type="${S.showPass ? 'text' : 'password'}" value="${esc(S.pass2)}" autocomplete="off" maxlength="64"></label>
+        <div class="row"><label class="row small" style="gap:8px;cursor:pointer"><input id="aShow" type="checkbox" ${S.showPass ? 'checked' : ''}> Mostrar senha</label>
+          <div class="grow"></div>
+          <span class="small muted">Força:</span>
+          <span class="sw">${[1, 2, 3, 4].map((i) => `<i style="height:10px;width:22px;border-radius:4px;background:${i <= strength ? (strength >= 3 ? 'var(--ok)' : 'var(--amber)') : 'rgba(255,255,255,.14)'}"></i>`).join('')}</span>
+        </div>
+      </div>
+    </div>
+    <div class="msg ${v.ok ? 'ok' : 'info'}" id="accMsg" style="margin-top:14px">${v.ok ? '✓ Conta pronta: <b>' + esc(S.username.toLowerCase()) + '</b> em <b>' + esc(S.hostname.toLowerCase()) + '</b>.' : esc(v.msg)}</div>
+    <div class="msg info small" style="margin-top:8px">💡 No sistema ao vivo (pendrive/CD) o usuário é <b>mamute</b> e o administrador não pede senha. Ao instalar no disco, esta conta é criada com a senha que você escolheu.</div>`;
+  }
+
+  /* ------------------------------------------------------------ 5. privacidade */
+  function rPrivacy() {
+    const items = [
+      ['reports', 'Relatórios de erro', 'Enviar falhas dos programas para os desenvolvedores'],
+      ['location', 'Localização', 'Usar a localização para clima e mapas'],
+      ['suggestions', 'Sugestões e anúncios', 'Conteúdo patrocinado no sistema'],
+      ['stats', 'Estatísticas de uso', 'Compartilhar quais programas você usa'],
+      ['autoUpdates', 'Atualizações de segurança', 'Baixar atualizações do Debian quando houver internet (recomendado)'],
+    ];
+    return `<div>` + items.map(([k, t, d]) => `<div class="tog ${S.privacy[k] ? 'on' : ''}" data-priv="${k}"><div class="tx"><b>${esc(t)}</b><small>${esc(d)}</small></div><div class="sw2"></div></div>`).join('') + `</div>
+    <div class="msg ok" style="margin-top:14px">🔒 Nada sai do seu computador sem você mandar. O Mamute OS não tem telemetria, não pede conta online e não mostra anúncios.</div>`;
+  }
+
+  /* ------------------------------------------------------------ 6. resumo */
+  function rSummary() {
+    const langN = (LANGS.find((x) => x[0] === S.lang) || LANGS[0])[1];
+    const skinN = (SKINS.find((x) => x[0] === S.skin) || SKINS[0])[1];
+    const wallN = (WALLS.find((x) => x[0] === S.wallpaper) || WALLS[0])[1];
+    const netTxt = S.net.eth && S.net.eth.some((e) => e.state === 'connected') ? 'Cabo conectado' : (S.netMsg && S.netMsg.ok ? S.netMsg.text : 'Não conectada (funciona offline)');
+    const it = (label, val, step) => `<div class="it"><b>${esc(label)}</b><span>${esc(val)}</span><button data-goto="${step}">Alterar</button></div>`;
+    return `<div class="sum">
+      ${it('Idioma e teclado', langN + ' · ' + (KEYS.find((x) => x[0] === S.layout) || KEYS[0])[1], 1)}
+      ${it('Aparência', 'Tema ' + skinN + ' · ' + wallN, 2)}
+      ${it('Rede', netTxt, 3)}
+      ${it('Conta', (S.username || 'mamute') + ' — ' + (S.fullname || 'Mamute') + ' · ' + (S.hostname || 'mamute-os'), 4)}
+      ${it('Privacidade', 'Relatórios: ' + (S.privacy.reports ? 'sim' : 'não') + ' · Localização: ' + (S.privacy.location ? 'sim' : 'não') + ' · Anúncios: ' + (S.privacy.suggestions ? 'sim' : 'não') + ' · Atualizações: ' + (S.privacy.autoUpdates ? 'sim' : 'não'), 5)}
+    </div>
+    <div class="go">
+      <button class="primary" id="tryBtn">▶ Experimentar o Mamute OS<small>Abre o desktop agora, sem mexer no seu computador. Nada é apagado.</small></button>
+      <button class="amber" id="instBtn">💾 Instalar o Mamute OS no disco<small>Instalação rápida: escolha o disco e pronto. O PC inicia sozinho no Mamute OS.</small></button>
+    </div>
+    <div class="small muted" style="margin-top:12px">Você pode instalar depois também: abra o app <b>Linux Mamute</b> ou <b>Ajustes › Sobre</b> e escolha “Instalar no disco”.</div>`;
+  }
+
+  /* ------------------------------------------------------------ 7. instalar */
+  function rInstall() {
+    const I = S.inst;
+    if (I.started) {
+      if (I.done && I.ok) {
+        return `<div class="okbox"><div class="big">✅</div><h2>Mamute OS instalado!</h2>
+          <p class="muted">O computador já pode iniciar sozinho no Mamute OS, sem pendrive ou CD. Retire a mídia e reinicie.</p>
+          <div class="row" style="justify-content:center;margin-top:16px"><button class="primary" id="rebootBtn">Reiniciar agora</button><button class="ghost" id="stayBtn">Continuar no sistema ao vivo</button></div></div>`;
+      }
+      if (I.done && !I.ok) {
+        return `<div class="msg bad"><b>A instalação não foi concluída.</b> Veja o registro abaixo. Você pode tentar de novo com outro disco ou continuar usando o sistema ao vivo.</div>
+          <div class="log" style="margin-top:10px">${esc((I.text || '').split('\n').slice(-25).join('\n'))}</div>
+          <div class="row" style="margin-top:12px"><button id="retryBtn">Voltar</button></div>`;
+      }
+      const lines = (I.text || '').split('\n').filter((l) => l && !l.startsWith('PROGRESS ')).slice(-14).join('\n');
+      return `<div><div class="row"><b>Instalando o Mamute OS em ${esc(S.disk)}…</b><div class="grow"></div><span class="muted small">${I.pct}% · ${I.elapsed || 0}s</span></div>
+        <div class="prog"><i style="width:${Math.max(3, I.pct)}%"></i></div>
+        <div class="log">${esc(lines || 'Iniciando o instalador…')}</div>
+        <div class="small muted" style="margin-top:8px">Não desligue o computador agora. A cópia do sistema (Linux Debian + programas) leva alguns minutos.</div></div>`;
+    }
+    if (!S.disksLoaded) { loadDisks(); }
+    if (!S.disks.length) {
+      return `<div class="msg info">${S.disksLoaded ? 'Nenhum disco disponível para instalar (além do próprio pendrive/CD do Mamute OS ao vivo).' : 'Procurando discos…'}</div>
+        <div class="row" style="margin-top:14px"><button id="reloadDisks">Procurar discos</button></div>`;
+    }
+    return `<div class="disks">
+      ${S.disks.map((d) => `<div class="disk ${S.disk === d.dev ? 'sel' : ''}" data-disk="${esc(d.dev)}"><span class="ic">${d.removable ? '💽' : '🖴'}</span><div><b>${esc(d.dev)} — ${esc(d.model)}</b><small>${esc(d.tran)}${d.removable ? ' · removível' : ' · interno'}${d.children && d.children.length ? ' · já tem partições (serão apagadas)' : ' · vazio'}</small></div><span class="sz">${esc(d.sizeHuman)}</span></div>`).join('')}
+    </div>
+    <div class="warn">⚠️ <b>Atenção:</b> a instalação apaga <b>tudo</b> que existe no disco escolhido e copia o Mamute OS para ele. Se tiver arquivos importantes no disco, faça backup antes ou use “Experimentar”.</div>
+    <label class="agree"><input type="checkbox" id="agreeChk" ${S.agree ? 'checked' : ''}> Entendo que todos os dados do disco ${esc(S.disk || 'escolhido')} serão apagados.</label>
+    <div class="row" style="margin-top:14px"><button class="primary" id="installGo" ${(!S.disk || !S.agree) ? 'disabled' : ''}>💾 Instalar agora</button><button class="ghost" id="reloadDisks">Procurar discos</button><div class="grow"></div><button class="ghost" data-goto="6">‹ Voltar ao resumo</button></div>
+    <div class="small muted" style="margin-top:10px">A instalação cria as partições (BIOS boot + EFI + sistema ext4), copia o Linux e os programas, cria a conta e instala o menu de boot para BIOS e UEFI. O computador inicia sozinho no desktop Mamute OS.</div>`;
+  }
+  async function loadDisks() {
+    S.disksLoaded = true; render();
+    const r = await api('/disks');
+    S.disks = (r && r.ok && r.disks) || [];
+    if (S.step === 7 && !S.inst.started) render();
+  }
+  async function startInstall() {
+    if (!S.disk || !S.agree) return;
+    await api('/wizard/save', payload());
+    const r = await api('/install/start', { disk: S.disk });
+    if (!r || !r.ok) { S.inst = { started: true, done: true, ok: false, pct: 0, text: 'ERRO: ' + ((r && r.error) || 'não foi possível iniciar'), code: 1 }; render(); return; }
+    S.inst = { started: true, done: false, ok: false, pct: 0, text: '', code: null };
+    render();
+    pollInstall(0);
+  }
+  async function pollInstall(offset) {
+    const r = await api('/install/log?offset=' + offset);
+    if (r && r.ok) {
+      S.inst.text += r.text || '';
+      S.inst.pct = Math.max(S.inst.pct, r.pct || 0);
+      S.inst.elapsed = r.elapsed;
+      offset = r.offset;
+      if (r.done) {
+        S.inst.done = true; S.inst.ok = r.code === 0 && /INSTALL_OK/.test(S.inst.text); S.inst.pct = S.inst.ok ? 100 : S.inst.pct; S.inst.code = r.code;
+        render(); return;
+      }
+    }
+    if (S.step === 7 && S.inst.started) render();
+    setTimeout(() => pollInstall(offset), 1500);
+  }
+
+  /* ------------------------------------------------------------ eventos */
+  function bind() {
+    const b = $('#body');
+    b.querySelectorAll('[data-lang]').forEach((el) => el.addEventListener('click', () => { S.lang = el.dataset.lang; if (S.lang === 'en_US') S.layout = 'us'; if (S.lang === 'es_ES') S.layout = 'es'; saveQuiet(); render(); }));
+    const kl = $('#kbLayout');
+    if (kl) kl.addEventListener('change', () => { S.layout = kl.value; api('/wizard/save', payload()); });
+    const kt = $('#kbTest');
+    if (kt) kt.addEventListener('input', () => { $('#kbOut').textContent = kt.value || '—'; });
+    b.querySelectorAll('[data-skin]').forEach((el) => el.addEventListener('click', () => {
+      S.skin = el.dataset.skin; S.dark = S.skin !== 'classic'; saveQuiet(); render();
+    }));
+    b.querySelectorAll('[data-wall]').forEach((el) => el.addEventListener('click', () => {
+      S.wallpaper = el.dataset.wall; saveQuiet(); render();
+    }));
+    const rs = $('#netRescan'); if (rs) rs.addEventListener('click', () => { S.net.loaded = false; S.netMsg = null; render(); });
+    b.querySelectorAll('[data-ssid]').forEach((el) => el.addEventListener('click', () => { S.netSel = (S.netSel === el.dataset.ssid) ? '' : el.dataset.ssid; S.netPw = ''; S.netMsg = null; render(); const i = $('#netPw'); if (i) i.focus(); }));
+    const ng = $('#netGo'); if (ng) ng.addEventListener('click', connectNet);
+    const np = $('#netPw'); if (np) { np.addEventListener('input', () => { S.netPw = np.value; }); np.addEventListener('keydown', (e) => { if (e.key === 'Enter') connectNet(); }); }
+    const setA = (id, k) => { const el = $(id); if (el) el.addEventListener('input', () => { S[k] = el.value; const v = validAccount(); const m = $('#accMsg'); if (m) { m.className = 'msg ' + (v.ok ? 'ok' : 'info'); m.innerHTML = v.ok ? '✓ Conta pronta: <b>' + esc(S.username.toLowerCase()) + '</b> em <b>' + esc(S.hostname.toLowerCase()) + '</b>.' : esc(v.msg); } $('#next').disabled = !canNext(); }); };
+    setA('#aFull', 'fullname'); setA('#aUser', 'username'); setA('#aHost', 'hostname'); setA('#aPass', 'password'); setA('#aPass2', 'pass2');
+    const sh = $('#aShow'); if (sh) sh.addEventListener('change', () => { S.showPass = sh.checked; render(); });
+    b.querySelectorAll('[data-priv]').forEach((el) => el.addEventListener('click', () => { S.privacy[el.dataset.priv] = !S.privacy[el.dataset.priv]; saveQuiet(); render(); }));
+    b.querySelectorAll('[data-goto]').forEach((el) => el.addEventListener('click', () => go(Number(el.dataset.goto))));
+    const tb = $('#tryBtn'); if (tb) tb.addEventListener('click', tryIt);
+    const ib = $('#instBtn'); if (ib) ib.addEventListener('click', () => { S.step = 7; render(); });
+    b.querySelectorAll('[data-disk]').forEach((el) => el.addEventListener('click', () => { S.disk = el.dataset.disk; S.agree = false; render(); }));
+    const ag = $('#agreeChk'); if (ag) ag.addEventListener('change', () => { S.agree = ag.checked; const g = $('#installGo'); if (g) g.disabled = !(S.disk && S.agree); });
+    const ig = $('#installGo'); if (ig) ig.addEventListener('click', startInstall);
+    const rl = $('#reloadDisks'); if (rl) rl.addEventListener('click', () => { S.disksLoaded = false; S.disks = []; render(); });
+    const rb = $('#rebootBtn'); if (rb) rb.addEventListener('click', async () => { rb.disabled = true; rb.textContent = 'Reiniciando…'; await api('/reboot', {}); });
+    const sb = $('#stayBtn'); if (sb) sb.addEventListener('click', () => { S.inst = { started: false, done: false, ok: false, pct: 0, text: '', code: null }; S.step = 6; render(); });
+    const rt = $('#retryBtn'); if (rt) rt.addEventListener('click', () => { S.inst = { started: false, done: false, ok: false, pct: 0, text: '', code: null }; S.agree = false; render(); });
+  }
+  async function tryIt() {
+    const btn = $('#tryBtn'); if (btn) { btn.disabled = true; btn.firstChild.textContent = '⏳ Abrindo o Mamute OS…'; }
+    if (S.bridge) {
+      await api('/wizard/save', payload());
+      await api('/wizard/done', {});
+    }
+    location.href = 'file:///opt/mamute/index.html';
+  }
+  $('#back').addEventListener('click', () => go(S.step - 1));
+  $('#next').addEventListener('click', () => {
+    if (!canNext()) return;
+    if (S.step === 0) { S.step = 1; saveQuiet(); render(); return; }
+    go(S.step + 1);
+  });
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') return;
+    if (e.key === 'Enter' && (e.target.tagName !== 'INPUT') && $('#next').style.display !== 'none' && !$('#next').disabled) $('#next').click();
+  });
+
+  /* ------------------------------------------------------------ início */
+  (async () => {
+    const p = await api('/ping');
+    if (p && p.ok) {
+      S.bridge = true; S.info = p;
+      const m = /Mamute OS ([0-9.]+)/.exec((p.pretty || '') + ' ' + (p.os || ''));
+      S.ver = m ? m[1] : '';
+    } else {
+      $('#banner').style.display = 'block';
+    }
+    const st = await api('/wizard/state');
+    if (st && st.ok && st.config) {
+      const c = st.config;
+      if (c.lang) S.lang = c.lang;
+      if (c.layout) S.layout = c.layout;
+      if (c.skin) S.skin = c.skin;
+      if (c.wallpaper) S.wallpaper = c.wallpaper;
+      if (c.fullname) S.fullname = c.fullname;
+      if (c.username) S.username = c.username;
+      if (c.hostname) S.hostname = c.hostname;
+    }
+    if (!S.username) S.username = 'mamute';
+    if (!S.fullname) S.fullname = '';
+    $('#ver').textContent = 'ao vivo · ' + (S.info ? ('Debian · kernel ' + String(S.info.kernel || '').split('-')[0]) : 'Linux');
+    const hm = /^#(\d)$/.exec(location.hash || '');   // atalho de teste: welcome.html#3
+    if (hm) S.step = Math.max(0, Math.min(7, Number(hm[1])));
+    render();
+    const wv = $('#wver'); if (wv && S.ver) wv.textContent = S.ver;
+  })();
+})();
+</script>
+</body>
+</html>

@@ -24,6 +24,21 @@
   // O disco do ISO é ao vivo: toda abertura é "primeira vez". Pula o assistente
   // de configuração e vai direto para a Área de Trabalho (com a animação de boot).
   const origPrefGet = N.prefGet.bind(N);
+  // Aparência escolhida no assistente inicial (tema, papel de parede, destaque):
+  // a ponte mamute-shd devolve essas escolhas em /ping → info.desktop.
+  window.addEventListener('mamute-linux', (ev) => {
+    const d = ev && ev.detail && ev.detail.desktop;
+    if (!d || typeof d !== 'object') return;
+    const vals = { skin: d.skin, wallpaper: d.wallpaper, accent: d.accent };
+    if (d.dark !== undefined && d.dark !== null) vals.dark = d.dark ? '1' : '';
+    Object.keys(vals).forEach((k) => {
+      const v = vals[k];
+      if (v === undefined || v === null || v === '') return;
+      const cur = origPrefGet(k, null);
+      if (cur !== null && cur !== '' && cur !== 'undefined') return;   // já configurado pelo usuário
+      try { if (window.Store && typeof Store.set === 'function') Store.set(k, String(v)); else origPrefSet(k, String(v)); } catch (e) {}
+    });
+  });
   N.prefGet = (k, d) => {
     const v = origPrefGet(k, null);
     if (k === 'store' && (v == null || v === '' || v === '{}')) {

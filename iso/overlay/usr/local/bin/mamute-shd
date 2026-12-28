@@ -2,16 +2,25 @@
 # -*- coding: utf-8 -*-
 """Mamute OS — mamute-shd: ponte do Mamute OS com o Linux de verdade.
 
-Roda como o usuário mamute (serviço systemd) e escuta SÓ em 127.0.0.1:8770.
-  GET  /ping   -> informações do sistema (SO, kernel, shell, usuário, host)
-  GET  /apps   -> programas reais do Linux instalados (Firefox, LibreOffice, …)
-  POST /sh     -> {"cmd": "...", "cwd": "...", "timeout": 20}
-                  executa no /bin/bash real e devolve {"ok", "out", "code", "cwd"}
-  POST /launch -> {"id": "firefox"} abre um programa gráfico do Linux no X
+Roda como o usuário da sessão (serviço systemd) e escuta SÓ em 127.0.0.1:8770.
+  GET  /ping          -> informações do sistema (SO, kernel, shell, usuário, host)
+  GET  /apps          -> programas reais do Linux instalados (Firefox, LibreOffice, …)
+  POST /sh            -> {"cmd": "...", "cwd": "...", "timeout": 20}
+                         executa no /bin/bash real e devolve {"ok", "out", "code", "cwd"}
+  POST /launch        -> {"id": "firefox"} abre um programa gráfico do Linux no X
+  GET  /wizard/state  -> configuração salva pelo assistente inicial
+  POST /wizard/save   -> guarda idioma/teclado/conta e aplica o teclado na sessão
+  POST /wizard/done   -> marca o assistente como concluído
+  GET  /net/scan      -> redes Wi-Fi visíveis e estado da rede (NetworkManager)
+  POST /net/connect   -> {"ssid", "password"} conecta no Wi-Fi
+  GET  /disks         -> discos disponíveis para instalar o Mamute OS
+  POST /install/start -> {"disk": "/dev/vda"} instala o Mamute OS no disco (mamute-install)
+  GET  /install/log   -> andamento/registro da instalação
+  POST /reboot        -> reinicia o computador
 
-Segurança: só aceita POST com o cabeçalho X-Mamute-Bridge: 1 (páginas da web
-não conseguem mandar esse cabeçalho sem passar por um preflight CORS, que aqui
-não é respondido) e só escuta na interface local (127.0.0.1).
+Segurança: só aceita POST com o cabeçalho X-Mamute-Bridge: 1 e só responde
+CORS para páginas locais (file://, Origin "null") — um site da internet não
+consegue chamar a ponte pelo navegador. Escuta apenas em 127.0.0.1.
 """
 import json
 import os
@@ -23,21 +32,31 @@ import signal
 import socket
 import subprocess
 import sys
+import threading
 import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 HOST, PORT = '127.0.0.1', 8770
 MAX_OUT = 120000
-HOME = pwd.getpwuid(os.getuid()).pw_dir
+UID = os.getuid()
+USER_NAME = pwd.getpwuid(UID).pw_name
+HOME = pwd.getpwuid(UID).pw_dir
 DISPLAY = os.environ.get('DISPLAY', ':0')
 SHELL = '/bin/bash'
 PATH = '/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin'
+CONF_DIR = os.path.join(HOME, '.config')
+WIZ_JSON = os.path.join(CONF_DIR, 'mamute-install.json')
+DESK_JSON = os.path.join(CONF_DIR, 'mamute-desktop.json')
+WIZ_DONE = os.path.join(CONF_DIR, 'mamute-wizard-done')
+INSTALL_LOG = '/tmp/mamute-install.log'
+INSTALL_BIN = '/usr/local/sbin/mamute-install'
 
 # Programas de terminal interativo (tela cheia): abrem numa janela xterm (pty real).
 INTERACTIVE = {'xterm', 'top', 'htop', 'nano', 'vi', 'vim', 'vim.tiny', 'vim.basic', 'vim.nox',
-               'less', 'man', 'mc', 'tmux', 'screen', 'watch', 'alsamixer', 'nmtui', 'ranger'}
+               'less', 'man', 'mc', 'tmux', 'screen', 'watch', 'alsamixer', 'nmtui', 'ranger',
+               'fastfetch', 'neofetch'}
 
-# Programas gráficos do Linux (conjunto do Linux Mint) que o ISO traz.
+# Programas gráficos do Linux (conjunto Linux Mint / Xfce) que o ISO traz.
 APPS = [
     {'id': 'firefox', 'name': 'Firefox', 'desc': 'Navegador de internet', 'icon': 'firefox', 'cmds': ['firefox-esr', 'firefox']},
     {'id': 'nemo', 'name': 'Nemo', 'desc': 'Arquivos e pastas', 'icon': 'folder', 'cmds': ['nemo'], 'args': [HOME]},
@@ -47,20 +66,32 @@ APPS = [
     {'id': 'thunderbird', 'name': 'Thunderbird', 'desc': 'E-mails', 'icon': 'bubble', 'cmds': ['thunderbird']},
     {'id': 'gimp', 'name': 'GIMP', 'desc': 'Editar imagens', 'icon': 'paintbrush', 'cmds': ['gimp']},
     {'id': 'vlc', 'name': 'VLC', 'desc': 'Vídeos e música', 'icon': 'play', 'cmds': ['vlc']},
-    {'id': 'xed', 'name': 'Xed', 'desc': 'Editor de texto', 'icon': 'text', 'cmds': ['xed']},
-    {'id': 'xreader', 'name': 'Xreader', 'desc': 'Ler PDFs', 'icon': 'book', 'cmds': ['xreader']},
-    {'id': 'pix', 'name': 'Pix', 'desc': 'Visualizador de fotos', 'icon': 'image', 'cmds': ['pix']},
+    {'id': 'pluma', 'name': 'Pluma', 'desc': 'Editor de texto', 'icon': 'text', 'cmds': ['pluma', 'mousepad', 'xed']},
+    {'id': 'mousepad', 'name': 'Mousepad', 'desc': 'Editor leve', 'icon': 'text', 'cmds': ['mousepad']},
+    {'id': 'atril', 'name': 'Atril', 'desc': 'Ler PDFs', 'icon': 'book', 'cmds': ['atril', 'evince']},
+    {'id': 'eog', 'name': 'Olho de Gato (Eog)', 'desc': 'Visualizador de fotos', 'icon': 'image', 'cmds': ['eog', 'ristretto']},
+    {'id': 'ristretto', 'name': 'Ristretto', 'desc': 'Fotos (leve)', 'icon': 'image', 'cmds': ['ristretto']},
     {'id': 'calc', 'name': 'Calculadora', 'desc': 'Galculator', 'icon': 'calculator', 'cmds': ['galculator']},
     {'id': 'monitor', 'name': 'Monitor do sistema', 'desc': 'Processos, CPU, memória', 'icon': 'cpu', 'cmds': ['gnome-system-monitor']},
+    {'id': 'taskman', 'name': 'Monitor Xfce', 'desc': 'Processos (leve)', 'icon': 'cpu', 'cmds': ['xfce4-taskmanager']},
     {'id': 'terminal', 'name': 'Terminal (xterm)', 'desc': 'Terminal Linux de verdade', 'icon': 'terminal', 'cmds': ['xterm']},
     {'id': 'gterm', 'name': 'Terminal GNOME', 'desc': 'Terminal completo', 'icon': 'terminal', 'cmds': ['gnome-terminal']},
+    {'id': 'xfterm', 'name': 'Terminal Xfce', 'desc': 'Terminal leve', 'icon': 'terminal', 'cmds': ['xfce4-terminal']},
     {'id': 'archiver', 'name': 'Compactados', 'desc': 'ZIP, RAR, 7z, tar', 'icon': 'archive', 'cmds': ['file-roller']},
+    {'id': 'xarchiver', 'name': 'Xarchiver', 'desc': 'Compactados (leve)', 'icon': 'archive', 'cmds': ['xarchiver']},
     {'id': 'timeshift', 'name': 'Timeshift', 'desc': 'Backup e restauração', 'icon': 'restore', 'cmds': ['timeshift-launcher', 'timeshift-gtk']},
+    {'id': 'scanner', 'name': 'Simple Scan', 'desc': 'Digitalizar documentos', 'icon': 'image', 'cmds': ['simple-scan']},
+    {'id': 'drawing', 'name': 'Drawing', 'desc': 'Desenhar e editar imagens', 'icon': 'paintbrush', 'cmds': ['drawing']},
+    {'id': 'xfburn', 'name': 'Xfburn', 'desc': 'Gravar CD, DVD e ISO', 'icon': 'disc', 'cmds': ['xfburn']},
 ]
 # Comandos gráficos digitados no Terminal Mamute: abre e devolve o prompt na hora.
-GUI_CMDS = {'firefox', 'firefox-esr', 'thunderbird', 'gimp', 'vlc', 'nemo', 'xed', 'xreader', 'pix',
-            'galculator', 'gnome-system-monitor', 'gnome-terminal', 'file-roller', 'libreoffice', 'soffice',
-            'timeshift-launcher', 'timeshift-gtk', 'thunar', 'mousepad'}
+GUI_CMDS = {'firefox', 'firefox-esr', 'thunderbird', 'gimp', 'vlc', 'nemo', 'pluma', 'mousepad', 'xed',
+            'atril', 'evince', 'eog', 'ristretto', 'pix', 'galculator', 'gnome-system-monitor',
+            'xfce4-taskmanager', 'gnome-terminal', 'xfce4-terminal', 'file-roller', 'xarchiver',
+            'libreoffice', 'soffice', 'timeshift-launcher', 'timeshift-gtk', 'simple-scan', 'drawing',
+            'xfburn', 'thunar', 'gnome-disks'}
+
+INSTALL = {'proc': None, 'started': 0.0, 'code': None}
 
 
 def _read(path, default=''):
@@ -75,7 +106,7 @@ def _dbus_addr():
     env = os.environ.get('DBUS_SESSION_BUS_ADDRESS')
     if env:
         return env
-    return _read('/run/user/%d/mamute-dbus', '')
+    return _read('/run/user/%d/mamute-dbus' % UID, '')
 
 
 def base_env():
@@ -83,8 +114,8 @@ def base_env():
     addr = _dbus_addr()
     env.update({
         'TERM': 'xterm-256color', 'LANG': 'pt_BR.UTF-8', 'LC_ALL': '',
-        'DISPLAY': DISPLAY, 'HOME': HOME, 'USER': 'mamute', 'LOGNAME': 'mamute',
-        'SHELL': SHELL, 'PATH': PATH, 'XDG_RUNTIME_DIR': '/run/user/%d' % os.getuid(),
+        'DISPLAY': DISPLAY, 'HOME': HOME, 'USER': USER_NAME, 'LOGNAME': USER_NAME,
+        'SHELL': SHELL, 'PATH': PATH, 'XDG_RUNTIME_DIR': '/run/user/%d' % UID,
         'XAUTHORITY': os.path.join(HOME, '.Xauthority'),
     })
     if addr:
@@ -109,6 +140,16 @@ def app_list():
     return out
 
 
+def desktop_prefs():
+    """Aparência escolhida no assistente inicial (tema, papel de parede, destaque)."""
+    try:
+        with open(DESK_JSON, 'r', encoding='utf-8') as f:
+            d = json.load(f) or {}
+    except Exception:
+        d = {}
+    return {k: d[k] for k in ('skin', 'dark', 'wallpaper', 'accent') if k in d}
+
+
 def sysinfo():
     return {
         'ok': True,
@@ -116,7 +157,7 @@ def sysinfo():
         'os': 'Debian GNU/Linux ' + _read('/etc/debian_version', ''),
         'pretty': _read('/etc/os-release', '').split('PRETTY_NAME="')[-1].split('"')[0],
         'shell': SHELL,
-        'user': pwd.getpwuid(os.getuid()).pw_name,
+        'user': USER_NAME,
         'host': socket.gethostname(),
         'kernel': platform.release(),
         'arch': platform.machine(),
@@ -124,6 +165,8 @@ def sysinfo():
         'display': DISPLAY,
         'gui': sorted(INTERACTIVE),
         'apps': app_list(),
+        'desktop': desktop_prefs(),
+        'live': os.path.isdir('/mnt/ram/lower'),
         'pid': os.getpid(),
     }
 
@@ -149,12 +192,280 @@ def launch_app(app_id):
     return {'ok': False, 'error': 'programa desconhecido: %s' % app_id}
 
 
+def sudo_run(argv, timeout=30, inp=None):
+    """Roda um comando como root via sudo (o usuário da sessão tem NOPASSWD)."""
+    try:
+        p = subprocess.run(['sudo', '-n'] + argv, input=inp, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+                           timeout=timeout, env=dict(os.environ, LC_ALL='C.UTF-8', LANG='C.UTF-8'))
+        return p.returncode, (p.stdout or b'').decode('utf-8', 'replace')
+    except Exception as e:
+        return 1, str(e)
+
+
+# ------------------------------------------------------------------ assistente inicial
+LANGS = {
+    'pt_BR': {'name': 'Português (Brasil)', 'locales': ['pt_BR.UTF-8', 'en_US.UTF-8']},
+    'en_US': {'name': 'English (United States)', 'locales': ['en_US.UTF-8']},
+    'es_ES': {'name': 'Español', 'locales': ['es_ES.UTF-8', 'en_US.UTF-8']},
+}
+KEYMAPS = {'br': 'nodeadkeys', 'us': '', 'es': ''}
+
+
+def wizard_config():
+    cfg = {}
+    try:
+        with open(WIZ_JSON, 'r', encoding='utf-8') as f:
+            cfg = json.load(f) or {}
+    except Exception:
+        cfg = {}
+    cfg.pop('password', None)
+    cfg['done'] = os.path.exists(WIZ_DONE)
+    cfg['live'] = os.path.isdir('/mnt/ram/lower')
+    cfg['user'] = USER_NAME
+    return cfg
+
+
+def wizard_save(body):
+    lang = str(body.get('lang') or 'pt_BR')
+    if lang not in LANGS:
+        lang = 'pt_BR'
+    layout = str(body.get('layout') or 'br')
+    if layout not in KEYMAPS:
+        layout = 'br'
+    variant = KEYMAPS[layout]
+    user = str(body.get('username') or 'mamute').strip().lower()
+    if not all(c.isalnum() or c in '-_' for c in user) or not user or len(user) > 24 or user[0].isdigit():
+        user = 'mamute'
+    cfg = {
+        'lang': lang, 'layout': layout, 'variant': variant,
+        'skin': str(body.get('skin') or 'futuro'), 'dark': bool(body.get('dark', True)),
+        'wallpaper': str(body.get('wallpaper') or 'mar'), 'accent': str(body.get('accent') or ''),
+        'fullname': str(body.get('fullname') or 'Mamute')[:60],
+        'username': user, 'hostname': str(body.get('hostname') or 'mamute-os')[:30],
+        'privacy': {k: bool(v) for k, v in (body.get('privacy') or {}).items()},
+        'savePassword': bool(body.get('savePassword', False)),
+        'savedAt': time.strftime('%Y-%m-%d %H:%M:%S'),
+    }
+    pw = str(body.get('password') or '')
+    if pw:
+        cfg['password'] = pw
+    try:
+        os.makedirs(CONF_DIR, exist_ok=True)
+        tmp = WIZ_JSON + '.tmp'
+        fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+        with os.fdopen(fd, 'w', encoding='utf-8') as f:
+            json.dump(cfg, f, ensure_ascii=False, indent=1)
+        os.replace(tmp, WIZ_JSON)
+        # aparência para o desktop do Mamute (lida pelo app ao abrir)
+        desk = {k: cfg[k] for k in ('skin', 'dark', 'wallpaper', 'accent') if cfg.get(k) not in (None, '')}
+        with open(DESK_JSON, 'w', encoding='utf-8') as f:
+            json.dump(desk, f, ensure_ascii=False)
+    except Exception as e:
+        return {'ok': False, 'error': 'não foi possível salvar: %s' % e}
+    # aplica já na sessão ao vivo: teclado e layout do X
+    kbd = 'XKBMODEL="pc105"\nXKBLAYOUT="%s"\nXKBVARIANT="%s"\nXKBOPTIONS=""\nBACKSPACE="guess"\n' % (layout, variant)
+    sudo_run(['tee', '/etc/default/keyboard'], inp=kbd.encode())
+    for cmd in (['setxkbmap', '-layout', layout, '-variant', variant],
+                ['setxkbmap', '-layout', layout, '-variant', variant, '-display', ':0']):
+        try:
+            subprocess.run(cmd, timeout=5, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        except Exception:
+            pass
+    return {'ok': True, 'config': wizard_config()}
+
+
+def wizard_done():
+    try:
+        os.makedirs(CONF_DIR, exist_ok=True)
+        open(WIZ_DONE, 'w').write(time.strftime('%Y-%m-%d %H:%M:%S') + '\n')
+    except Exception as e:
+        return {'ok': False, 'error': str(e)}
+    return {'ok': True}
+
+
+# ------------------------------------------------------------------ rede
+def net_scan():
+    if not shutil.which('nmcli'):
+        return {'ok': False, 'error': 'NetworkManager não está instalado', 'wifi': [], 'eth': []}
+    wifi, eth = [], []
+    rc, out = sudo_run(['nmcli', '-t', '-f', 'DEVICE,TYPE,STATE,CONNECTION', 'device', 'status'], timeout=15)
+    for line in out.splitlines():
+        parts = line.split(':')
+        if len(parts) >= 4 and parts[1] in ('wifi', 'ethernet'):
+            item = {'dev': parts[0], 'type': parts[1], 'state': parts[2], 'conn': parts[3]}
+            (wifi if parts[1] == 'wifi' else eth).append(item)
+    rc, out = sudo_run(['nmcli', '-t', '-f', 'SSID,SIGNAL,SECURITY,ACTIVE', 'device', 'wifi', 'list',
+                        '--rescan', 'yes'], timeout=25)
+    seen = {}
+    for line in out.splitlines():
+        # SSID pode conter ":" — os 3 últimos campos são fixos
+        parts = line.rsplit(':', 3)
+        if len(parts) < 4:
+            continue
+        ssid, sig, sec, act = parts
+        ssid = ssid.replace('\\:', ':').strip()
+        if not ssid:
+            continue
+        try:
+            sig = int(sig)
+        except Exception:
+            sig = 0
+        item = {'ssid': ssid, 'signal': sig, 'security': sec if sec and sec != '--' else '',
+                'active': act == 'yes'}
+        if ssid not in seen or sig > seen[ssid]['signal'] or item['active']:
+            seen[ssid] = item
+    return {'ok': True, 'wifi': sorted(seen.values(), key=lambda x: (-x['active'], -x['signal'])),
+            'eth': eth, 'wifiDev': wifi}
+
+
+def net_connect(body):
+    ssid = str(body.get('ssid') or '')
+    pw = str(body.get('password') or '')
+    if not ssid:
+        return {'ok': False, 'error': 'rede sem nome'}
+    argv = ['nmcli', 'device', 'wifi', 'connect', ssid]
+    if pw:
+        argv += ['password', pw]
+    rc, out = sudo_run(argv, timeout=45)
+    ok = rc == 0
+    return {'ok': ok, 'msg': (out or '').strip()[-300:]}
+
+
+# ------------------------------------------------------------------ discos e instalação
+def _live_disks():
+    """Discos que contêm a mídia ao vivo (ISO) — não podem ser apagados."""
+    bad = set()
+    for argv in (['blkid', '-L', 'MAMUTEOS'], ['blkid', '-L', 'MAMUTE_EFI']):
+        rc, out = sudo_run(argv, timeout=10)
+        dev = (out or '').strip().split('\n')[0].strip()
+        if rc == 0 and dev.startswith('/dev/'):
+            rc2, pk = sudo_run(['lsblk', '-ndo', 'PKNAME', dev], timeout=10)
+            pk = pk.strip()
+            bad.add(dev)
+            if pk:
+                bad.add('/dev/' + pk)
+    return bad
+
+
+def disks():
+    if not shutil.which('lsblk'):
+        return {'ok': False, 'error': 'lsblk não encontrado', 'disks': []}
+    bad = _live_disks()
+    rc, out = sudo_run(['lsblk', '-J', '-b', '-o', 'NAME,KNAME,SIZE,MODEL,TRAN,RM,TYPE,MOUNTPOINT'], timeout=15)
+    try:
+        js = json.loads(out)
+    except Exception:
+        return {'ok': False, 'error': 'lsblk falhou', 'disks': []}
+    res = []
+    for d in js.get('blockdevices', []):
+        if d.get('type') != 'disk':
+            continue
+        dev = '/dev/' + (d.get('kname') or d.get('name'))
+        size = int(d.get('size') or 0)
+        if size < 4 * 1024 ** 3 or dev in bad or 'loop' in dev:
+            continue
+        res.append({
+            'dev': dev, 'size': size,
+            'sizeHuman': ('%.1f GB' % (size / 1024 ** 3)) if size >= 1024 ** 3 else ('%.0f MB' % (size / 1024 ** 2)),
+            'model': (d.get('model') or '').strip() or 'Disco',
+            'tran': (d.get('tran') or '').upper() or ('USB' if d.get('rm') else 'interno'),
+            'removable': bool(d.get('rm')),
+            'children': [{'name': c.get('name'), 'size': c.get('size'), 'mount': c.get('mountpoint')}
+                         for c in (d.get('children') or [])],
+        })
+    res.sort(key=lambda x: (x['removable'], x['dev']))
+    return {'ok': True, 'disks': res, 'live': os.path.isdir('/mnt/ram/lower')}
+
+
+def install_start(body):
+    if INSTALL['proc'] is not None and INSTALL['proc'].poll() is None:
+        return {'ok': False, 'error': 'já existe uma instalação em andamento'}
+    disk = str(body.get('disk') or '')
+    if not disk.startswith('/dev/') or not any(disk.startswith('/dev/' + p) for p in ('sd', 'vd', 'hd', 'nvme', 'mmcblk')):
+        return {'ok': False, 'error': 'disco inválido'}
+    if disk in _live_disks():
+        return {'ok': False, 'error': 'este é o disco/pendrive do próprio Mamute OS ao vivo — escolha outro disco'}
+    if not os.path.exists(INSTALL_BIN):
+        return {'ok': False, 'error': 'instalador ausente neste ISO'}
+    try:
+        logf = open(INSTALL_LOG, 'w', encoding='utf-8')
+    except Exception as e:
+        return {'ok': False, 'error': 'não foi possível abrir o registro: %s' % e}
+    try:
+        p = subprocess.Popen(['sudo', '-n', INSTALL_BIN, '--disk', disk, '--config', WIZ_JSON],
+                             stdin=subprocess.DEVNULL, stdout=logf, stderr=subprocess.STDOUT,
+                             start_new_session=True, close_fds=True, env=dict(os.environ, LC_ALL='C.UTF-8'))
+    except Exception as e:
+        return {'ok': False, 'error': 'não foi possível iniciar: %s' % e}
+    INSTALL['proc'] = p
+    INSTALL['started'] = time.time()
+    INSTALL['code'] = None
+    return {'ok': True, 'disk': disk}
+
+
+def install_log(offset=0):
+    done, code = False, None
+    if INSTALL['proc'] is not None:
+        code = INSTALL['proc'].poll()
+        done = code is not None
+        INSTALL['code'] = code
+    text = ''
+    try:
+        with open(INSTALL_LOG, 'r', encoding='utf-8', errors='replace') as f:
+            if offset > 0:
+                f.seek(offset)
+            text = f.read()
+    except Exception:
+        pass
+    pct = 0
+    for line in (text or '').splitlines():
+        if line.startswith('PROGRESS '):
+            try:
+                pct = int(line.split()[1])
+            except Exception:
+                pass
+    return {'ok': True, 'text': text, 'offset': offset + len(text), 'done': done, 'code': code,
+            'pct': pct, 'running': INSTALL['proc'] is not None and not done,
+            'elapsed': int(time.time() - INSTALL['started']) if INSTALL['started'] else 0}
+
+
+def reboot():
+    subprocess.Popen(['sudo', '-n', 'sh', '-c', 'sync; sleep 1; systemctl reboot'], start_new_session=True,
+                     stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    return {'ok': True}
+
+
 class Handler(BaseHTTPRequestHandler):
-    server_version = 'mamute-shd/1.0'
+    server_version = 'mamute-shd/2.0'
     protocol_version = 'HTTP/1.0'
 
     def log_message(self, *args):
         pass
+
+    # ---------------------------------------------------------------- CORS
+    def _cors_ok(self):
+        """Só páginas locais (file:// → Origin "null", ou sem Origin) podem usar a ponte."""
+        o = self.headers.get('Origin')
+        return o is None or o == 'null'
+
+    def _cors_headers(self):
+        o = self.headers.get('Origin')
+        self.send_header('Access-Control-Allow-Origin', o if o == 'null' else '*')
+        self.send_header('Vary', 'Origin')
+        self.send_header('Access-Control-Allow-Headers', 'X-Mamute-Bridge, Content-Type')
+        self.send_header('Access-Control-Allow-Methods', 'GET, POST, OPTIONS')
+        self.send_header('Access-Control-Allow-Private-Network', 'true')
+        self.send_header('Access-Control-Max-Age', '600')
+
+    def do_OPTIONS(self):
+        if not self._cors_ok():
+            self.send_response(403)
+            self.end_headers()
+            return
+        self.send_response(204)
+        self._cors_headers()
+        self.send_header('Content-Length', '0')
+        self.end_headers()
 
     def _json(self, code, obj):
         body = json.dumps(obj, ensure_ascii=False).encode('utf-8')
@@ -162,6 +473,7 @@ class Handler(BaseHTTPRequestHandler):
         self.send_header('Content-Type', 'application/json; charset=utf-8')
         self.send_header('Content-Length', str(len(body)))
         self.send_header('Cache-Control', 'no-store')
+        self._cors_headers()
         self.end_headers()
         try:
             self.wfile.write(body)
@@ -169,17 +481,39 @@ class Handler(BaseHTTPRequestHandler):
             pass
 
     def do_GET(self):
-        path = self.path.split('?')[0]
+        if not self._cors_ok():
+            return self._json(403, {'ok': False, 'error': 'origem não permitida'})
+        path, _, qs = self.path.partition('?')
+        q = {}
+        for kv in qs.split('&'):
+            if '=' in kv:
+                k, v = kv.split('=', 1)
+                q[k] = v
         if path in ('/ping', '/', '/info'):
             self._json(200, sysinfo())
         elif path == '/apps':
             self._json(200, {'ok': True, 'info': sysinfo(), 'apps': app_list()})
+        elif path == '/wizard/state':
+            self._json(200, {'ok': True, 'config': wizard_config(), 'langs': LANGS, 'keymaps': list(KEYMAPS)})
+        elif path == '/net/scan':
+            self._json(200, net_scan())
+        elif path == '/disks':
+            self._json(200, disks())
+        elif path == '/install/log':
+            try:
+                off = int(q.get('offset') or 0)
+            except Exception:
+                off = 0
+            self._json(200, install_log(off))
         else:
             self._json(404, {'ok': False, 'error': 'não encontrado'})
 
     def do_POST(self):
+        if not self._cors_ok():
+            return self._json(403, {'ok': False, 'error': 'origem não permitida'})
         path = self.path.split('?')[0]
-        if path not in ('/sh', '/launch'):
+        routes = ('/sh', '/launch', '/wizard/save', '/wizard/done', '/net/connect', '/install/start', '/reboot')
+        if path not in routes:
             return self._json(404, {'ok': False, 'error': 'não encontrado'})
         if self.headers.get('X-Mamute-Bridge') != '1':
             return self._json(403, {'ok': False, 'error': 'cabeçalho X-Mamute-Bridge ausente'})
@@ -191,6 +525,16 @@ class Handler(BaseHTTPRequestHandler):
             return self._json(400, {'ok': False, 'error': 'JSON inválido: %s' % e})
         if path == '/launch':
             return self._json(200, launch_app(str(body.get('id') or '')))
+        if path == '/wizard/save':
+            return self._json(200, wizard_save(body))
+        if path == '/wizard/done':
+            return self._json(200, wizard_done())
+        if path == '/net/connect':
+            return self._json(200, net_connect(body))
+        if path == '/install/start':
+            return self._json(200, install_start(body))
+        if path == '/reboot':
+            return self._json(200, reboot())
         cmd = str(body.get('cmd') or '').strip()
         cwd = str(body.get('cwd') or '')
         try:
@@ -297,7 +641,7 @@ def main():
         print('mamute-shd: não foi possível ouvir em %s:%d: %s' % (HOST, PORT, e), file=sys.stderr, flush=True)
         sys.exit(1)
     srv.daemon_threads = True
-    print('mamute-shd: ouvindo em http://%s:%d (usuário %s)' % (HOST, PORT, pwd.getpwuid(os.getuid()).pw_name), flush=True)
+    print('mamute-shd: ouvindo em http://%s:%d (usuário %s)' % (HOST, PORT, USER_NAME), flush=True)
     try:
         srv.serve_forever()
     except KeyboardInterrupt:

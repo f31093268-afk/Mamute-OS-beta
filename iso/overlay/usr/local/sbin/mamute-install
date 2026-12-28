@@ -1,0 +1,271 @@
+#!/bin/bash
+# ============================================================================
+# Mamute OS — mamute-install: instala o Mamute OS no disco (roda como root).
+#
+# Uso: mamute-install --disk /dev/sdX [--config /home/mamute/.config/mamute-install.json]
+#
+# O que faz (instalação rápida, automática e sem perguntas):
+#   1. apaga o disco escolhido e cria 3 partições (GPT): BIOS boot (1 MB),
+#      EFI (512 MB, FAT32) e o sistema (ext4 com o resto do disco);
+#   2. copia o sistema ao vivo (rootfs.squashfs do ISO) para a partição ext4;
+#   3. cria a conta escolhida no assistente (nome, senha, hostname, idioma);
+#   4. instala o GRUB para BIOS e para UEFI (o disco inicia nos dois modos);
+#   5. gera o fstab, o initramfs e o menu de boot. Ao reiniciar, o Mamute OS
+#      abre sozinho direto no desktop, sem precisar do pendrive/CD.
+# ============================================================================
+set -uo pipefail
+
+DISK=""
+CONFIG=""
+while [ $# -gt 0 ]; do
+  case "$1" in
+    --disk) DISK="${2:-}"; shift 2 ;;
+    --config) CONFIG="${2:-}"; shift 2 ;;
+    *) echo "argumento desconhecido: $1"; exit 2 ;;
+  esac
+done
+[ -n "$DISK" ] && [ -b "$DISK" ] || { echo "ERRO: disco inválido: $DISK"; exit 2; }
+case "$DISK" in /dev/sd*|/dev/vd*|/dev/hd*|/dev/nvme*|/dev/mmcblk*) ;; *) echo "ERRO: disco não suportado: $DISK"; exit 2 ;; esac
+
+TARGET=/target
+ISO_MNT=/run/mamute-iso
+LIVE_MEDIA="$(blkid -L MAMUTEOS 2>/dev/null || true)"
+
+log() { echo "$*"; }
+step() { echo "PROGRESS $1 $2"; log "==> $2"; }
+fail() { echo "PROGRESS 100 ERRO: $*"; log "INSTALL_FAIL: $*"; exit 1; }
+
+cleanup() {
+  for m in "$TARGET/dev/pts" "$TARGET/dev" "$TARGET/proc" "$TARGET/sys" "$TARGET/run" "$TARGET/boot/efi" "$TARGET" "$ISO_MNT"; do
+    mountpoint -q "$m" 2>/dev/null && umount "$m" 2>/dev/null || true
+  done
+}
+trap cleanup EXIT
+
+# ------------------------------------------------------------------ configuração
+getcfg() {  # getcfg <arquivo> <chave> <padrão>
+  python3 - "$1" "$2" "$3" <<'PY' 2>/dev/null || echo "$3"
+import json, sys
+try:
+    c = json.load(open(sys.argv[1], encoding='utf-8'))
+    v = c.get(sys.argv[2], sys.argv[3])
+    print(str(v) if v not in (None, '') else sys.argv[3])
+except Exception:
+    print(sys.argv[3])
+PY
+}
+CFG_USER="mamute"; CFG_FULL="Mamute"; CFG_PASS="mamute"; CFG_HOST="mamute-os"
+CFG_LANG="pt_BR"; CFG_LAYOUT="br"; CFG_VARIANT="nodeadkeys"
+if [ -n "$CONFIG" ] && [ -f "$CONFIG" ]; then
+  CFG_USER="$(getcfg "$CONFIG" username mamute)"
+  CFG_FULL="$(getcfg "$CONFIG" fullname Mamute)"
+  CFG_PASS="$(getcfg "$CONFIG" password mamute)"
+  CFG_HOST="$(getcfg "$CONFIG" hostname mamute-os)"
+  CFG_LANG="$(getcfg "$CONFIG" lang pt_BR)"
+  CFG_LAYOUT="$(getcfg "$CONFIG" layout br)"
+  CFG_VARIANT="$(getcfg "$CONFIG" variant nodeadkeys)"
+fi
+# nome de usuário seguro
+if ! echo "$CFG_USER" | grep -Eq '^[a-z][a-z0-9_-]{0,23}$'; then CFG_USER="mamute"; fi
+[ -n "$CFG_PASS" ] || CFG_PASS="mamute"
+echo "$CFG_HOST" | grep -Eq '^[a-zA-Z0-9-]{1,30}$' || CFG_HOST="mamute-os"
+VERSION="$(cat /mamute/VERSION 2>/dev/null || cat /etc/mamute-iso-version 2>/dev/null | grep -oE '[0-9]+\.[0-9]+\.[0-9]+' | head -1 || echo '')"
+
+# ------------------------------------------------------------------ verificação
+step 3 "Conferindo o disco e o ISO ao vivo"
+if [ -n "$LIVE_MEDIA" ]; then
+  LIVE_PARENT="$(lsblk -ndo PKNAME "$LIVE_MEDIA" 2>/dev/null | head -1)"
+  if [ "$LIVE_MEDIA" = "$DISK" ] || { [ -n "$LIVE_PARENT" ] && [ "/dev/$LIVE_PARENT" = "$DISK" ]; }; then
+    fail "o disco escolhido é o do próprio Mamute OS ao vivo ($LIVE_MEDIA). Escolha outro disco."
+  fi
+fi
+[ -f "$ISO_MNT/mamute/rootfs.squashfs" ] || {
+  mkdir -p "$ISO_MNT"
+  if [ -n "$LIVE_MEDIA" ] && mount -o ro "$LIVE_MEDIA" "$ISO_MNT"; then :; else
+    # procura a mídia pelo rótulo em qualquer dispositivo
+    for d in /dev/sr0 /dev/sr1 /dev/sd?1 /dev/sd? /dev/vd?; do
+      [ -b "$d" ] && mount -t iso9660 -o ro "$d" "$ISO_MNT" 2>/dev/null && [ -f "$ISO_MNT/mamute/rootfs.squashfs" ] && break
+      umount "$ISO_MNT" 2>/dev/null || true
+    done
+  fi
+}
+[ -f "$ISO_MNT/mamute/rootfs.squashfs" ] || fail "não encontrei o rootfs.squashfs do ISO para copiar"
+SQF="$ISO_MNT/mamute/rootfs.squashfs"
+
+# ------------------------------------------------------------------ disco
+step 8 "Preparando o disco $DISK (isto apaga tudo que houver nele)"
+for p in $(lsblk -nr -o NAME "$DISK" | tail -n +2); do
+  swapoff "/dev/$p" 2>/dev/null || true
+  umount "/dev/$p" 2>/dev/null || true
+done
+umount -R "$DISK"* 2>/dev/null || true
+wipefs -a -f "$DISK" >/dev/null 2>&1 || true
+# GPT: BIOS boot (1 MB) + EFI (512 MB) + sistema (resto)
+sfdisk --wipe always --wipe-partitions always "$DISK" >/dev/null <<'EOF' || fail "não foi possível particionar $DISK"
+label: gpt
+,1M,BIOS boot name="mamute-bios"
+,512M,EFI System name="MAMUTE_EFI"
+,,Linux filesystem name="MAMUTE_OS"
+EOF
+partprobe "$DISK" 2>/dev/null || blockdev --rereadpt "$DISK" 2>/dev/null || true
+sleep 2
+case "$DISK" in
+  *nvme*|*mmcblk*) P1="${DISK}p1"; P2="${DISK}p2"; P3="${DISK}p3" ;;
+  *) P1="${DISK}1"; P2="${DISK}2"; P3="${DISK}3" ;;
+esac
+for i in 1 2 3 4 5 6 7 8 9 10; do [ -b "$P3" ] && break; sleep 1; partprobe "$DISK" 2>/dev/null || true; done
+[ -b "$P2" ] && [ -b "$P3" ] || fail "as partições novas não apareceram ($P2, $P3)"
+
+step 15 "Formatando as partições"
+mkfs.vfat -F 32 -n MAMUTE_EFI "$P2" >/dev/null || fail "falha ao formatar a partição EFI"
+mkfs.ext4 -F -L MAMUTE_OS -E lazy_itable_init=0,lazy_journal_init=0 "$P3" >/dev/null || fail "falha ao formatar a partição do sistema"
+
+step 20 "Montando e copiando o Mamute OS (Linux Debian) para o disco"
+mkdir -p "$TARGET"
+mount "$P3" "$TARGET" || fail "falha ao montar $P3"
+mkdir -p "$TARGET/boot/efi"
+mount "$P2" "$TARGET/boot/efi" || fail "falha ao montar $P2"
+unsquashfs -f -d "$TARGET" "$SQF" >/tmp/mamute-unsquash.log 2>&1 || { tail -5 /tmp/mamute-unsquash.log; fail "falha ao copiar o sistema (unsquashfs)"; }
+
+# ------------------------------------------------------------------ ajustes do sistema instalado
+step 60 "Ajustando usuário, senha, hostname e fstab"
+UUID_ROOT="$(blkid -s UUID -o value "$P3")"
+UUID_EFI="$(blkid -s UUID -o value "$P2")"
+cat > "$TARGET/etc/fstab" <<EOF
+# Mamute OS — partições do sistema instalado
+UUID=$UUID_ROOT  /           ext4  defaults,noatime  0 1
+UUID=$UUID_EFI   /boot/efi   vfat  umask=0077        0 2
+EOF
+
+# diário persistente e atualizações de segurança do Debian liberadas no sistema instalado
+rm -f "$TARGET/etc/systemd/journald.conf.d/mamute.conf"
+rm -f "$TARGET/etc/systemd/system/apt-daily.timer" "$TARGET/etc/systemd/system/apt-daily-upgrade.timer" \
+      "$TARGET/etc/systemd/system/apt-daily.service" "$TARGET/etc/systemd/system/apt-daily-upgrade.service" 2>/dev/null || true
+rm -f "$TARGET/etc/systemd/system/timers.target.wants/apt-daily"* 2>/dev/null || true
+rm -f "$TARGET/etc/mamute-iso-version"
+echo "Mamute OS ${VERSION} — instalado em $(date '+%Y-%m-%d %H:%M')" > "$TARGET/etc/mamute-installed"
+cat > "$TARGET/etc/os-release" <<EOF
+PRETTY_NAME="Mamute OS ${VERSION} (Debian GNU/Linux trixie)"
+NAME="Mamute OS"
+VERSION_ID="${VERSION}"
+VERSION="Mamute OS ${VERSION} — edição para notebooks"
+VERSION_CODENAME=trixie
+ID=mamute
+ID_LIKE=debian
+HOME_URL="https://github.com/f31093268-afk/Mamute-OS-beta"
+SUPPORT_URL="https://github.com/f31093268-afk/Mamute-OS-beta"
+BUG_REPORT_URL="https://github.com/f31093268-afk/Mamute-OS-beta"
+ANSI_COLOR="1;35"
+EOF
+echo "$CFG_HOST" > "$TARGET/etc/hostname"
+cat > "$TARGET/etc/hosts" <<EOF
+127.0.0.1 localhost $CFG_HOST
+::1 localhost ip6-localhost ip6-loopback
+EOF
+cat > "$TARGET/etc/default/keyboard" <<EOF
+XKBMODEL="pc105"
+XKBLAYOUT="$CFG_LAYOUT"
+XKBVARIANT="$CFG_VARIANT"
+XKBOPTIONS=""
+BACKSPACE="guess"
+EOF
+sed -i "s/Option \"XkbLayout\" \"[a-z]*\"/Option \"XkbLayout\" \"$CFG_LAYOUT\"/; s/Option \"XkbVariant\" \"[a-z]*\"/Option \"XkbVariant\" \"$CFG_VARIANT\"/" \
+  "$TARGET/etc/X11/xorg.conf.d/20-mamute.conf" 2>/dev/null || true
+
+# conta do usuário (o sistema instalado usa o nome escolhido no assistente)
+if [ "$CFG_USER" != "mamute" ]; then
+  usermod -R "$TARGET" -l "$CFG_USER" -d "/home/$CFG_USER" -m mamute >/dev/null 2>&1 || {
+    sed -i "s/^mamute:/$CFG_USER:/" "$TARGET/etc/passwd"; sed -i "s/^mamute:/$CFG_USER:/" "$TARGET/etc/shadow"
+    sed -i "s/^mamute:/$CFG_USER:/" "$TARGET/etc/group"; sed -i "s/:mamute$/:$CFG_USER/" "$TARGET/etc/group"
+    [ -d "$TARGET/home/mamute" ] && mv "$TARGET/home/mamute" "$TARGET/home/$CFG_USER"
+  }
+  sed -i "s/--autologin mamute/--autologin $CFG_USER/" "$TARGET/etc/systemd/system/getty@tty1.service.d/autologin.conf"
+  sed -i "s/^User=mamute/User=$CFG_USER/; s/^Group=mamute/Group=$CFG_USER/; s#^Environment=HOME=/home/mamute#Environment=HOME=/home/$CFG_USER#" \
+    "$TARGET/etc/systemd/system/mamute-shd.service"
+  sed -i "s/subject.user == \"mamute\"/subject.user == \"$CFG_USER\"/" "$TARGET/etc/polkit-1/rules.d/50-mamute.rules"
+  mv "$TARGET/etc/sudoers.d/mamute" "$TARGET/etc/sudoers.d/$CFG_USER"
+fi
+echo "$CFG_USER ALL=(ALL) NOPASSWD: ALL" > "$TARGET/etc/sudoers.d/$CFG_USER"
+chmod 440 "$TARGET/etc/sudoers.d/$CFG_USER"
+echo "$CFG_USER:$CFG_PASS" | chpasswd -R "$TARGET" >/dev/null 2>&1 || echo "$CFG_USER:$CFG_PASS" | chpasswd --root "$TARGET" >/dev/null 2>&1 || true
+# nome completo (GECOS) no /etc/passwd
+python3 - "$TARGET/etc/passwd" "$CFG_USER" "$CFG_FULL" <<'PYGECOS'
+import sys
+path, user, full = sys.argv[1], sys.argv[2], sys.argv[3]
+out = []
+for line in open(path, encoding='utf-8'):
+    f = line.rstrip('\n').split(':')
+    if len(f) >= 7 and f[0] == user:
+        f[4] = full.replace(':', ' ').replace('\n', ' ')
+        line = ':'.join(f) + '\n'
+    out.append(line)
+open(path, 'w', encoding='utf-8').writelines(out)
+PYGECOS
+# preferências do desktop escolhidas no assistente + assistente já concluído
+CFG_DIR="$TARGET/home/$CFG_USER/.config"
+mkdir -p "$CFG_DIR"
+if [ -n "$CONFIG" ] && [ -f "$CONFIG" ]; then
+  python3 - "$CONFIG" "$CFG_DIR/mamute-desktop.json" "$CFG_DIR/mamute-install.json" <<'PY'
+import json, sys
+c = json.load(open(sys.argv[1], encoding='utf-8'))
+desk = {k: c.get(k) for k in ('skin', 'dark', 'wallpaper', 'accent') if c.get(k) is not None}
+json.dump(desk, open(sys.argv[2], 'w', encoding='utf-8'), ensure_ascii=False)
+c.pop('password', None)
+c['done'] = True
+json.dump(c, open(sys.argv[3], 'w', encoding='utf-8'), ensure_ascii=False, indent=1)
+PY
+fi
+echo "installed $(date '+%Y-%m-%d %H:%M')" > "$CFG_DIR/mamute-wizard-done"
+chown -R 1000:1000 "$TARGET/home/$CFG_USER" 2>/dev/null || true
+# se o usuário mudou de nome, o uid continua 1000
+NEWUID="$(awk -F: -v u="$CFG_USER" '$1==u{print $3}' "$TARGET/etc/passwd")"
+NEWGID="$(awk -F: -v u="$CFG_USER" '$1==u{print $4}' "$TARGET/etc/passwd")"
+[ -n "$NEWUID" ] && chown -R "$NEWUID:$NEWGID" "$TARGET/home/$CFG_USER" 2>/dev/null || true
+
+# ------------------------------------------------------------------ boot (GRUB BIOS + UEFI)
+step 72 "Instalando o GRUB (BIOS e UEFI)"
+cat > "$TARGET/etc/default/grub" <<'EOF'
+GRUB_DEFAULT=0
+GRUB_TIMEOUT=3
+GRUB_DISTRIBUTOR="Mamute OS"
+GRUB_CMDLINE_LINUX_DEFAULT="quiet loglevel=3 systemd.show_status=0 vt.global_cursor_default=0"
+GRUB_CMDLINE_LINUX=""
+GRUB_DISABLE_OS_PROBER=true
+GRUB_DISABLE_SUBMENU=y
+GRUB_TERMINAL_OUTPUT="console"
+EOF
+
+for m in dev proc sys run; do
+  mountpoint -q "$TARGET/$m" 2>/dev/null || mount --bind "/$m" "$TARGET/$m" 2>/dev/null || true
+done
+[ -d "$TARGET/dev/pts" ] && mount --bind /dev/pts "$TARGET/dev/pts" 2>/dev/null || true
+
+# initramfs do sistema instalado (precisa existir para o kernel montar a raiz ext4)
+if ! ls "$TARGET"/boot/initrd.img-* >/dev/null 2>&1; then
+  chroot "$TARGET" /usr/sbin/update-initramfs -c -k all >>/tmp/mamute-unsquash.log 2>&1 || true
+fi
+ls "$TARGET"/boot/initrd.img-* >/dev/null 2>&1 || log "AVISO: initramfs não foi gerado (o sistema pode não iniciar sem ele)"
+
+GRUB_OK_BIOS=0; GRUB_OK_EFI=0
+chroot "$TARGET" grub-install --target=i386-pc --boot-directory=/boot --recheck --no-floppy "$DISK" >/tmp/mamute-grub.log 2>&1 && GRUB_OK_BIOS=1
+chroot "$TARGET" grub-install --target=x86_64-efi --efi-directory=/boot/efi --bootloader-id=MamuteOS --recheck --no-nvram --removable >>/tmp/mamute-grub.log 2>&1 && GRUB_OK_EFI=1
+chroot "$TARGET" grub-install --target=x86_64-efi --efi-directory=/boot/efi --bootloader-id=MamuteOS --recheck >>/tmp/mamute-grub.log 2>&1 || true
+if [ -d /sys/firmware/efi/efivars ] && command -v efibootmgr >/dev/null 2>&1; then
+  efibootmgr -c -d "$DISK" -p 2 -L "Mamute OS" -l '\EFI\BOOT\BOOTX64.EFI' >>/tmp/mamute-grub.log 2>&1 || true
+fi
+[ "$GRUB_OK_BIOS" = 1 ] || [ "$GRUB_OK_EFI" = 1 ] || { tail -15 /tmp/mamute-grub.log; fail "falha ao instalar o GRUB"; }
+step 85 "Gerando o menu de boot"
+chroot "$TARGET" grub-mkconfig -o /boot/grub/grub.cfg >/tmp/mamute-grub.log 2>&1 || true
+grep -q 'Mamute OS' "$TARGET/boot/grub/grub.cfg" 2>/dev/null || log "AVISO: menu de boot sem entradas reconhecidas"
+cp /tmp/mamute-grub.log "$TARGET/var/log/mamute-install-grub.log" 2>/dev/null || true
+
+# ------------------------------------------------------------------ fim
+sync
+step 96 "Finalizando"
+for m in "$TARGET/dev/pts" "$TARGET/dev" "$TARGET/proc" "$TARGET/sys" "$TARGET/run" "$TARGET/boot/efi" "$TARGET" "$ISO_MNT"; do
+  mountpoint -q "$m" 2>/dev/null && umount "$m" 2>/dev/null || true
+done
+step 100 "Mamute OS instalado em $DISK. Pode reiniciar e retirar o pendrive/CD."
+log "GRUB BIOS=$GRUB_OK_BIOS UEFI=$GRUB_OK_EFI"
+log "INSTALL_OK"
+exit 0
