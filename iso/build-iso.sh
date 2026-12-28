@@ -73,7 +73,18 @@ python3 busybox-static usbutils pciutils ntfs-3g exfatprogs dosfstools polkitd d
 squashfs-tools fdisk e2fsprogs grub-pc-bin grub-efi-amd64-bin efibootmgr"
 
 # Opcionais: entram só se existirem nesta versão do Debian.
-OPTIONAL="fim xdg-utils firmware-sof-signed evince gnome-disk-utility"
+# Programas leves do dia a dia (estilo Linux Mint / Xfce): tmux, compactadores,
+# informações do PC (lshw, hwinfo, sensores), Bluetooth, energia, discos
+# (GParted), captura de tela, notificações, monitor de tarefas, rede (nm-applet),
+# firmware de vídeo AMD, modem 3G/4G e ferramentas de diagnóstico.
+OPTIONAL="fim xdg-utils firmware-sof-signed evince gnome-disk-utility \
+tmux unzip zip p7zip-full unrar-free zstd xz-utils bzip2 git \
+lshw lm-sensors hwinfo smartmontools hdparm usb-modeswitch \
+bluez blueman upower \
+gparted xfce4-taskmanager xfce4-notifyd xfce4-screenshooter network-manager-gnome \
+gnome-calculator pavucontrol zenity xdg-user-dirs \
+modemmanager mobile-broadband-provider-info wireless-tools net-tools ethtool traceroute ncdu \
+firmware-amd-graphics"
 
 # Aplicativos do desktop Linux de verdade (conjunto do Linux Mint / Xfce):
 # navegador Firefox, LibreOffice, Thunderbird, GIMP, VLC, Nemo, editores de

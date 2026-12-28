@@ -21,8 +21,10 @@ pick_splash() {
 }
 SPLASH=$(pick_splash)
 [ -n "$SPLASH" ] && feh --no-fehbg --bg-fill "$SPLASH" >/dev/null 2>&1
-# Diagnóstico (opcional): se existir /etc/mamute-debug, abre o DevTools do Chromium na porta 9222.
-CDP=""
+# DevTools só no próprio computador (127.0.0.1:9222): é por ele que o vigia
+# (mamute-kiosk-watch) confere se a página carregou e recarrega se precisar.
+# Com /etc/mamute-debug (diagnóstico) ele também aceita conexões de fora.
+CDP="--remote-debugging-port=9222 --remote-debugging-address=127.0.0.1 --remote-allow-origins=*"
 [ -f /etc/mamute-debug ] && CDP="--remote-debugging-port=9222 --remote-debugging-address=0.0.0.0 --remote-allow-origins=*"
 # Primeiro uso: abre o assistente de boas-vindas (idioma, aparência, rede, conta,
 # instalar no disco). Depois de "Experimentar" ou de instalar no disco, o arquivo
@@ -33,7 +35,9 @@ if [ ! -f "$HOME/.config/mamute-wizard-done" ] && [ -f /usr/local/share/mamute/w
 fi
 # --disable-gpu: renderização por software. É o que corrige a tela preta do Chromium
 # quando o X roda sobre o framebuffer do firmware UEFI (efifb/simpledrm).
-exec chromium \
+# Um único processo de renderização e sem isolamento de sites: menos memória
+# (PCs de 523 MB) e menos processos para o processador fraco.
+chromium \
   --kiosk \
   --app="$START_PAGE" \
   --user-data-dir=/home/mamute/.config/mamute-os \
@@ -47,10 +51,16 @@ exec chromium \
   --use-mock-keychain \
   --autoplay-policy=no-user-gesture-required \
   --no-sandbox \
+  --renderer-process-limit=1 \
+  --disable-site-isolation-trials \
   --disable-pinch \
   --overscroll-history-navigation=0 \
   --lang=pt-BR \
   --window-position=0,0 \
   --check-for-update-interval=31536000 \
   --disable-component-update \
-  $CDP
+  $CDP &
+CPID=$!
+# Vigia: garante que a página do Mamute apareça e responda (PCs muito fracos).
+/usr/local/bin/mamute-kiosk-watch "$START_PAGE" >/dev/null 2>&1 &
+wait $CPID

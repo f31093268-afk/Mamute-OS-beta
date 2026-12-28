@@ -82,6 +82,18 @@ Section "InputClass"
 EndSection
 EOF
 
+# ---------------------------------------------------------------- Chromium
+# O /usr/bin/chromium (Debian) lê /etc/chromium.d/*. Em PCs muito fracos e em
+# máquinas virtuais o serviço de rede do Chromium pode demorar a subir e a
+# primeira página fica em branco: estas opções deixam o navegador mais simples
+# (rede no próprio processo, sem isolamento de sites, um renderizador só).
+mkdir -p /etc/chromium.d
+cat > /etc/chromium.d/99-mamute <<'EOF'
+# Mamute OS — opções do navegador do quiosque
+CHROMIUM_FLAGS="$CHROMIUM_FLAGS --enable-features=NetworkServiceInProcess --disable-site-isolation-trials --renderer-process-limit=1"
+EOF
+chmod 644 /etc/chromium.d/99-mamute
+
 # ---------------------------------------------------------------- serviços (systemd)
 # tty1: login automático do mamute → abre o Mamute OS em tela cheia (via ~/.bash_profile)
 systemctl enable getty@tty1.service >/dev/null 2>&1 || true

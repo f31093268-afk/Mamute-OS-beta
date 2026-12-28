@@ -122,15 +122,18 @@ jobs:
           url = f'https://github.com/{os.environ["GITHUB_REPOSITORY"]}/releases/download/{tag}/{name}'
           block = f"""
           <!-- mamute-iso:inicio -->
-          ## 💿 Versão para notebooks (ISO ao vivo, Linux de verdade, x86_64)
+          ## 💿 Versão para notebooks e PCs (ISO ao vivo, Linux de verdade, x86_64)
 
           **[Baixar {name}]({url})** · {size} MB · SHA-256: `{sha}`
 
-          - Base **Debian 13 (trixie) ao vivo**: kernel Linux real, bash, apt, systemd, NetworkManager (Wi-Fi/cabo), PipeWire (som) e firmware de vídeo/Wi-Fi. Inicia direto na interface do Mamute OS em tela cheia (Chromium em quiosque), com abertura do mamute, papel de parede Mamute e funcionamento offline.
-          - **Terminal Mamute com bash de verdade:** os comandos rodam no Linux real (a ponte `mamute-shd` escuta só em 127.0.0.1:8770). Programas interativos (nano, htop, top, vim, less, man, tmux…) abrem numa janela xterm com pty. O terminal interno do Mamute continua funcionando.
+          - Base **Debian 13 (trixie) ao vivo**: kernel Linux 6.12 LTS real, bash, apt, systemd, NetworkManager (Wi-Fi/cabo), PipeWire (som) e firmware de vídeo/Wi-Fi. O desktop do Mamute OS abre em tela cheia por cima (Chromium em quiosque), offline, com abertura do mamute e papel de parede Mamute.
+          - **Assistente de boas-vindas (estilo Linux Mint):** idioma e teclado, tema e papel de parede com prévia ao vivo, Wi-Fi, conta, privacidade e resumo. No fim você escolhe **Experimentar** (abre o desktop sem mexer no PC) ou **Instalar o Mamute OS no disco** (copia o sistema, cria a conta e põe o menu de boot para BIOS e UEFI).
+          - **Terminal Mamute com bash de verdade:** os comandos rodam no Linux real (a ponte `mamute-shd` escuta só em 127.0.0.1:8770). Programas interativos (nano, vim, htop, tmux…) abrem numa janela de terminal real com pty. O terminal interno do Mamute continua funcionando.
+          - **Programas do desktop Linux (Mint/Xfce) com identidade Mamute:** Firefox, LibreOffice, Thunderbird, GIMP, VLC, Nemo, Pluma, Mousepad, Atril, visualizador de fotos, Calculadora, Monitor do sistema, GParted, Timeshift, Simple Scan, Drawing, Xfburn, terminais, compactadores, Bluetooth, sensores… e o app **Linux Mamute** para abrir todos eles.
+          - **Leve:** pensado para PCs fracos, a partir de **523 MB de RAM**, sem placa de vídeo dedicada (renderização por software; o menu traz a opção "Modo compatibilidade" com `nomodeset`), pendrive, mini PC ou TV box.
           - Funciona em **BIOS** e **UEFI**, em CD/DVD ou pendrive (imagem híbrida).
           - **Gravar num pendrive:** `sudo dd if={name} of=/dev/sdX bs=4M status=progress oflag=sync` (ou Rufus, balenaEtcher, Ventoy).
-          - **Testar sem gravar:** `qemu-system-x86_64 -m 2048 -cdrom {name}`
+          - **Testar sem gravar:** `qemu-system-x86_64 -m 1024 -cdrom {name}`
           - **No Mamute OS (modo ISO):** Ajustes › Atualizar baixa o ISO da versão mais nova para a pasta Downloads.
 
           Conferir o download: `sha256sum -c {name}.sha256`

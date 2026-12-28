@@ -1,0 +1,212 @@
+#!/usr/bin/env python3
+# Mamute OS — vigia do quiosque (modo ISO).
+#
+# Em computadores muito fracos, ou em máquinas virtuais sem aceleração, o
+# Chromium às vezes abre a janela antes de conseguir carregar a página e fica
+# numa tela em branco (ou em "Aw, Snap!"). Este vigia confere pelo DevTools
+# (127.0.0.1:9222) se a página do Mamute carregou e está respondendo:
+#   - se não carregou, recarrega (e tenta navegar de novo para o endereço);
+#   - se o navegador travou de vez, encerra o Chromium — a sessão é reaberta
+#     sozinha pelo login automático do tty1 (no máximo 3 vezes por boot).
+# Uso: mamute-kiosk-watch <url-do-quiosque>
+import base64, json, os, signal, socket, struct, subprocess, sys, time, urllib.request
+
+PORT = 9222
+RESTARTS = "/tmp/mamute-kiosk-restarts"
+LOG = "/tmp/mamute-kiosk-watch.log"
+EXPECTED = sys.argv[1] if len(sys.argv) > 1 else "file:///usr/local/share/mamute/welcome.html"
+
+
+def log(msg):
+    try:
+        with open(LOG, "a") as f:
+            f.write("%s %s\n" % (time.strftime("%H:%M:%S"), msg))
+    except Exception:
+        pass
+
+
+def targets(timeout=4):
+    with urllib.request.urlopen("http://127.0.0.1:%d/json/list" % PORT, timeout=timeout) as r:
+        return json.loads(r.read().decode("utf-8", "replace"))
+
+
+class WS:
+    """Cliente WebSocket mínimo (RFC 6455) para conversar com o DevTools."""
+
+    def __init__(self, url, timeout=8):
+        hostport, _, path = url[5:].partition("/")
+        host, _, port = hostport.partition(":")
+        self.sock = socket.create_connection((host, int(port or 80)), timeout=timeout)
+        key = base64.b64encode(os.urandom(16)).decode()
+        req = ("GET /%s HTTP/1.1\r\nHost: %s\r\nUpgrade: websocket\r\nConnection: Upgrade\r\n"
+               "Sec-WebSocket-Key: %s\r\nSec-WebSocket-Version: 13\r\n\r\n" % (path, hostport, key))
+        self.sock.sendall(req.encode())
+        buf = b""
+        while b"\r\n\r\n" not in buf:
+            d = self.sock.recv(4096)
+            if not d:
+                raise IOError("handshake sem resposta")
+            buf += d
+        self.rest = buf.split(b"\r\n\r\n", 1)[1]
+
+    def send(self, text):
+        data = text.encode("utf-8")
+        mask = os.urandom(4)
+        head = bytearray([0x81])
+        n = len(data)
+        if n < 126:
+            head.append(0x80 | n)
+        elif n < 65536:
+            head.append(0x80 | 126)
+            head += struct.pack(">H", n)
+        else:
+            head.append(0x80 | 127)
+            head += struct.pack(">Q", n)
+        head += mask
+        self.sock.sendall(bytes(head) + bytes(b ^ mask[i % 4] for i, b in enumerate(data)))
+
+    def recv(self):
+        while True:
+            while len(self.rest) < 2:
+                d = self.sock.recv(65536)
+                if not d:
+                    raise IOError("conexão fechada")
+                self.rest += d
+            b1, b2 = self.rest[0], self.rest[1]
+            n = b2 & 0x7f
+            off = 2
+            if n == 126:
+                while len(self.rest) < 4:
+                    self.rest += self.sock.recv(65536)
+                n = struct.unpack(">H", self.rest[2:4])[0]
+                off = 4
+            elif n == 127:
+                while len(self.rest) < 10:
+                    self.rest += self.sock.recv(65536)
+                n = struct.unpack(">Q", self.rest[2:10])[0]
+                off = 10
+            if b2 & 0x80:
+                off += 4
+            while len(self.rest) < off + n:
+                d = self.sock.recv(65536)
+                if not d:
+                    raise IOError("conexão fechada")
+                self.rest += d
+            payload = self.rest[off:off + n]
+            self.rest = self.rest[off + n:]
+            op = b1 & 0x0f
+            if op == 8:
+                raise IOError("fechada pelo servidor")
+            if op in (1, 2):
+                return payload.decode("utf-8", "replace")
+
+    def close(self):
+        try:
+            self.sock.close()
+        except Exception:
+            pass
+
+
+def evaluate(ws_url, expr, timeout=10):
+    ws = WS(ws_url, timeout=timeout)
+    try:
+        ws.send(json.dumps({"id": 1, "method": "Runtime.evaluate",
+                            "params": {"expression": expr, "returnByValue": True}}))
+        end = time.time() + timeout
+        while time.time() < end:
+            m = json.loads(ws.recv())
+            if m.get("id") == 1:
+                return m.get("result", {}).get("result", {}).get("value")
+        return None
+    finally:
+        ws.close()
+
+
+def command(ws_url, method, params=None, timeout=6):
+    ws = WS(ws_url, timeout=timeout)
+    try:
+        ws.send(json.dumps({"id": 1, "method": method, "params": params or {}}))
+    finally:
+        ws.close()
+
+
+def chromium_pids():
+    try:
+        out = subprocess.run(["pidof", "chromium"], capture_output=True, text=True).stdout
+        return [int(x) for x in out.split() if x.isdigit()]
+    except Exception:
+        return []
+
+
+def restart_browser():
+    try:
+        n = int(open(RESTARTS).read().strip() or "0")
+    except Exception:
+        n = 0
+    if n >= 3:
+        log("já reiniciei %d vezes neste boot; desisto" % n)
+        return False
+    with open(RESTARTS, "w") as f:
+        f.write(str(n + 1))
+    log("encerrando o navegador para a sessão reabrir (tentativa %d)" % (n + 1))
+    for pid in chromium_pids():
+        try:
+            os.kill(pid, signal.SIGTERM)
+        except Exception:
+            pass
+    return True
+
+
+def main():
+    time.sleep(20)
+    fails = 0
+    for _ in range(14):          # até ~2,5 min de paciência (PC muito lento)
+        page = None
+        try:
+            for t in targets():
+                if t.get("type") == "page":
+                    page = t
+                    break
+        except Exception as e:
+            log("DevTools não respondeu (%s)" % e)
+            restart_browser()
+            return
+        if page:
+            title = page.get("title") or ""
+            url = page.get("url") or ""
+            ws_url = page.get("webSocketDebuggerUrl") or ""
+            if title.startswith("Mamute") and url.startswith("file://"):
+                try:
+                    v = evaluate(ws_url, "1+1", timeout=12)
+                except Exception:
+                    v = None
+                if v == 2:
+                    log("quiosque OK: %s" % title)
+                    return
+                fails += 1
+                log("página sem resposta (%d); recarregando" % fails)
+                try:
+                    command(ws_url, "Page.reload", {"ignoreCache": True})
+                except Exception:
+                    pass
+            else:
+                fails += 1
+                log("página não carregou (url=%s título=%r); tentativa %d" % (url[:50], title[:30], fails))
+                try:
+                    if fails % 2 == 0:
+                        command(ws_url, "Page.navigate", {"url": EXPECTED})
+                    else:
+                        command(ws_url, "Page.reload", {"ignoreCache": True})
+                except Exception:
+                    pass
+        else:
+            fails += 1
+            log("nenhuma página aberta (%d)" % fails)
+        if fails >= 6:
+            log("muitas falhas (%d); reiniciando o navegador" % fails)
+            restart_browser()
+            return
+        time.sleep(12)
+
+
+main()
