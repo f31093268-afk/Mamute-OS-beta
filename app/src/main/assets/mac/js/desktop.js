@@ -1035,13 +1035,20 @@ const Desktop = (() => {
     }, true);
   }
 
+  /* Ícone do app: 'brand:<id>' (Loja) vira Icons.brand; senão o ícone
+     declarado no def (ex.: senha-forte -> 'senhas') ou o próprio id. */
+  function appIcon(def, id) {
+    const ic = def && def.icon;
+    return ic && ic.indexOf('brand:') === 0 ? Icons.brand(ic.slice(6)) : Icons.app(ic || id);
+  }
+
   function dockItem(id) {
     const def = id === 'trash' ? { name: 'Lixeira' } : id === 'launchpad' ? { name: 'Launchpad Mamute' } : (AppRegistry[id] || { name: id });
     const b = document.createElement('button');
     b.className = 'dock-item';
     b.dataset.app = id;
     b.setAttribute('aria-label', def.name);
-    const ico = def.icon && def.icon.indexOf('brand:') === 0 ? Icons.brand(def.icon.slice(6)) : Icons.app(def.icon || id);
+    const ico = appIcon(def, id);
     b.innerHTML = `${ico}<span class="dock-tip">${U.esc(def.name)}</span><span class="dock-count hidden"></span><i class="dot"></i>`;
     return b;
   }
@@ -1181,8 +1188,9 @@ const Desktop = (() => {
     dock.querySelectorAll('.dock-item.dock-task').forEach((it) => {
       if (wanted.indexOf(it.dataset.app) < 0) { it.remove(); countChanged = true; }
     });
+    const present = new Set(Array.from(dock.querySelectorAll('.dock-item')).map((it) => it.dataset.app));
     wanted.forEach((id) => {
-      if (!dock.querySelector('.dock-item[data-app="' + id + '"]')) {
+      if (!present.has(id)) {
         const it = dockItem(id);
         it.classList.add('dock-task');
         dock.insertBefore(it, anchor);
@@ -1227,7 +1235,7 @@ const Desktop = (() => {
       if (!dockCenters) {
         const dl = dock.getBoundingClientRect().left;
         dockCenters = Array.from(dock.querySelectorAll('.dock-item')).map((it) => ({
-          it, c: dl + it.offsetLeft + it.offsetWidth / 2,
+          it, c: dl + (it.offsetLeft - dock.offsetLeft) + it.offsetWidth / 2,
         }));
       }
       dockCenters.forEach(({ it, c }) => {
@@ -1305,6 +1313,7 @@ const Desktop = (() => {
 
   /* ---------------------------------------------------------------- overlays */
   function closeOverlays() {
+    if (spRun && spRun.cancel) spRun.cancel(); /* closeOverlays só roda pós-init: spRun já declarado */
     const lp = qs('launchpad'), sp = qs('spotlight'), cc = qs('control-center'), mc = qs('mission');
     if (lp) { lp.classList.add('hidden'); lp.innerHTML = ''; }
     if (sp) { sp.classList.add('hidden'); sp.innerHTML = ''; }
@@ -1336,7 +1345,7 @@ const Desktop = (() => {
     const cards = vis.concat(min).map((w, i) => {
       const name = (w.def && w.def.name) || w.appId;
       const title = (w.titleEl && w.titleEl.textContent || '').trim() || name;
-      const ico = Icons.app((w.def && w.def.icon) || w.appId);
+      const ico = appIcon(w.def, w.appId);
       return `<div class="mc-card${w.minimized ? ' min' : ''}${w === WM.focused() ? ' act' : ''}" data-win="${w.id}" style="animation-delay:${Math.min(i * 24, 200)}ms">
         <button class="mc-main" data-mc-act="focus" data-win="${w.id}">
           <span class="mc-ico">${ico}</span>
@@ -1532,7 +1541,7 @@ const Desktop = (() => {
     const apps = lpApps();
     el.innerHTML = `
       <div class="lp-top"><div class="lp-search">${Icons.sym('search')}<input type="search" placeholder="Pesquisar entre ${apps.length} apps" autocomplete="off" spellcheck="false" aria-label="Pesquisar apps"></div><button class="lp-cols" data-lpc title="Mudar o número de colunas do Launchpad"></button></div>
-      <div class="lp-grid">${apps.map((a, i) => `<button class="lp-app" data-app="${a.id}" style="animation-delay:${i * 22}ms">${Icons.app(a.id)}<span>${U.esc(a.name)}</span></button>`).join('')}</div>`;
+      <div class="lp-grid">${apps.map((a, i) => `<button class="lp-app" data-app="${a.id}" style="animation-delay:${i * 22}ms">${appIcon(a, a.id)}<span>${U.esc(a.name)}</span></button>`).join('')}</div>`;
     el.classList.remove('hidden', 'leaving');
     applyLpCols(el);
     const colsBtn = el.querySelector('[data-lpc]');
@@ -1600,7 +1609,7 @@ const Desktop = (() => {
     const out = [];
     const qn = spNorm(q);
     const apps = lpApps();
-    const pushApp = (a, score) => out.push({ kind: 'app', title: a.name, sub: 'Aplicativo', ico: Icons.app(a.icon || a.id), run: () => WM.open(a.id), _s: score || 0 });
+    const pushApp = (a, score) => out.push({ kind: 'app', title: a.name, sub: 'Aplicativo', ico: appIcon(a, a.id), run: () => WM.open(a.id), _s: score || 0 });
     if (!qn) {
       apps.slice(0, 5).forEach((a) => pushApp(a));
       out.push({ kind: 'sys', title: 'Abrir Ajustes Mamute', sub: 'Sistema', ico: Icons.sym('gear', 'sys'), run: () => WM.open('settings') });

@@ -34,10 +34,12 @@
           if (!m) return null;
           d = +m[1]; mo = +m[2]; y = +m[3];
         }
-        const t = Date.UTC(y, mo - 1, d, 12);
-        const dt = new Date(t);
+        /* setUTCFullYear: Date.UTC mapeia anos 0–99 para 1900–1999. */
+        const dt = new Date(0);
+        dt.setUTCHours(12, 0, 0, 0);
+        dt.setUTCFullYear(y, mo - 1, d);
         if (dt.getUTCFullYear() !== y || dt.getUTCMonth() !== mo - 1 || dt.getUTCDate() !== d) return null;
-        return t;
+        return dt.getTime();
       }
       const fmt = (t) => { const d = new Date(t); return pad2(d.getUTCDate()) + '/' + pad2(d.getUTCMonth() + 1) + '/' + d.getUTCFullYear(); };
       function ageText(from, to) {
@@ -54,25 +56,31 @@
         if (d || !parts.length) parts.push(d + (d === 1 ? ' dia' : ' dias'));
         return parts.join(', ');
       }
-      function render() {
+      function resultHtml() {
         const ta = parse(st.a), tb = parse(st.b);
-        const ok = ta != null && tb != null;
-        const days = ok ? Math.round((tb - ta) / DAY) : null;
-        const abs = days == null ? null : Math.abs(days);
+        if (ta == null || tb == null) return '<div class="pl-note warn">Data inválida. Use o seletor ou digite DD/MM/AAAA.</div>';
+        const days = Math.round((tb - ta) / DAY);
+        const abs = Math.abs(days);
+        return '<div class="pl-big" data-el="ddias">' + abs.toLocaleString('pt-BR') + (abs === 1 ? ' dia' : ' dias') + '</div>' +
+          '<div class="pl-list">' +
+          '<div class="pl-item"><span class="pl-item-tx"><b>' + (days >= 0 ? 'Da inicial para a final' : 'A final é antes da inicial') + '</b><small>' + fmt(ta) + ' → ' + fmt(tb) + ' · ' + (abs / 7).toFixed(1).replace('.', ',') + ' semanas</small></span></div>' +
+          (ageText(ta, tb) ? '<div class="pl-item"><span class="pl-item-tx"><b>Idade / tempo decorrido</b><small>' + ageText(ta, tb) + '</small></span></div>' : '') +
+          '<div class="pl-item"><span class="pl-item-tx"><b>Dia da semana</b><small>Inicial: ' + U.WEEKDAYS[new Date(ta).getUTCDay()] + ' · Final: ' + U.WEEKDAYS[new Date(tb).getUTCDay()] + '</small></span></div>' +
+          '</div>';
+      }
+      function plusText() {
+        const ta = parse(st.a);
+        const t = ta == null || !Number.isFinite(st.plus) ? NaN : ta + st.plus * DAY;
+        return Number.isFinite(t) && Math.abs(t) <= 8.64e15 ? fmt(t) : '—';
+      }
+      function render() {
         body.innerHTML = '<section class="app-root pl pl-datas" data-app="datas">' +
           '<div class="pl-row"><label class="pl-field grow">Data inicial<input class="field-input" type="date" data-in="da" value="' + esc(st.a) + '"></label>' +
           '<label class="pl-field grow">Data final<input class="field-input" type="date" data-in="db" value="' + esc(st.b) + '"></label></div>' +
-          (ok
-            ? '<div class="pl-big" data-el="ddias">' + abs.toLocaleString('pt-BR') + (abs === 1 ? ' dia' : ' dias') + '</div>' +
-              '<div class="pl-list">' +
-              '<div class="pl-item"><span class="pl-item-tx"><b>' + (days >= 0 ? 'Da inicial para a final' : 'A final é antes da inicial') + '</b><small>' + fmt(ta) + ' → ' + fmt(tb) + ' · ' + (abs / 7).toFixed(1).replace('.', ',') + ' semanas</small></span></div>' +
-              (ageText(ta, tb) ? '<div class="pl-item"><span class="pl-item-tx"><b>Idade / tempo decorrido</b><small>' + ageText(ta, tb) + '</small></span></div>' : '') +
-              '<div class="pl-item"><span class="pl-item-tx"><b>Dia da semana</b><small>Inicial: ' + U.WEEKDAYS[new Date(ta).getUTCDay()] + ' · Final: ' + U.WEEKDAYS[new Date(tb).getUTCDay()] + '</small></span></div>' +
-              '</div>'
-            : '<div class="pl-note warn">Data inválida. Use o seletor ou digite DD/MM/AAAA.</div>') +
+          '<div data-el="dout">' + resultHtml() + '</div>' +
           '<div class="pl-sub">' + Icons.sym('calendar') + 'Somar dias à data inicial</div>' +
           '<div class="pl-row"><label class="pl-field">Dias (pode ser negativo)<input class="field-input" type="number" inputmode="numeric" data-in="dplus" value="' + st.plus + '"></label>' +
-          '<div class="pl-field grow"><span>Resultado</span><b data-el="dres">' + (ta != null && Number.isFinite(st.plus) ? fmt(ta + st.plus * DAY) : '—') + '</b></div></div>' +
+          '<div class="pl-field grow"><span>Resultado</span><b data-el="dres">' + plusText() + '</b></div></div>' +
           '<div class="pl-note">Calculado no aparelho, sem internet. A contagem é de dias corridos (inclui fins de semana e feriados).</div></section>';
       }
       body.addEventListener('input', (ev) => {
@@ -81,12 +89,12 @@
         else if (k === 'db') st.b = ev.target.value;
         else if (k === 'dplus') st.plus = parseInt(ev.target.value, 10);
         else return;
-        /* Re-render só ao trocar a data (perderia o foco no campo de dias). */
-        if (k === 'dplus') {
-          const ta = parse(st.a);
-          const el = body.querySelector('[data-el="dres"]');
-          if (el) el.textContent = ta != null && Number.isFinite(st.plus) ? fmt(ta + st.plus * DAY) : '—';
-        } else render();
+        /* Só o resultado muda: reconstruir o corpo a cada tecla tirava o foco
+           do campo (no fallback em texto, nem dava para terminar a data). */
+        const out = body.querySelector('[data-el="dout"]');
+        if (out) out.innerHTML = resultHtml();
+        const el = body.querySelector('[data-el="dres"]');
+        if (el) el.textContent = plusText();
       });
       render();
       return { onClose() { return true; } };

@@ -105,7 +105,8 @@ def draw_base(fd, data, iw, ih, sw, sh, stride, bpp):
 def anim_allowed():
     if os.environ.get('MAMUTE_SPLASH_ANIM', '1') == '0':
         return False
-    if 'mamute.lowram' in read('/proc/cmdline', ''):
+    if any(t in ('mamute.lowram', 'mamute.lowram=1')
+           for t in read('/proc/cmdline', '').split()):
         return False
     if os.path.exists('/tmp/.X0-lock'):
         return False

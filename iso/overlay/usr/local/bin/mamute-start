@@ -5,7 +5,8 @@
 # tenta de novo com fbdev e depois com vesa (configs geradas pelo
 # rootfs-setup em /etc/X11/mamute-fallback-*.conf). Se tudo falhar, entrega
 # um bash no tty1 em vez de ficar em loop de login — a marca
-# /tmp/mamute-x-failed impede o ~/.bash_profile de tentar de novo neste boot.
+# mamute-x-failed no /run/user (tmpfs) impede o ~/.bash_profile de tentar
+# de novo neste boot, sem bloquear os próximos boots no sistema instalado.
 # HOME vem do login (no sistema instalado o usuário pode ter outro nome).
 export HOME="${HOME:-/home/mamute}"
 export LANG=pt_BR.UTF-8
@@ -57,7 +58,8 @@ try_x "mamute-fallback-fbdev.conf"
 try_x "mamute-fallback-vesa.conf"
 
 # Nenhum driver de vídeo subiu: console de verdade, sem loop.
-: > /tmp/mamute-x-failed 2>/dev/null
+mkdir -p "$XDG_RUNTIME_DIR" 2>/dev/null
+: > "$XDG_RUNTIME_DIR/mamute-x-failed" 2>/dev/null
 echo ""
 echo "Mamute OS: a interface gráfica não abriu neste PC (vídeo)."
 echo "Tente reiniciar e escolher 'modo compatibilidade (video basico)' no menu."

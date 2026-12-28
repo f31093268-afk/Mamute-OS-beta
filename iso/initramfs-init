@@ -66,7 +66,7 @@ mem_kb=$(awk '/^MemTotal:/{print $2}' /proc/meminfo)
 [ -n "$mem_kb" ] || mem_kb=2097152
 total_mb=$((mem_kb / 1024))
 lowram=0
-case " $(cat /proc/cmdline 2>/dev/null) " in *" mamute.lowram"*) lowram=1 ;; esac
+case " $(cat /proc/cmdline 2>/dev/null) " in *" mamute.lowram=1 "*|*" mamute.lowram "*) lowram=1 ;; esac
 if [ "$lowram" = 1 ]; then
   ram_mb=$((total_mb * 30 / 100))
   [ "$ram_mb" -lt 128 ] && ram_mb=128

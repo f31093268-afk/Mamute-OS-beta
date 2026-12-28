@@ -245,8 +245,12 @@ for m in dev proc sys run; do
 done
 [ -d "$TARGET/dev/pts" ] && mount --bind /dev/pts "$TARGET/dev/pts" 2>/dev/null || true
 
-# Bluetooth/modem sem autostart só no ao vivo: no instalado sobem no boot
-chroot "$TARGET" systemctl enable bluetooth.service ModemManager.service >/dev/null 2>&1 || true
+# Bluetooth/modem sem autostart só no ao vivo: no instalado sobem no boot.
+# Um por vez: se um pacote opcional não entrou no ISO, o systemctl com os
+# dois nomes desistiria de ativar também o que existe.
+for svc in bluetooth.service ModemManager.service; do
+  chroot "$TARGET" systemctl enable "$svc" >/dev/null 2>&1 || true
+done
 
 # initramfs do sistema instalado (precisa existir para o kernel montar a raiz ext4)
 if ! ls "$TARGET"/boot/initrd.img-* >/dev/null 2>&1; then

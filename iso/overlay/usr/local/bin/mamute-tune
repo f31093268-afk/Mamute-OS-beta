@@ -90,7 +90,7 @@ fi
 # ---------------------------------------------------------- Wi-Fi / texto grande
 command -v rfkill >/dev/null 2>&1 && rfkill unblock wifi >/dev/null 2>&1
 case " $cmdline " in
-  *" mamute.bigtext"*)
+  *" mamute.bigtext=1 "*|*" mamute.bigtext "*)
     for font in /usr/share/consolefonts/Uni2-TerminusBold32x16.psf.gz \
                 /usr/share/consolefonts/Uni2-Terminus32x16.psf.gz \
                 /usr/share/consolefonts/Lat15-TerminusBold32x16.psf.gz; do
@@ -118,7 +118,7 @@ for card in /sys/class/drm/card[0-9]; do
   [ -n "$gpu_driver" ] && break
 done
 lowram=0; nomodeset=0
-case " $cmdline " in *" mamute.lowram"*) lowram=1 ;; esac
+case " $cmdline " in *" mamute.lowram=1 "*|*" mamute.lowram "*) lowram=1 ;; esac
 case " $cmdline " in *" nomodeset"*) nomodeset=1 ;; esac
 mkdir -p /run 2>/dev/null
 {

@@ -294,7 +294,7 @@ const StoreApps = (() => {
               <b>${U.esc(a.name)}</b>
               <p>${U.esc(a.desc || '')}</p>
               <div class="st-d-act">${inst
-                ? `<button class="btn sm st-open" data-act="open">Abrir</button><button class="btn sm danger st-del" data-act="uninstall">Desinstalar</button>`
+                ? `${REMOVED_GAMES[a.id] ? '' : '<button class="btn sm st-open" data-act="open">Abrir</button>'}<button class="btn sm danger st-del" data-act="uninstall">Desinstalar</button>`
                 : `<button class="btn sm primary st-inst" data-act="install">${Icons.sym('download')} Instalar na Loja</button>`}</div>
             </div>
           </div>
@@ -346,7 +346,7 @@ const StoreApps = (() => {
             <div class="st-card-ico">${Icons.brand(a.brand || 'store')}</div>
             <div class="st-card-txt"><b>${U.esc(a.name)}${a.featured ? '<i class="st-feat">Destaque</i>' : ''}</b><span class="st-card-cat">${U.esc(a.category || 'Aplicativos')}${inst ? ' · ' + size : ''}</span><p>${U.esc(a.desc || '')}</p></div>
             <div class="st-card-act">${inst
-              ? `<button class="btn sm st-open" data-act="open">Abrir</button><button class="btn sm danger st-del" data-act="uninstall">Desinstalar</button>`
+              ? `${REMOVED_GAMES[a.id] ? '' : '<button class="btn sm st-open" data-act="open">Abrir</button>'}<button class="btn sm danger st-del" data-act="uninstall">Desinstalar</button>`
               : `<button class="btn sm primary st-inst" data-act="install">${Icons.sym('download')} Instalar</button>`}</div>
           </article>`;
         }).join('');
@@ -396,7 +396,7 @@ const StoreApps = (() => {
       Bus.on('fs', onFs);
       refresh();
       WM.setTitle(win, 'Loja Mamute');
-      return { tab, destroy() { Bus.off('apps', onApps); Bus.off('fs', onFs); } };
+      return { tab, destroy() { clearTimeout(searchTimer); Bus.off('apps', onApps); Bus.off('fs', onFs); } };
     },
   });
 

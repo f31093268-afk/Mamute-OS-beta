@@ -20,7 +20,7 @@ case " $cmdline " in
     ;;
 esac
 case " $cmdline " in
-  *" mamute.bigtext"*) echo 1.25; exit 0 ;;
+  *" mamute.bigtext=1 "*|*" mamute.bigtext "*) echo 1.25; exit 0 ;;
 esac
 for f in "$HOME/.config/mamute-scale" /etc/mamute/scale; do
   if [ -f "$f" ]; then

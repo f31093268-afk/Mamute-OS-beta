@@ -133,12 +133,19 @@ def normalize(data, kind):
             return None
         # Sem Pillow: aceita PNG pequeno já quadrado, como veio.
         import struct
+        if len(data) < 24:
+            print("  pulado: PNG truncado", file=sys.stderr)
+            return None
         w, h = struct.unpack(">II", data[16:24])
         if w != h or w > 512:
             print(f"  pulado: PNG {w}x{h} sem Pillow para ajustar", file=sys.stderr)
             return None
         return data
-    img = Image.open(io.BytesIO(data)).convert("RGBA")
+    try:
+        img = Image.open(io.BytesIO(data)).convert("RGBA")
+    except Exception as e:  # assinatura ok, mas arquivo truncado/corrompido
+        print(f"  pulado: imagem ilegível ({e})", file=sys.stderr)
+        return None
     if max(img.size) < 48:  # favicon minúsculo fica borrado: melhor o SVG
         print(f"  pulado: ícone pequeno demais {img.size}", file=sys.stderr)
         return None
@@ -151,7 +158,18 @@ def normalize(data, kind):
 
 
 def write_manifest_and_credits(credits):
-    ids = sorted(p.stem for p in OUT_DIR.glob("*.png"))
+    # Só ids do catálogo: PNG solto/removido (ex.: jogo que saiu da Loja)
+    # não pode voltar ao manifesto nem aos créditos.
+    cat = catalog()
+    ids = sorted(p.stem for p in OUT_DIR.glob("*.png") if p.stem in cat)
+    # Preserva a fonte dos ícones de rodadas anteriores (só os novos vêm
+    # em `credits`); sem isto, cada rodada apagava os créditos antigos.
+    credits_file = OUT_DIR / "CREDITS.md"
+    if credits_file.exists():
+        for line in credits_file.read_text(encoding="utf-8").splitlines():
+            m = re.match(r"- `([a-z0-9-]+)\.png` — (.+)", line)
+            if m and m.group(1) not in credits:
+                credits[m.group(1)] = m.group(2)
     MANIFEST.write_text(
         "/* Gerado por tools/store-icons.py — não editar à mão.\n"
         "   Lista os ids da Loja que têm ícone real em img/store/<id>.png.\n"

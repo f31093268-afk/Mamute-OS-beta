@@ -771,7 +771,7 @@ const Icons = (() => {
     if (!b) return app('store');
     const svg = wrap(base(b.c, b.svg, { gloss: 0.24, border: b.border || 0, dir: b.dir || 'v', seal: false }));
     const real = window.STORE_REAL_ICONS;
-    if (!real || real.indexOf(id) < 0) return svg;
+    if (!Array.isArray(real) || real.indexOf(id) < 0) return svg;
     return `<span class="store-icon">${svg}<img src="img/store/${id}.png" alt="" loading="lazy" decoding="async" draggable="false" onload="this.parentNode.classList.add('loaded')" onerror="this.remove()"></span>`;
   }
 
@@ -850,6 +850,11 @@ const Icons = (() => {
     if (name === 'disk-utility') name = 'disk';
     if (name === 'system-monitor') name = 'monitor';
     if (name === 'video-player') name = 'video';
+    /* Launchpad/Dock chamam Icons.app(id), não o icon do registro: sem estes
+       apelidos, os úteis novos caíam no ícone genérico de documento. */
+    if (name === 'senha-forte') name = 'senhas';
+    if (name === 'combustivel') name = 'financas';
+    if (name === 'sorteio') name = 'dados';
     if (name === 'calendar') return calendarIcon();
     const d = defs[name];
     if (!d) return defs.doc ? wrap(defs.doc) : '';

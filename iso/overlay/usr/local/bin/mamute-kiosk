@@ -42,12 +42,12 @@ fi
 # limitado (32 MB): o perfil mora na camada em RAM do ao vivo, cache sem
 # teto comeria a memória do sistema.
 GPU_FLAG="--disable-gpu"
-case " $(cat /proc/cmdline 2>/dev/null) " in *" mamute.gpu"*) GPU_FLAG="" ;; esac
+case " $(cat /proc/cmdline 2>/dev/null) " in *" mamute.gpu=1 "*|*" mamute.gpu "*) GPU_FLAG="" ;; esac
 # PC fraco (menu mamute.lowram ou menos de 2 GB de RAM): modo leve do
 # Chromium, teto de heap do JS, caches menores e sem rolagem suave.
 LOW_FLAGS=""; CACHE_DISK=33554432; CACHE_MEDIA=16777216
 mem_kb=$(awk '/^MemTotal:/{print $2}' /proc/meminfo 2>/dev/null)
-case " $(cat /proc/cmdline 2>/dev/null) " in *" mamute.lowram"*) mem_kb=0 ;; esac
+case " $(cat /proc/cmdline 2>/dev/null) " in *" mamute.lowram=1 "*|*" mamute.lowram "*) mem_kb=0 ;; esac
 if [ -n "$mem_kb" ] && [ "$mem_kb" -lt 2097152 ]; then
   LOW_FLAGS="--enable-low-end-device-mode --js-flags=--max-old-space-size=256 --disable-smooth-scrolling"
   CACHE_DISK=16777216; CACHE_MEDIA=8388608

@@ -139,9 +139,12 @@ systemctl enable mamute-shd.service >/dev/null 2>&1 || true
 systemctl enable mamute-splash.service >/dev/null 2>&1 || true
 # Ajustes leves de hardware (CPU/disco/Wi-Fi) e, se entraram no build,
 # earlyoom (evita travar tudo sem memória), irqbalance e thermald (Intel).
-# systemctl enable de serviço ausente só falha em silêncio aqui.
+# Um systemctl por serviço: com vários nomes, um ausente faz o systemctl
+# desistir de todos (nenhum é ativado), e estes são opcionais no build.
 systemctl enable mamute-tune.service >/dev/null 2>&1 || true
-systemctl enable earlyoom.service irqbalance.service thermald.service >/dev/null 2>&1 || true
+for svc in earlyoom.service irqbalance.service thermald.service; do
+  systemctl enable "$svc" >/dev/null 2>&1 || true
+done
 # Fechar a tampa no ao vivo não suspende (acordar falha em muito notebook
 # velho e derruba o instalador); o mamute-install tira isto do instalado.
 mkdir -p /etc/systemd/logind.conf.d
@@ -164,7 +167,9 @@ systemctl mask man-db.timer man-db.service logrotate.timer dpkg-db-backup.timer 
 # Bluetooth e modem 3G/4G: sem autostart no ao vivo (o ModemManager sonda
 # portas seriais e atrasa); sobem por D-Bus quando um programa pede.
 # O mamute-install reativa os dois no sistema instalado.
-systemctl disable bluetooth.service ModemManager.service >/dev/null 2>&1 || true
+for svc in bluetooth.service ModemManager.service; do
+  systemctl disable "$svc" >/dev/null 2>&1 || true
+done
 # Swap comprimida em RAM (se o zram-tools entrou): PC fraco trava menos.
 # zstd comprime bem e rápido; metade da RAM de swap comprimida e prioridade
 # alta (usa zram antes de qualquer swap em disco). Com zram, swappiness
