@@ -52,12 +52,12 @@ function makeMockNative() {
     deviceInfo() {
       return JSON.stringify({ model: 'Pixel 8 (pré-visualização)', manufacturer: 'Google', brand: 'google', device: 'shiba', product: 'shiba', hardware: 'shiba', board: 'shiba', android: '15', sdk: 35, patch: '2025-01-05', kernel: '6.1.0', uptime: Date.now() % 86400000, locale: 'pt_BR', ramTotal: 8 * 1024 ** 3, ramAvail: 4 * 1024 ** 3, cores: 8, abi: 'arm64-v8a', abis: ['arm64-v8a', 'armeabi-v7a'], screenW: 1080, screenH: 2400, density: 2.75, densityDpi: 440, batteryLevel: 86, batteryCharging: false, batteryTemp: 31.5, webview: 'Chrome/130', deviceTotal: 128 * 1024 ** 3, deviceFree: 64 * 1024 ** 3, appData: 148 * 1024 ** 2, sandbox: 24 * 1024 ** 2, mamutePath: '/Android/data/br.com.abc.macsim/files/Mamute OS', mamuteSize: 24 * 1024 ** 2, external: true });
     },
-    appInfo() { return JSON.stringify({ versionName: '2.2.0', versionCode: 10, package: 'br.com.abc.macsim', repo: 'f31093268-afk/Mamute-OS-beta', canInstall: true, installed: Date.now() - 86400000 }); },
+    appInfo() { return JSON.stringify({ versionName: '2.5.0', versionCode: 20, package: 'br.com.abc.macsim', repo: 'f31093268-afk/Mamute-OS-beta', canInstall: true, installed: Date.now() - 86400000 }); },
     canInstallPackages() { return true; },
     updateCheck() {
       setTimeout(() => {
         const has = localStorage.getItem('abcmock:hasUpdate') === '1';
-        M._emit({ event: 'check', ok: true, hasUpdate: has, latestVersion: has ? '2.3.0' : '2.2.0', latestTag: has ? 'v2.3.0' : 'v2.2.0', currentVersion: '2.2.0', notes: has ? 'Novidades desta versão:\n• Navegador Mamute integrado, com abas, favoritos e histórico\n• Terminal Mamute repaginado, com muito mais comandos\n• Mais apps: Adesivos, Compras, Hábitos, Pomodoro, Diário, Finanças, Senhas, Livros, Jogos e mais' : '', apkUrl: 'mock://update.apk', apkName: has ? 'Mamute-v2.2.0.apk' : 'Mamute-v2.1.0.apk', apkSize: 19000000, htmlUrl: 'https://github.com/f31093268-afk/Mamute-OS-beta/releases' });
+        M._emit({ event: 'check', ok: true, hasUpdate: has, latestVersion: has ? '2.6.0' : '2.5.0', latestTag: has ? 'v2.6.0' : 'v2.5.0', currentVersion: '2.5.0', notes: has ? 'Novidades desta versão:\n• Navegador Mamute integrado, com abas, favoritos e histórico\n• Terminal Mamute repaginado, com muito mais comandos\n• Mais apps: Adesivos, Compras, Hábitos, Pomodoro, Diário, Finanças, Senhas, Livros, Jogos e mais' : '', apkUrl: 'mock://update.apk', apkName: has ? 'Mamute-v2.6.0.apk' : 'Mamute-v2.5.0.apk', apkSize: 19000000, htmlUrl: 'https://github.com/f31093268-afk/Mamute-OS-beta/releases' });
       }, 700);
     },
     updateDownload(url, name, digest) {
@@ -208,7 +208,7 @@ const Native = {
   fsUsage(path) { return this._json(window.Native.fsUsage(path), { ok: false, error: 'ponte indisponível' }); },
 
   deviceInfo() { return this._json(window.Native.deviceInfo(), {}); },
-  appInfo() { return this._json(window.Native.appInfo(), { versionName: '2.2.0', versionCode: 10, repo: 'f31093268-afk/Mamute-OS-beta' }); },
+  appInfo() { return this._json(window.Native.appInfo(), { versionName: '2.5.0', versionCode: 20, repo: 'f31093268-afk/Mamute-OS-beta' }); },
   canInstallPackages() { try { return !!window.Native.canInstallPackages(); } catch (e) { return true; } },
 
   updateCheck() { try { window.Native.updateCheck(); } catch (e) { Bus.emit('native', { event: 'check', ok: false, error: 'Não foi possível iniciar a verificação.' }); } },

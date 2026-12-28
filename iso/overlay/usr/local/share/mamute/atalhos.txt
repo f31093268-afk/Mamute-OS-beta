@@ -1,0 +1,33 @@
+Mamute OS — atalhos e teclas de ajuda
+=====================================
+
+Neste assistente de boas-vindas
+  Tab / Shift+Tab .... andar pelos botões e opções
+  Enter ou Espaço .... escolher a opção em foco / avançar
+  Botões no rodapé ... A+ Texto grande · ◐ Contraste
+
+No desktop Mamute OS (mesmo no Android e no PC/ISO)
+  Ctrl+Espaço ........ busca (Spotlight)
+  Ctrl+L ............. todos os programas (Launchpad)
+  Alt+Tab ............ trocar de janela (Shift+Alt+Tab volta)
+  F3 ................. ver as janelas abertas (Mission)
+  Ctrl+Shift+T ....... Terminal Mamute
+  Ctrl+Shift+N ....... Notas
+  Ctrl+W ............. fechar a janela em foco
+  Ctrl+, ............. Ajustes
+  Ctrl+D ............. tema claro/escuro
+  Ctrl+Shift+L ....... bloquear a tela
+  Ctrl+Shift+F ....... Modo Foco · Ctrl+Shift+M  Não Perturbe
+  Esc ................ fechar menu ou janela por cima
+
+No Linux de verdade (ISO/PC)
+  mamute-ajuda ....... mostra esta folha no terminal
+  Ctrl+Alt+F1..F6 .... consoles de texto (o desktop fica no F1/tty1)
+  sudo ............... administrador (sem senha no sistema ao vivo)
+  Texto grande ....... escolha "texto grande" no menu de boot
+                       (mamute.bigtext) ou Ajustes no desktop
+  PC muito fraco ..... escolha "PC fraco" no menu de boot (mamute.lowram)
+  Vídeo com problema . escolha "modo compatibilidade" no menu de boot
+
+Os temas são os mesmos nos dois lados: Futuro, Mamute, Clássico,
+Mint Mamute, Zorin Mamute e Cutefish Mamute (Ajustes > Aparência).

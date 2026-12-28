@@ -63,11 +63,12 @@ fi
 PACKAGES="systemd systemd-sysv udev dbus linux-image-amd64 initramfs-tools \
 console-setup keyboard-configuration locales tzdata xkb-data \
 bash bash-completion coreutils less nano vim-tiny procps psmisc file tree htop sudo passwd \
-xserver-xorg-core xserver-xorg-input-libinput xserver-xorg-video-fbdev xserver-xorg-video-vesa \
+xserver-xorg-core xserver-xorg-input-libinput xserver-xorg-input-evdev xserver-xorg-video-fbdev xserver-xorg-video-vesa \
 xinit xauth x11-xserver-utils x11-utils xterm openbox feh \
-chromium fonts-dejavu-core fonts-liberation2 fonts-noto-color-emoji \
+chromium fonts-dejavu-core fonts-liberation2 fonts-noto-core fonts-noto-color-emoji \
 network-manager wpasupplicant rfkill iw iproute2 iputils-ping dnsutils curl wget \
 firmware-iwlwifi firmware-realtek firmware-atheros firmware-brcm80211 firmware-mediatek firmware-misc-nonfree \
+firmware-libertas firmware-ti-connectivity firmware-bnx2 firmware-bnx2x \
 alsa-utils pipewire pipewire-pulse wireplumber \
 python3 busybox-static usbutils pciutils ntfs-3g exfatprogs dosfstools polkitd dbus-x11 \
 squashfs-tools fdisk e2fsprogs grub-pc-bin grub-efi-amd64-bin efibootmgr"
@@ -84,7 +85,11 @@ squashfs-tools fdisk e2fsprogs grub-pc-bin grub-efi-amd64-bin efibootmgr"
 # NetworkManager (dnsmasq-base+nftables), descoberta na rede (avahi/mDNS),
 # sistemas de arquivos (btrfs/xfs/f2fs), fontes métricas do Word
 # (Carlito/Caladea), acessibilidade (at-spi, voz espeak-ng, lupa xzoom,
-# teclado virtual onboard), firmware livre e inxi/acpi/brilho.
+# teclado virtual onboard), firmware livre e inxi/acpi/brilho. Na lista
+# principal: firmware-libertas/ti-connectivity (Wi-Fi Marvell/TI de notebook
+# velho), firmware-bnx2/bnx2x (rede Broadcom), xserver-xorg-input-evdev
+# (reserva p/ teclado/mouse onde o libinput falha) e fonts-noto-core (fonte
+# que o assistente e o desktop pedem primeiro; antes caía p/ DejaVu).
 OPTIONAL="fim xdg-utils firmware-sof-signed evince gnome-disk-utility \
 tmux unzip zip p7zip-full unrar-free zstd xz-utils bzip2 git \
 lshw lm-sensors hwinfo smartmontools hdparm usb-modeswitch \
@@ -98,7 +103,8 @@ earlyoom irqbalance thermald acpi brightnessctl inxi \
 dnsmasq-base nftables avahi-daemon libnss-mdns \
 btrfs-progs xfsprogs f2fs-tools \
 fonts-crosextra-carlito fonts-crosextra-caladea \
-at-spi2-core speech-dispatcher espeak-ng xzoom onboard"
+at-spi2-core speech-dispatcher espeak-ng xzoom onboard \
+xserver-xorg-input-wacom udftools eject"
 # Grupos pesados: NÃO entram por padrão (ISO já tem ~1,27 GB). Ligar no build:
 #   WITH_MICROCODE=1      microcode Intel/AMD (estabilidade/segurança, ~dezenas de MB)
 #   WITH_PRINTING=1       CUPS + configurador de impressora

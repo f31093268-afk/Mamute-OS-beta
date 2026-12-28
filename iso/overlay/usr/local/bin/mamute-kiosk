@@ -3,6 +3,8 @@
 # Mostra a abertura do Mamute (logo) enquanto o app carrega, abre o Mamute OS
 # em tela cheia e mantém o navegador sem barras, abas ou menus do sistema.
 pkill -x fbi 2>/dev/null
+# Sem core dump: num PC fraco ele só comeria RAM/disco do ao vivo.
+ulimit -c 0 2>/dev/null
 xset s off -dpms s noblank 2>/dev/null
 # Fundo azul-marinho do Mamute já no primeiro instante do X (sem piscar preto).
 xsetroot -solid "#0b1630" 2>/dev/null
@@ -67,7 +69,8 @@ chromium \
   $GPU_FLAG \
   --force-device-scale-factor="$SCALE" \
   $LOW_FLAGS \
-  --disable-features=Translate,TranslateUI,MediaRouter,InterestFeedContentSuggestions \
+  --disable-features=Translate,TranslateUI,MediaRouter,InterestFeedContentSuggestions,OptimizationHints,AutofillServerCommunication,ShoppingList \
+  --disable-default-apps --disable-extensions --no-pings \
   --password-store=basic \
   --use-mock-keychain \
   --autoplay-policy=no-user-gesture-required \

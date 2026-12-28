@@ -524,7 +524,7 @@ const Shell = (() => {
   def('uname', 'Informações do sistema', 'uname [-a] [-m] [-r]', (args, stdin, sess, io) => {
     const a = args.join(' ');
     const d = devInfo();
-    const real = `Mamute OS 2.2.0; Android ${d.android || '?'} (kernel ${d.kernel || '?'})`;
+    const real = `Mamute OS 2.5.0; Android ${d.android || '?'} (kernel ${d.kernel || '?'})`;
     if (a.includes('a')) io.out(`Darwin ${sess.host} 24.4.0 Darwin Kernel Version 24.4.0: ${real} ${arch()}\n`);
     else if (a.includes('m')) io.out(arch() + '\n');
     else if (a.includes('r')) io.out('24.4.0\n');
@@ -669,7 +669,7 @@ const Shell = (() => {
       ['WebView', String(d.webview || '—').slice(0, 64)],
       ['Pasta Mamute OS', d.mamutePath || FS.home()],
       ['Tamanho da pasta', humanSize(Number(d.mamuteSize) || 0)],
-      ['Versão do app', 'Mamute OS 2.2.0 (10)'],
+      ['Versão do app', 'Mamute OS 2.5.0 (20)'],
     ];
     io.out(`${B}Sistema Mamute OS — dados reais do aparelho${R}\n`);
     rows.forEach(([k, v]) => io.out(`${BYEL}${pad(k, 22)}${R}${v}\n`));
@@ -684,7 +684,7 @@ const Shell = (() => {
       'ro.build.version.release': d.android || '', 'ro.build.version.sdk': String(d.sdk || ''),
       'ro.build.version.security_patch': d.patch || '', 'ro.product.cpu.abi': d.abi || '',
       'persist.sys.locale': d.locale || '', 'ro.kernel.version': d.kernel || '',
-      'mamute.version': '2.2.0', 'mamute.path': d.mamutePath || FS.home(),
+      'mamute.version': '2.5.0', 'mamute.path': d.mamutePath || FS.home(),
     };
     if (args[0]) {
       const v = props[args[0]];
@@ -991,7 +991,7 @@ const Shell = (() => {
     const info = [
       `${BGRN}${B}${sess.user}${R}@${BGRN}${B}${sess.host}${R}`,
       `${GRY}-----------------------${R}`,
-      `${BYEL}SO${R}: Mamute OS 2.2.0 · Android ${dev.android || '?'}`,
+      `${BYEL}SO${R}: Mamute OS 2.5.0 · Android ${dev.android || '?'}`,
       `${BYEL}Host${R}: ${host}`,
       `${BYEL}Kernel${R}: ${dev.kernel || '?'} ${arch()}`,
       `${BYEL}Uptime${R}: ${upStr(bootMs(sess))}`,

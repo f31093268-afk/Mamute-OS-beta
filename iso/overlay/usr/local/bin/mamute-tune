@@ -11,7 +11,10 @@
 #    nunca "powersave" genérico, que travaria a CPU no mínimo em PC velho);
 #    preferência de energia conforme bateria x tomada, quando existir.
 #  - Disco: bfq/mq-deadline em HD mecânico, none/mq-deadline em SSD/NVMe.
-#  - Memória: transparent hugepage em madvise (menos travadas em PC fraco).
+#  - Memória: transparent hugepage em madvise (menos travadas em PC fraco);
+#    zram de reserva se o zram-tools não subiu (PC <= 8 GB: metade da RAM,
+#    teto 4 GB, zstd se houver); swappiness alto só com zram; dirty ratios
+#    baixos e readahead por tipo de disco (resposta melhor em HD lento).
 #  - Wi-Fi: desfaz bloqueio por software (rfkill) comum em notebook velho;
 #    o NetworkManager continua mandando na rede.
 #  - Texto grande (mamute.bigtext no boot): fonte maior no console, se houver.
@@ -51,10 +54,12 @@ for pol in /sys/devices/system/cpu/cpufreq/policy*; do
   if [ -n "$gov" ] && [ -w "$pol/scaling_governor" ]; then
     echo "$gov" > "$pol/scaling_governor" 2>/dev/null
   fi
-  # Preferência energia/desempenho (intel_pstate/amd-pstate), se existir.
+  # Preferência energia/desempenho (intel_pstate/amd-pstate), se existir e
+  # se o valor for aceito por este driver (nem todo CPU aceita os dois).
   if [ -w "$pol/energy_performance_preference" ]; then
     if [ "$on_ac" = 1 ]; then epp=balance_performance; else epp=balance_power; fi
-    echo "$epp" > "$pol/energy_performance_preference" 2>/dev/null
+    avail_epp=" $(cat "$pol/energy_performance_available_preferences" 2>/dev/null) "
+    case "$avail_epp" in *" $epp "*|"  ") echo "$epp" > "$pol/energy_performance_preference" 2>/dev/null ;; esac
   fi
 done
 
@@ -77,9 +82,52 @@ for blk in /sys/block/*; do
     done
   fi
   [ -n "$pick" ] && echo "$pick" > "$sched_file" 2>/dev/null
+  # Readahead: HD mecânico lê melhor em blocos maiores; SSD/NVMe, moderado
+  # (valor em setores de 512 B; só leitura sequencial, não gasta RAM à toa).
+  if [ -w "$blk/queue/read_ahead_kb" ]; then
+    if [ "$rotational" = 1 ]; then echo 512 > "$blk/queue/read_ahead_kb" 2>/dev/null
+    else echo 256 > "$blk/queue/read_ahead_kb" 2>/dev/null; fi
+  fi
 done
 
-# ---------------------------------------------------------- memória
+# ---------------------------------------------------------- memória / zram
+# Zram de reserva: o caminho normal é o zram-tools (rootfs-setup). Se ele
+# não entrou no build ou falhou e ainda não há swap zram, cria um aqui —
+# melhor esforço, qualquer falha só pula (nunca trava o boot). Em PC com
+# muita RAM não faz falta; em PC fraco é o que evita travar sem memória.
+zram_active=0
+grep -q '^/dev/zram' /proc/swaps 2>/dev/null && zram_active=1
+if [ "$zram_active" = 0 ] && [ "$mem_kb" -gt 0 ] && [ "$mem_kb" -le 8388608 ] \
+   && [ -e /sys/class/zram-control/hot_add ] && command -v mkswap >/dev/null 2>&1 \
+   && command -v swapon >/dev/null 2>&1; then
+  modprobe zram >/dev/null 2>&1
+  zdev=$(cat /sys/class/zram-control/hot_add 2>/dev/null)
+  case "$zdev" in ''|*[!0-9]*) zdev="" ;; esac
+  if [ -n "$zdev" ] && [ -d "/sys/block/zram$zdev" ]; then
+    zdir="/sys/block/zram$zdev"
+    # algoritmo: zstd (comprime mais) se o kernel tiver, senão o padrão dele
+    case " $(cat "$zdir/comp_algorithm" 2>/dev/null | tr '[]' '  ') " in
+      *" zstd "*) echo zstd > "$zdir/comp_algorithm" 2>/dev/null ;;
+    esac
+    zsize_kb=$((mem_kb / 2)); [ "$zsize_kb" -gt 4194304 ] && zsize_kb=4194304
+    if echo "${zsize_kb}K" > "$zdir/disksize" 2>/dev/null \
+       && mkswap "/dev/zram$zdev" >/dev/null 2>&1 \
+       && swapon -p 100 "/dev/zram$zdev" >/dev/null 2>&1; then
+      zram_active=1
+    else
+      echo "$zdev" > /sys/class/zram-control/hot_remove 2>/dev/null
+    fi
+  fi
+fi
+# Swappiness alto só faz sentido com zram (swap é RAM comprimida, não disco).
+if [ "$zram_active" = 1 ]; then
+  echo 100 > /proc/sys/vm/swappiness 2>/dev/null
+  echo 0 > /proc/sys/vm/page-cluster 2>/dev/null
+fi
+# Escrita em disco em lotes menores: HD lento não congela a interface
+# despejando centenas de MB de uma vez (valores conservadores).
+echo 5 > /proc/sys/vm/dirty_background_ratio 2>/dev/null
+echo 10 > /proc/sys/vm/dirty_ratio 2>/dev/null
 thp=/sys/kernel/mm/transparent_hugepage/enabled
 if [ -w "$thp" ]; then
   case " $(cat "$thp" 2>/dev/null | tr '[]' '  ') " in
@@ -129,5 +177,6 @@ mkdir -p /run 2>/dev/null
   echo "MAMUTE_HAS_BATTERY=$has_battery"
   echo "MAMUTE_LOWRAM=$lowram"
   echo "MAMUTE_NOMODESET=$nomodeset"
+  echo "MAMUTE_ZRAM=$zram_active"
 } > /run/mamute-hw.env 2>/dev/null
 exit 0

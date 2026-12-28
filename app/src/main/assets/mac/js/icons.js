@@ -371,14 +371,14 @@ const Icons = (() => {
 
   defs.trash = `
     <defs>
-      <linearGradient id="tb" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#BEBEC8"/><stop offset=".2" stop-color="#FFFFFF"/><stop offset=".52" stop-color="#E4E4EA"/><stop offset=".82" stop-color="#ADADB8"/><stop offset="1" stop-color="#96969F"/></linearGradient>
+      <linearGradient id="trb" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#BEBEC8"/><stop offset=".2" stop-color="#FFFFFF"/><stop offset=".52" stop-color="#E4E4EA"/><stop offset=".82" stop-color="#ADADB8"/><stop offset="1" stop-color="#96969F"/></linearGradient>
       <linearGradient id="tl" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFFFFF"/><stop offset="1" stop-color="#B0B0BA"/></linearGradient>
       <linearGradient id="ts" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="rgba(0,0,0,.22)"/><stop offset="1" stop-color="rgba(0,0,0,0)"/></linearGradient>
     </defs>
     <ellipse cx="50" cy="93" rx="30" ry="3.4" fill="rgba(0,0,0,.2)"/>
     <path d="M39.4 24.4c0-5.4 3.8-8.6 10.6-8.6s10.6 3.2 10.6 8.6" fill="none" stroke="#BEBEC8" stroke-width="4.8" stroke-linecap="round"/>
     <path d="M39.4 24.4c0-5.4 3.8-8.6 10.6-8.6s10.6 3.2 10.6 8.6" fill="none" stroke="rgba(60,60,67,.35)" stroke-width="1.3" stroke-linecap="round"/>
-    <path d="M28 31.4h44l-3.2 56.4c-.2 3.4-2.9 5.8-6.3 5.8H37.5c-3.4 0-6.1-2.4-6.3-5.8z" fill="url(#tb)" stroke="rgba(60,60,67,.45)" stroke-width="1.4"/>
+    <path d="M28 31.4h44l-3.2 56.4c-.2 3.4-2.9 5.8-6.3 5.8H37.5c-3.4 0-6.1-2.4-6.3-5.8z" fill="url(#trb)" stroke="rgba(60,60,67,.45)" stroke-width="1.4"/>
     <path d="M28.4 31.4h43.2l-.6 8.4H29z" fill="url(#ts)"/>
     <path d="M40 39v49M50 39v49M60 39v49" stroke="rgba(60,60,67,.3)" stroke-width="2.2" stroke-linecap="round"/>
     <rect x="20" y="22.4" width="60" height="9" rx="4.5" fill="url(#tl)" stroke="rgba(60,60,67,.42)" stroke-width="1.3"/>
@@ -844,6 +844,11 @@ const Icons = (() => {
     <path d="M31 52c-8 4-13 10-14 18 5 1 10-1 14-6z" fill="#10141C"/>
     <path d="M69 52c8 4 13 10 14 18-5 1-10-1-14-6z" fill="#10141C"/>
   `, { gloss: 0.26 });
+  /* ---- v2.5.0: ícones dos úteis novos (chave = id do app, pois
+     Launchpad/Dock chamam Icons.app(id)) ---- */
+  defs['preco-justo'] = base([['0', '#8CE8A0'], ['.55', '#1FAF52'], ['1', '#0B5A2A']], `<path d="M28 20h44v52H28z" fill="#fff"/><path d="M28 34h44" stroke="#1FAF52" stroke-width="5"/><path d="M38 52l8 8 16-16" fill="none" stroke="#1FAF52" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/><text x="50" y="30" text-anchor="middle" font-family="Arial,sans-serif" font-size="13" font-weight="800" fill="#0B5A2A">R$/kg</text>`, { gloss: 0.26 });
+  defs['energia-casa'] = base([['0', '#FFE27A'], ['.55', '#F5A400'], ['1', '#8A5200']], `<path d="M24 46L50 24l26 22" fill="none" stroke="#fff" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/><path d="M32 42v34h36V42" fill="#fff"/><path d="M54 46L42 64h8l-4 12 14-20h-9z" fill="#F5A400"/>`, { gloss: 0.26 });
+  defs.sono = base([['0', '#8A7CFF'], ['.55', '#4B3AD6'], ['1', '#1B1460']], `<path d="M66 20a34 34 0 1 0 14 44A27 27 0 0 1 66 20z" fill="#FFE27A"/><path d="M70 30l2.4 6 6 2.4-6 2.4L70 47l-2.4-6.2-6-2.4 6-2.4z" fill="#fff"/>`, { gloss: 0.26 });
   const APPS = ['finder', 'launchpad', 'terminal', 'notes', 'calculator', 'music', 'photos', 'settings', 'trash', 'textedit', 'about', 'update', 'folder', 'doc', 'image', 'disk', 'user', 'store', 'freefall', 'browser', 'viewer', 'archive', 'code', 'exe', 'pdf', 'security'];
 
   function app(name) {

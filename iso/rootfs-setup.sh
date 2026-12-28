@@ -18,6 +18,10 @@ echo 'mamute ALL=(ALL) NOPASSWD: ALL' > /etc/sudoers.d/mamute
 chmod 440 /etc/sudoers.d/mamute
 mkdir -p /home/mamute/Downloads /home/mamute/Documentos /home/mamute/Imagens /home/mamute/Música /home/mamute/Vídeos "/home/mamute/Área de Trabalho" /home/mamute/.config
 cp /usr/local/share/mamute/skel/.bash_profile /home/mamute/.bash_profile
+# .bashrc do Mamute (aliases seguros + comando mamute-ajuda) e a folha de
+# atalhos em Documentos — mesmos atalhos do assistente de boas-vindas.
+[ -f /usr/local/share/mamute/skel/.bashrc ] && cp /usr/local/share/mamute/skel/.bashrc /home/mamute/.bashrc
+[ -f /usr/local/share/mamute/atalhos.txt ] && cp /usr/local/share/mamute/atalhos.txt "/home/mamute/Documentos/Atalhos do Mamute OS.txt" 
 chown -R mamute:mamute /home/mamute
 
 # ---------------------------------------------------------------- identidade
@@ -54,9 +58,12 @@ EOF
 
 # ---------------------------------------------------------------- idioma e teclado (pt-BR)
 touch /etc/locale.gen
-sed -i 's/^# *pt_BR.UTF-8 UTF-8/pt_BR.UTF-8 UTF-8/; s/^# *en_US.UTF-8 UTF-8/en_US.UTF-8 UTF-8/' /etc/locale.gen 2>/dev/null || true
-grep -q '^pt_BR.UTF-8 UTF-8' /etc/locale.gen || echo 'pt_BR.UTF-8 UTF-8' >> /etc/locale.gen
-grep -q '^en_US.UTF-8 UTF-8' /etc/locale.gen || echo 'en_US.UTF-8 UTF-8' >> /etc/locale.gen
+# pt-BR (padrão), en-US e es-ES: são os três idiomas que o assistente de
+# boas-vindas oferece — sem gerar o es-ES, escolhê-lo não mudava nada.
+sed -i 's/^# *pt_BR.UTF-8 UTF-8/pt_BR.UTF-8 UTF-8/; s/^# *en_US.UTF-8 UTF-8/en_US.UTF-8 UTF-8/; s/^# *es_ES.UTF-8 UTF-8/es_ES.UTF-8 UTF-8/' /etc/locale.gen 2>/dev/null || true
+for loc in pt_BR.UTF-8 en_US.UTF-8 es_ES.UTF-8; do
+  grep -q "^$loc UTF-8" /etc/locale.gen || echo "$loc UTF-8" >> /etc/locale.gen
+done
 locale-gen >/dev/null 2>&1 || true
 echo 'LANG=pt_BR.UTF-8' > /etc/default/locale
 cat > /etc/default/keyboard <<'EOF'
@@ -170,6 +177,23 @@ systemctl mask man-db.timer man-db.service logrotate.timer dpkg-db-backup.timer 
 for svc in bluetooth.service ModemManager.service; do
   systemctl disable "$svc" >/dev/null 2>&1 || true
 done
+# Descoberta na rede (avahi/mDNS) e impressão (CUPS, se WITH_PRINTING):
+# sob demanda por socket/D-Bus, sem daemon residente comendo RAM no ao vivo.
+# Desativar o serviço não tira o socket: quem pede, acorda. O instalado
+# mantém assim (é o comportamento normal do Debian p/ o CUPS).
+for svc in avahi-daemon.service cups.service; do
+  systemctl disable "$svc" >/dev/null 2>&1 || true
+done
+systemctl enable avahi-daemon.socket cups.socket >/dev/null 2>&1 || true
+# Ajustes de memória/disco que valem sempre (o mamute-tune repete em tempo
+# de execução e cuida do zram de reserva): lotes de escrita menores p/ HD
+# lento não congelar a interface. Swappiness fica no bloco do zram abaixo.
+mkdir -p /etc/sysctl.d
+cat > /etc/sysctl.d/60-mamute-memoria.conf <<'EOF'
+vm.dirty_background_ratio=5
+vm.dirty_ratio=10
+vm.vfs_cache_pressure=50
+EOF
 # Swap comprimida em RAM (se o zram-tools entrou): PC fraco trava menos.
 # zstd comprime bem e rápido; metade da RAM de swap comprimida e prioridade
 # alta (usa zram antes de qualquer swap em disco). Com zram, swappiness
@@ -192,7 +216,9 @@ fi
 # earlyoom: só age com memória E swap quase zerados; nunca mata a sessão.
 if [ -e /etc/default/earlyoom ]; then
   cat > /etc/default/earlyoom <<'EOF'
-EARLYOOM_ARGS="-m 4 -s 4 -r 0 --avoid '(^|/)(systemd|Xorg|openbox|dbus-daemon|NetworkManager|mamute-shd)$'"
+# chromium é a própria interface (quiosque): matá-lo derruba a sessão, então
+# ele entra no --avoid e o earlyoom fecha antes os programas pesados abertos.
+EARLYOOM_ARGS="-m 4 -s 4 -r 0 --avoid '(^|/)(systemd|Xorg|openbox|dbus-daemon|NetworkManager|mamute-shd|chromium|chrome)$'"
 EOF
 fi
 # diário do systemd só na memória (o disco do ISO é temporário)

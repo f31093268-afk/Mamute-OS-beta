@@ -679,8 +679,8 @@
         ['Terminal Mamute', [
           [['Tab'], 'Completar comando ou caminho'], [['↑', '↓'], 'Navegar pelo histórico'], [['Ctrl', 'L'], 'Limpar a tela'], [['Ctrl', 'C'], 'Cancelar a linha atual'],
         ]],
-        ['Jogos e navegador', [
-          [['←', '→', '↑', '↓'], '2048 e Cobra Mamute: mover'], [['Espaço'], 'Cobra Mamute: pausar / continuar'], [['Enter'], 'Navegador: ir ao endereço digitado'], [['⌘', 'T'], 'Navegador: nova aba'],
+        ['Navegador', [
+          [['Enter'], 'Navegador: ir ao endereço digitado'], [['⌘', 'T'], 'Navegador: nova aba'],
         ]],
       ];
       const st = { last: '', combo: '' };

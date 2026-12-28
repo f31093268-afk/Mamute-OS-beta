@@ -7,7 +7,7 @@
 <style>
   :root {
     --bg: #081226; --bg2: #0e1e3d; --panel: rgba(255,255,255,.055); --panel2: rgba(255,255,255,.09);
-    --line: rgba(255,255,255,.12); --text: #e9f0ff; --muted: #9fb0d0; --acc: #1fa9e6; --acc2: #67d8ff;
+    --line: rgba(255,255,255,.16); --text: #f2f6ff; --muted: #b9c9e8; --acc: #1fa9e6; --acc2: #67d8ff;
     --amber: #e08a3c; --ok: #37d39b; --bad: #ff6b6b; --r: 16px;
     --font: "Noto Sans", "Liberation Sans", "DejaVu Sans", system-ui, sans-serif;
   }
@@ -23,7 +23,30 @@
     line-height: 1.45;
   }
   /* acessibilidade: foco visível p/ teclado e sem animação p/ quem pede */
-  :focus-visible { outline: 3px solid var(--acc2); outline-offset: 2px; }
+  :focus-visible { outline: 3px solid var(--acc2); outline-offset: 2px; border-radius: 6px; }
+  /* texto grande (botão A+ no rodapé; vale só neste assistente — no sistema
+     todo é mamute.bigtext no boot / Ajustes) e alto contraste */
+  html.bigtext body { font-size: clamp(17px, 1.3vw, 20px); }
+  html.bigtext button { min-height: 52px; padding: 12px 22px; }
+  html.hc { --bg: #000; --bg2: #000; --panel: #0a0a0a; --panel2: #161616;
+    --line: #8ab6ff; --text: #fff; --muted: #e6eeff; --acc: #35c4ff; --acc2: #aee6ff; }
+  html.hc body { background: #000; }
+  html.hc aside, html.hc footer { background: #000; backdrop-filter: none; }
+  html.hc .card, html.hc .opt, html.hc .tog, html.hc .disk, html.hc .sum .it { background: #0a0a0a; }
+  html.hc :focus-visible { outline: 4px solid #ffd60a; outline-offset: 3px; }
+  @media (prefers-contrast: more) { :root { --muted: #d7e3ff; --line: rgba(255,255,255,.4); } }
+  @media (forced-colors: active) {
+    .opt.sel, .disk.sel, .wall.sel { outline: 3px solid Highlight; }
+    button.primary, button.amber { forced-color-adjust: none; }
+  }
+  .a11y { display: flex; gap: 8px; }
+  .a11y button { padding: 8px 14px; min-height: 44px; }
+  .a11y button[aria-pressed="true"] { border-color: var(--acc2); background: rgba(31,169,230,.25); }
+  /* atalhos (passo inicial e resumo) */
+  .keys { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 8px; margin-top: 10px; }
+  .keys div { padding: 9px 12px; border-radius: 12px; background: rgba(0,0,0,.25); border: 1px solid var(--line); font-size: .9em; }
+  .keys b { font-family: "DejaVu Sans Mono", monospace; color: var(--acc2); display: block; margin-bottom: 2px; }
+  html.hc .keys div { background: #0a0a0a; }
   @media (prefers-reduced-motion: reduce) {
     * { transition: none !important; animation: none !important; }
   }
@@ -118,6 +141,9 @@
   .pv[data-skin=futuro] { --pacc: #1fa9e6; --pwin: rgba(9,20,42,.74); --ptext: #e9f0ff; --pbar: rgba(255,255,255,.08); }
   .pv[data-skin=mamute] { --pacc: #c26a24; --pwin: rgba(250,245,235,.93); --ptext: #2a2118; --pbar: rgba(0,0,0,.06); }
   .pv[data-skin=classic] { --pacc: #3b82f6; --pwin: rgba(255,255,255,.9); --ptext: #1f2937; --pbar: rgba(0,0,0,.06); }
+  .pv[data-skin=mint] { --pacc: #2f9e6a; --pwin: rgba(251,254,252,.95); --ptext: #1b2a22; --pbar: rgba(24,44,36,.10); }
+  .pv[data-skin=zorin] { --pacc: #ff7a1a; --pwin: rgba(24,33,50,.94); --ptext: #e9eef7; --pbar: rgba(255,255,255,.07); }
+  .pv[data-skin=cutefish] { --pacc: #2f8bfd; --pwin: rgba(255,255,255,.95); --ptext: #16202e; --pbar: rgba(40,80,140,.07); }
   .pv .top { position: absolute; left: 0; right: 0; top: 0; height: 26px; display: flex; align-items: center; gap: 8px; padding: 0 10px; font-size: 10px; color: #fff; background: rgba(5,12,28,.42); backdrop-filter: blur(6px); }
   .pv .top b { font-size: 11px; }
   .pv .top .clk { margin-left: auto; opacity: .9; }
@@ -203,6 +229,10 @@
     <section id="body"></section>
     <footer>
       <button id="back" class="ghost">‹ Voltar</button>
+      <div class="a11y" role="group" aria-label="Acessibilidade">
+        <button id="a11yText" class="ghost" aria-pressed="false" title="Texto maior neste assistente">A+ Texto grande</button>
+        <button id="a11yContrast" class="ghost" aria-pressed="false" title="Alto contraste neste assistente">◐ Contraste</button>
+      </div>
       <div class="grow"></div>
       <button id="next" class="primary">Avançar ›</button>
     </footer>
@@ -227,13 +257,21 @@
   const WALLS = [
     ['mar', 'Mar'], ['futuro', 'Futuro'], ['sequoia', 'Sequoia'], ['sonoma', 'Sonoma'], ['ventura', 'Ventura'],
     ['aurora', 'Aurora'], ['neon', 'Neon'], ['pulso', 'Pulso'], ['estrelas', 'Estrelas'],
+    ['mint', 'Mint Mamute'], ['zorin', 'Zorin Mamute'], ['cutefish', 'Cutefish Mamute'],
   ];
   const wallSrc = (k) => IMG + 'wall-' + k + (['mar', 'sequoia', 'sonoma', 'ventura'].includes(k) ? '.jpg' : '.svg');
+  /* Mesmos temas do desktop (Android e ISO, mesma base): nome, claro/escuro
+     e papel de parede casado iguais aos de Ajustes › Aparência. */
   const SKINS = [
     ['futuro', 'Futuro', 'Azul-marinho com ciano elétrico', ['#0b1630', '#1fa9e6', '#67d8ff']],
     ['mamute', 'Mamute', 'Marfim, verde-água e âmbar', ['#f6f1e6', '#2b8a7e', '#c26a24']],
     ['classic', 'Clássico', 'Claro e azul, estilo computador', ['#f4f6fb', '#3b82f6', '#e5e9f2']],
+    ['mint', 'Mint Mamute', 'Claro, verde-menta, painel sólido (leve)', ['#26342e', '#2f9e6a', '#c9ecd9']],
+    ['zorin', 'Zorin Mamute', 'Azul-ardósia escuro com detalhe laranja', ['#121e33', '#3b82f6', '#ff7a1a']],
+    ['cutefish', 'Cutefish Mamute', 'Claro, azul suave, cantos arredondados', ['#f7fbff', '#2f8bfd', '#dbeaff']],
   ];
+  const SKIN_DARK = { futuro: true, mamute: false, classic: false, mint: false, zorin: true, cutefish: false };
+  const SKIN_WALL = { mint: 'mint', zorin: 'zorin', cutefish: 'cutefish' };
   const LANGS = [['pt_BR', 'Português (Brasil)', '🇧🇷'], ['en_US', 'English (United States)', '🇺🇸'], ['es_ES', 'Español', '🇪🇸']];
   const KEYS = [['br', 'Português (Brasil) — ABNT2'], ['us', 'Inglês (EUA)'], ['es', 'Espanhol']];
 
@@ -312,6 +350,15 @@
           <div class="card"><div class="ico">🧩</div><b>Programas de verdade</b><span class="small muted">Firefox, LibreOffice, Thunderbird, GIMP, VLC, Nemo, Pluma, Atril, Calculadora, Monitor, Timeshift…</span></div>
           <div class="card"><div class="ico">⚡</div><b>Leve e rápido</b><span class="small muted">Sem compositor pesado; funciona em PC antigo, em pendrive e em TV box.</span></div>
         </div>
+        <div class="sub">Teclas de ajuda (neste assistente e no desktop)</div>
+        <div class="keys">
+          <div><b>Tab / Shift+Tab</b>Andar pelos botões e opções; <b>Enter</b> ou <b>Espaço</b> escolhe</div>
+          <div><b>Ctrl+Espaço</b>Busca (Spotlight) no desktop</div>
+          <div><b>Ctrl+L</b>Todos os programas (Launchpad)</div>
+          <div><b>Alt+Tab</b>Trocar de janela · <b>F3</b> ver as janelas</div>
+          <div><b>Ctrl+Shift+T</b>Terminal · <b>Ctrl+W</b> fecha a janela</div>
+          <div><b>Ctrl+,</b>Ajustes · <b>Esc</b> fecha menu ou janela por cima</div>
+        </div>
         <div class="pills"><span class="pill">🐘 Base Debian 13</span><span class="pill">🧬 Kernel 6.12 LTS</span><span class="pill">💾 BIOS + UEFI</span><span class="pill">📴 Funciona offline</span></div>
       </div>
       <div class="shot"><img src="file:///usr/local/share/mamute/welcome-shot.jpg" alt="Desktop do Mamute OS" onerror="this.parentNode.style.display='none'"></div>
@@ -323,7 +370,7 @@
     return `
     <div class="sub">Idioma do sistema</div>
     <div class="opts c3">
-      ${LANGS.map(([k, n, f]) => `<div class="opt ${S.lang === k ? 'sel' : ''}" data-lang="${k}"><span class="flag">${f}</span><div><b>${esc(n)}</b><small>${k === 'pt_BR' ? 'Recomendado' : ''}</small></div></div>`).join('')}
+      ${LANGS.map(([k, n, f]) => `<div class="opt ${S.lang === k ? 'sel' : ''}" data-lang="${k}" tabindex="0" role="radio" aria-checked="${S.lang === k}" aria-label="${esc(n)}"><span class="flag">${f}</span><div><b>${esc(n)}</b><small>${k === 'pt_BR' ? 'Recomendado' : ''}</small></div></div>`).join('')}
     </div>
     <div class="sub">Layout do teclado</div>
     <div class="two">
@@ -352,11 +399,11 @@
       <div>
         <div class="sub">Tema</div>
         <div class="opts">
-          ${SKINS.map(([k, n, d, c]) => `<div class="opt ${S.skin === k ? 'sel' : ''}" data-skin="${k}"><span class="sw"><i style="background:${c[0]}"></i><i style="background:${c[1]}"></i><i style="background:${c[2]}"></i></span><div><b>${esc(n)}</b><small>${esc(d)}</small></div></div>`).join('')}
+          ${SKINS.map(([k, n, d, c]) => `<div class="opt ${S.skin === k ? 'sel' : ''}" data-skin="${k}" tabindex="0" role="radio" aria-checked="${S.skin === k}" aria-label="Tema ${esc(n)}"><span class="sw"><i style="background:${c[0]}"></i><i style="background:${c[1]}"></i><i style="background:${c[2]}"></i></span><div><b>${esc(n)}</b><small>${esc(d)}</small></div></div>`).join('')}
         </div>
         <div class="sub">Papel de parede</div>
         <div class="walls">
-          ${WALLS.map(([k, n]) => `<div class="wall ${S.wallpaper === k ? 'sel' : ''}" data-wall="${k}" title="${esc(n)}" style="background-image:url('${wallSrc(k)}')"></div>`).join('')}
+          ${WALLS.map(([k, n]) => `<div class="wall ${S.wallpaper === k ? 'sel' : ''}" data-wall="${k}" title="${esc(n)}" tabindex="0" role="radio" aria-checked="${S.wallpaper === k}" aria-label="Papel de parede ${esc(n)}" style="background-image:url('${wallSrc(k)}')"></div>`).join('')}
         </div>
         <div class="small muted" style="margin-top:8px">Mais temas, cores, ícones, dock e fontes em Ajustes › Aparência, dentro do desktop.</div>
       </div>
@@ -381,14 +428,14 @@
         const bars = Math.max(1, Math.min(4, Math.ceil((w.signal || 0) / 25)));
         const sig = [1, 2, 3, 4].map((i) => `<i class="${i <= bars ? 'on' : ''}" style="height:${4 + i * 3}px"></i>`).join('');
         const sel = S.netSel === w.ssid;
-        return `<div class="opt ${sel ? 'sel' : ''}" data-ssid="${esc(w.ssid)}">
+        return `<div class="opt ${sel ? 'sel' : ''}" data-ssid="${esc(w.ssid)}" tabindex="0" role="button" aria-expanded="${sel}" aria-label="Rede ${esc(w.ssid)}">
           <span class="flag">${w.security ? '🔒' : '📶'}</span>
           <div style="flex:1;min-width:0"><b>${esc(w.ssid)}${w.active ? ' <span style="color:var(--ok);font-weight:600">· conectado</span>' : ''}</b><small>${w.security ? esc(w.security) : 'aberta'}</small></div>
           <span class="sig">${sig}</span></div>
           ${sel ? `<div class="netpw"><input id="netPw" type="password" placeholder="Senha do Wi-Fi (se houver)" value="${esc(S.netPw)}"><button id="netGo" class="primary" ${S.netBusy ? 'disabled' : ''}>${S.netBusy ? 'Conectando…' : 'Conectar'}</button></div>` : ''}`;
       }).join('') + `</div>`;
     }
-    if (S.netMsg) html += `<div class="msg ${S.netMsg.ok ? 'ok' : 'bad'}">${esc(S.netMsg.text)}</div>`;
+    if (S.netMsg) html += `<div class="msg ${S.netMsg.ok ? 'ok' : 'bad'}" role="status" aria-live="polite">${esc(S.netMsg.text)}</div>`;
     return html;
   }
   async function scanNet() {
@@ -438,7 +485,7 @@
         </div>
       </div>
     </div>
-    <div class="msg ${v.ok ? 'ok' : 'info'}" id="accMsg" style="margin-top:14px">${v.ok ? '✓ Conta pronta: <b>' + esc(S.username.toLowerCase()) + '</b> em <b>' + esc(S.hostname.toLowerCase()) + '</b>.' : esc(v.msg)}</div>
+    <div class="msg ${v.ok ? 'ok' : 'info'}" id="accMsg" role="status" aria-live="polite" style="margin-top:14px">${v.ok ? '✓ Conta pronta: <b>' + esc(S.username.toLowerCase()) + '</b> em <b>' + esc(S.hostname.toLowerCase()) + '</b>.' : esc(v.msg)}</div>
     <div class="msg info small" style="margin-top:8px">💡 No sistema ao vivo (pendrive/CD) o usuário é <b>mamute</b> e o administrador não pede senha. Ao instalar no disco, esta conta é criada com a senha que você escolheu.</div>`;
   }
 
@@ -451,7 +498,7 @@
       ['stats', 'Estatísticas de uso', 'Compartilhar quais programas você usa'],
       ['autoUpdates', 'Atualizações de segurança', 'Baixar atualizações do Debian quando houver internet (recomendado)'],
     ];
-    return `<div>` + items.map(([k, t, d]) => `<div class="tog ${S.privacy[k] ? 'on' : ''}" data-priv="${k}"><div class="tx"><b>${esc(t)}</b><small>${esc(d)}</small></div><div class="sw2"></div></div>`).join('') + `</div>
+    return `<div>` + items.map(([k, t, d]) => `<div class="tog ${S.privacy[k] ? 'on' : ''}" data-priv="${k}" tabindex="0" role="switch" aria-checked="${!!S.privacy[k]}" aria-label="${esc(t)}"><div class="tx"><b>${esc(t)}</b><small>${esc(d)}</small></div><div class="sw2"></div></div>`).join('') + `</div>
     <div class="msg ok" style="margin-top:14px">🔒 Nada sai do seu computador sem você mandar. O Mamute OS não tem telemetria, não pede conta online e não mostra anúncios.</div>`;
   }
 
@@ -502,7 +549,7 @@
         <div class="row" style="margin-top:14px"><button id="reloadDisks">Procurar discos</button></div>`;
     }
     return `<div class="disks">
-      ${S.disks.map((d) => `<div class="disk ${S.disk === d.dev ? 'sel' : ''}" data-disk="${esc(d.dev)}"><span class="ic">${d.removable ? '💽' : '🖴'}</span><div><b>${esc(d.dev)} — ${esc(d.model)}</b><small>${esc(d.tran)}${d.removable ? ' · removível' : ' · interno'}${d.children && d.children.length ? ' · já tem partições (serão apagadas)' : ' · vazio'}</small></div><span class="sz">${esc(d.sizeHuman)}</span></div>`).join('')}
+      ${S.disks.map((d) => `<div class="disk ${S.disk === d.dev ? 'sel' : ''}" data-disk="${esc(d.dev)}" tabindex="0" role="radio" aria-checked="${S.disk === d.dev}" aria-label="Disco ${esc(d.dev)} ${esc(d.model)} ${esc(d.sizeHuman)}"><span class="ic">${d.removable ? '💽' : '🖴'}</span><div><b>${esc(d.dev)} — ${esc(d.model)}</b><small>${esc(d.tran)}${d.removable ? ' · removível' : ' · interno'}${d.children && d.children.length ? ' · já tem partições (serão apagadas)' : ' · vazio'}</small></div><span class="sz">${esc(d.sizeHuman)}</span></div>`).join('')}
     </div>
     <div class="warn">⚠️ <b>Atenção:</b> a instalação apaga <b>tudo</b> que existe no disco escolhido e copia o Mamute OS para ele. Se tiver arquivos importantes no disco, faça backup antes ou use “Experimentar”.</div>
     <label class="agree"><input type="checkbox" id="agreeChk" ${S.agree ? 'checked' : ''}> Entendo que todos os dados do disco ${esc(S.disk || 'escolhido')} serão apagados.</label>
@@ -549,7 +596,7 @@
     const kt = $('#kbTest');
     if (kt) kt.addEventListener('input', () => { $('#kbOut').textContent = kt.value || '—'; });
     b.querySelectorAll('[data-skin]').forEach((el) => el.addEventListener('click', () => {
-      S.skin = el.dataset.skin; S.dark = S.skin !== 'classic'; saveQuiet(); render();
+      S.skin = el.dataset.skin; S.dark = !!SKIN_DARK[S.skin]; if (SKIN_WALL[S.skin]) S.wallpaper = SKIN_WALL[S.skin]; saveQuiet(); render();
     }));
     b.querySelectorAll('[data-wall]').forEach((el) => el.addEventListener('click', () => {
       S.wallpaper = el.dataset.wall; saveQuiet(); render();
@@ -589,8 +636,32 @@
   });
   document.addEventListener('keydown', (e) => {
     if (e.key === 'Escape') return;
-    if (e.key === 'Enter' && (e.target.tagName !== 'INPUT') && $('#next').style.display !== 'none' && !$('#next').disabled) $('#next').click();
+    const t = e.target;
+    const ctl = t.closest && t.closest('[data-lang],[data-skin],[data-wall],[data-ssid],[data-priv],[data-disk]');
+    if (ctl && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); ctl.click(); return; }
+    if (e.key === 'Enter' && !/INPUT|BUTTON|SELECT|TEXTAREA|A/.test(t.tagName) && $('#next').style.display !== 'none' && !$('#next').disabled) $('#next').click();
   });
+  /* Acessibilidade do assistente: texto grande e contraste, lembrados no
+     perfil do Chromium; prefers-contrast do sistema já entra ligado. */
+  const a11y = { big: false, hc: false };
+  try {
+    a11y.big = localStorage.getItem('mamute-welcome-bigtext') === '1';
+    a11y.hc = localStorage.getItem('mamute-welcome-hc') === '1' ||
+      (window.matchMedia && matchMedia('(prefers-contrast: more)').matches);
+  } catch (e) {}
+  function applyA11y() {
+    document.documentElement.classList.toggle('bigtext', a11y.big);
+    document.documentElement.classList.toggle('hc', a11y.hc);
+    $('#a11yText').setAttribute('aria-pressed', String(a11y.big));
+    $('#a11yContrast').setAttribute('aria-pressed', String(a11y.hc));
+    try {
+      localStorage.setItem('mamute-welcome-bigtext', a11y.big ? '1' : '0');
+      localStorage.setItem('mamute-welcome-hc', a11y.hc ? '1' : '0');
+    } catch (e) {}
+  }
+  $('#a11yText').addEventListener('click', () => { a11y.big = !a11y.big; applyA11y(); });
+  $('#a11yContrast').addEventListener('click', () => { a11y.hc = !a11y.hc; applyA11y(); });
+  applyA11y();
 
   /* ------------------------------------------------------------ início */
   (async () => {
@@ -607,7 +678,7 @@
       const c = st.config;
       if (c.lang) S.lang = c.lang;
       if (c.layout) S.layout = c.layout;
-      if (c.skin) S.skin = c.skin;
+      if (c.skin && SKIN_DARK[c.skin] !== undefined) { S.skin = c.skin; S.dark = !!SKIN_DARK[c.skin]; }
       if (c.wallpaper) S.wallpaper = c.wallpaper;
       if (c.fullname) S.fullname = c.fullname;
       if (c.username) S.username = c.username;

@@ -173,7 +173,7 @@ const Setup = (() => {
     if (step === 0) {
       return `<div class="su-hero">
           <div class="su-logo">${Icons.mammoth()}</div>
-          <span class="su-eyebrow">Mamute OS 2.2</span>
+          <span class="su-eyebrow">Mamute OS 2.5.0</span>
           <h1>Bem-vindo ao seu computador de bolso</h1>
           <p>O Mamute OS roda inteiro dentro do seu celular. Arquivos, notas, fotos e ajustes ficam só neste aparelho, dentro da pasta <b>Mamute OS</b>.</p>
           <div class="su-feats">

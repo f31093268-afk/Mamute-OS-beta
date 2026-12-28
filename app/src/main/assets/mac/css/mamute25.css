@@ -1,0 +1,168 @@
+/* ==========================================================================
+   Mamute OS v2.5.0 — css/mamute25.css
+   Carregado por último (depois de mamute23.css), mesma base no Android e na
+   ISO/PC: nenhuma regra depende de aparelho, só de ponteiro/tamanho/skin.
+   Só visual, sem JS. Complementa o mamute23 (não repete o que ele já faz):
+   1. Polimento Mint/Zorin/Cutefish (painel, Dock, janela ativa).
+   2. Desempenho: eco sem blur/animação/filtro, content-visibility em listas.
+   3. Acessibilidade: toque >= 44px, foco, contraste, reduced-motion.
+   4. Janela/Dock iguais nos dois aparelhos (dvh, safe-area, teto de tamanho).
+   ========================================================================== */
+
+/* --------------------------------------------------------------------------
+   1. Tokens e polimento por skin (inspiração visual, sem arte/código deles)
+   -------------------------------------------------------------------------- */
+:root {
+  --m25-touch: 44px;
+  --m25-focus: var(--m23-focus, #64b5ff);
+  --m25-focus-halo: var(--m23-focus-halo, rgba(100, 181, 255, .38));
+}
+/* Mint/Cinnamon: painel e Dock sólidos, janela ativa com filete verde. */
+html[data-skin="mint"] #menubar { box-shadow: inset 0 -1px 0 rgba(190, 230, 205, .18); }
+html[data-skin="mint"] #dock { background: #26342e; }
+html[data-skin="mint"] .win.active { box-shadow: 0 0 0 1px rgba(31, 157, 99, .45), var(--win-shadow); }
+html[data-skin="mint"] .dock-item.active { box-shadow: inset 0 -3px 0 #2fbf71; }
+/* Zorin: vidro azul, Dock em pílula, brilho só na janela ativa. */
+html[data-skin="zorin"] #dock { border-radius: 999px; }
+html[data-skin="zorin"] .win.active {
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--accent) 45%, transparent), var(--win-shadow);
+}
+/* Cutefish: vidro branco flutuante, barra e Dock descolados das bordas. */
+html[data-skin="cutefish"] #menubar { box-shadow: inset 0 -1px 0 rgba(255, 255, 255, .65); }
+html[data-skin="cutefish"] .win.active {
+  box-shadow: 0 0 0 1px rgba(27, 111, 224, .28), var(--win-shadow);
+}
+html[data-skin="cutefish"] .dock-item.active { box-shadow: inset 0 0 0 1.5px #1b6fe0; }
+
+/* Botão primário legível mesmo com cor de destaque clara (amarelo etc.):
+   escurece o fundo em vez de trocar o texto, igual nas duas plataformas. */
+.btn.primary, .sec-btn.primary, .nc-btn.primary {
+  background: linear-gradient(180deg,
+    color-mix(in srgb, var(--accent-hi) 78%, #000),
+    color-mix(in srgb, var(--accent) 78%, #000));
+  color: #fff;
+}
+::placeholder { color: var(--text-3); opacity: 1; } /* sem o cinza apagado do WebView */
+button, .dock-item, .lp-app, .dicon, .menu-item, .sp-item, .chip {
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation; /* sem atraso de toque duplo p/ zoom */
+}
+
+/* --------------------------------------------------------------------------
+   2. Janela e Dock iguais no celular e no PC
+   -------------------------------------------------------------------------- */
+#screen, #desktop { height: 100dvh; } /* barra do navegador/teclado não corta */
+.win { max-width: calc(100dvw - var(--safe-left) - var(--safe-right)); }
+.win:not(.maximized):not(.kbd-fit) {
+  max-height: calc(100dvh - var(--safe-top) - var(--safe-bottom));
+}
+.win-body, .overlay, .menu-panel, .sp-results { overscroll-behavior: contain; }
+#dock-area {
+  padding-left: calc(6px + var(--safe-left));
+  padding-right: calc(6px + var(--safe-right));
+}
+#dock { max-width: calc(100dvw - var(--safe-left) - var(--safe-right) - 12px); }
+#menubar { padding-left: calc(8px + var(--safe-left)); padding-right: calc(8px + var(--safe-right)); }
+
+/* --------------------------------------------------------------------------
+   3. Acessibilidade
+   3.1 Toque >= 44px (mamute23 parava em 40px) em ponteiro grosso/tela
+   pequena. Controles densos ganham área invisível; listas crescem de fato.
+   -------------------------------------------------------------------------- */
+@media (pointer: coarse), (max-width: 700px) {
+  .btn, .sec-btn, .nc-btn, .field-input, select.field-input, .menu-item,
+  .sp-item, .segmented button, .st .st-select, .lx-in, .lx-go, .lp-search,
+  .st-cat, .pl-tab, .sec-tab, .row, button.chip {
+    min-height: var(--m25-touch);
+  }
+  .btn, .sec-btn, .nc-btn, .icon-btn { min-width: var(--m25-touch); }
+  .icon-btn { min-height: var(--m25-touch); }
+  .dock-item { min-width: var(--m25-touch); min-height: var(--m25-touch); }
+  .mb-item { min-height: var(--m25-touch); }
+  .win-titlebar { min-height: var(--m25-touch); }
+  .traffic { gap: 16px; }
+  .tl { position: relative; }
+  .tl::after { content: ''; position: absolute; inset: -14px -12px; }
+  .switch { position: relative; }
+  .switch::before { content: ''; position: absolute; inset: -11px -2px; }
+  input[type="checkbox"], input[type="radio"] { width: 24px; height: 24px; flex: none; }
+  input[type="range"], .cc-slider { min-height: var(--m25-touch); }
+  /* campo < 16px faz o WebView dar zoom ao focar e deslocar a janela */
+  .field-input, .lx-in, .sa-searchrow input, .sp-input-row input,
+  .lp-search input, .st-search input { font-size: max(16px, 1em); }
+}
+
+/* 3.2 Foco: anel também em :focus de teclado antigo (sem :focus-visible)
+   e dentro de listas, onde o contorno externo era cortado. */
+:where(button, a[href], [tabindex], summary, input, textarea, select):focus-visible {
+  outline: 3px solid var(--m25-focus);
+  outline-offset: 2px;
+  box-shadow: 0 0 0 6px var(--m25-focus-halo);
+}
+.pl-item:focus-visible, .row:focus-visible, .menu-item:focus-visible,
+.sp-item:focus-visible { outline-offset: -3px; }
+
+/* 3.3 Contraste: texto secundário/terciário e desabilitado legíveis. */
+html[data-theme="light"] { --text-3: #5f5f68; }
+html[data-theme="dark"] { --text-3: #a8a8b2; }
+html[data-skin="mint"] { --text-3: #4d6355; }
+html[data-skin="zorin"] { --text-3: #a9bcd8; }
+html[data-skin="cutefish"] { --text-3: #4f657f; }
+:where(button, input, select, textarea):disabled { opacity: .55; }
+@media (prefers-contrast: more) {
+  ::placeholder { color: var(--text-2); }
+  .btn.primary, .sec-btn.primary, .nc-btn.primary { outline: 1px solid currentColor; }
+}
+@media (forced-colors: active) {
+  .dock-item.active, .win.active { outline: 2px solid Highlight; box-shadow: none; }
+  .btn.primary, .chip.on { background: Highlight; color: HighlightText; forced-color-adjust: none; }
+}
+
+/* 3.4 Movimento reduzido: além do mamute23, sem escala do Dock/ícones
+   nem rolagem suave, no sistema e no ajuste do Mamute (html.rm). */
+html.rm .dock-item, html.rm .dock-item svg.icon, html.rm .lp-app svg.icon,
+html.rm .dicon .dicon-img { transform: none !important; transition: none !important; }
+@media (prefers-reduced-motion: reduce) {
+  .dock-item, .dock-item svg.icon, .lp-app svg.icon, .dicon .dicon-img {
+    transform: none !important; transition: none !important;
+  }
+  html, .win-body, .lp-grid, .sp-results { scroll-behavior: auto !important; }
+}
+
+/* --------------------------------------------------------------------------
+   4. Desempenho
+   4.1 Listas longas fora da tela não são desenhadas (seguro: sem sombra/
+   tooltip vazando da caixa, ao contrário de janela/Dock/popover).
+   -------------------------------------------------------------------------- */
+.pl-item { content-visibility: auto; contain-intrinsic-size: auto 52px; }
+.row { content-visibility: auto; contain-intrinsic-size: auto 48px; }
+.at-row { content-visibility: auto; contain-intrinsic-size: auto 40px; }
+.nc-card { content-visibility: auto; contain-intrinsic-size: auto 72px; }
+.win-body, .lp-grid, .sp-results { scrollbar-gutter: stable; }
+
+/* 4.2 Eco (celular fraco/economia): zero blur, zero filtro/sombra cara,
+   sem animação decorativa e sem will-change permanente. Painéis sólidos
+   vêm do mamute23 (--m23-solid-*); aqui some o resto do custo. */
+html.eco *, html.eco *::before, html.eco *::after {
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+  will-change: auto !important;
+}
+html.eco #menubar, html.eco #dock, html.eco .win, html.eco .menu-panel,
+html.eco .sp-box, html.eco #control-center, html.eco .notif, html.eco .sheet {
+  box-shadow: none;
+  border: .5px solid var(--sep-strong, rgba(0, 0, 0, .35));
+}
+html.eco .dock-item svg.icon, html.eco .lp-app svg.icon,
+html.eco .dicon .dicon-img svg, html.eco .btn.primary { filter: none; }
+html.eco .win, html.eco .lp-app, html.eco .dock-item.bounce,
+html.eco .notif, html.eco .toast, html.eco .menu-panel, html.eco .sp-box {
+  animation: none !important;
+}
+html.eco #wall { filter: none; transform: none; }
+html.eco[data-skin="zorin"] .win.active,
+html.eco[data-skin="cutefish"] .win.active,
+html.eco[data-skin="mint"] .win.active { box-shadow: none; }
+html.eco .btn.primary, html.eco .sec-btn.primary, html.eco .nc-btn.primary {
+  background: color-mix(in srgb, var(--accent) 78%, #000);
+}
