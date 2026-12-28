@@ -10,7 +10,6 @@ const StoreApps = (() => {
   const CATALOG = [
     { id: 'chrome', name: 'Chrome', brand: 'chrome', category: 'Navegadores', url: 'https://www.google.com/chrome/', search: 'https://www.google.com/search?q=', pkg: 'com.android.chrome', desc: 'Navegador do Google. O Mamute OS abre links e pesquisas no Chrome instalado no aparelho.', featured: true },
     { id: 'firefox', name: 'Firefox', brand: 'firefox', category: 'Navegadores', url: 'https://www.mozilla.org/firefox/', search: 'https://www.google.com/search?q=', pkg: 'org.mozilla.firefox', desc: 'Navegador livre da Mozilla. Alternativa ao Chrome para abrir links e pesquisas.' },
-    { id: 'steam', name: 'Steam', brand: 'steam', category: 'Jogos', url: 'https://store.steampowered.com/', search: 'https://store.steampowered.com/search/?term=', pkg: 'com.valvesoftware.android.steam.community', desc: 'Loja e comunidade de jogos da Valve. Abre a loja, a biblioteca e a pesquisa no navegador.', featured: true },
     { id: 'discord', name: 'Discord', brand: 'discord', category: 'Comunicação', url: 'https://discord.com/app', search: 'https://www.google.com/search?q=site%3Adiscord.com+', pkg: 'com.discord', desc: 'Conversas por voz, texto e comunidades. Atalho para o Discord no navegador.', featured: true },
     { id: 'spotify', name: 'Spotify', brand: 'spotify', category: 'Música', url: 'https://open.spotify.com/', search: 'https://open.spotify.com/search/', pkg: 'com.spotify.music', desc: 'Música e podcasts. Pesquisa e abre o player web no navegador padrão.', featured: true },
     { id: 'whatsapp', name: 'WhatsApp', brand: 'whatsapp', category: 'Comunicação', url: 'https://web.whatsapp.com/', search: 'https://www.google.com/search?q=site%3Aweb.whatsapp.com+', pkg: 'com.whatsapp', desc: 'Mensagens. Atalho para o WhatsApp Web; para o app completo use a Play Store.', featured: true },
@@ -33,7 +32,7 @@ const StoreApps = (() => {
     { id: 'drive', name: 'Google Drive', brand: 'drive', category: 'Produtividade', url: 'https://drive.google.com/', search: 'https://drive.google.com/drive/search?q=', pkg: 'com.google.android.apps.docs', desc: 'Arquivos na nuvem do Google. Atalho para o Drive no navegador.' },
     { id: 'duolingo', name: 'Duolingo', brand: 'duolingo', category: 'Educação', url: 'https://www.duolingo.com/', search: 'https://www.google.com/search?q=site%3Aduolingo.com+', pkg: 'com.duolingo', desc: 'Aprender idiomas jogando. Atalho para o Duolingo no navegador.' },
     { id: 'pinterest', name: 'Pinterest', brand: 'pinterest', category: 'Fotos', url: 'https://www.pinterest.com/', search: 'https://www.pinterest.com/search/pins/?q=', pkg: 'com.pinterest', desc: 'Ideias e imagens para inspirar. Pesquisa e abre o Pinterest no navegador.' },
-    /* ---- v2.1.0: Loja Mamute com IA, design, jogos e apps do dia a dia ---- */
+    /* ---- v2.1.0: Loja Mamute com IA, design e apps do dia a dia ---- */
     { id: 'chatgpt', name: 'ChatGPT', brand: 'chatgpt', category: 'Inteligência Artificial', url: 'https://chatgpt.com/', search: 'https://chatgpt.com/?q=', pkg: 'com.openai.chatgpt', desc: 'Assistente de IA da OpenAI. Abre o ChatGPT no Navegador Mamute (ou no externo) e na Play Store.', featured: true },
     { id: 'gemini', name: 'Gemini', brand: 'gemini', category: 'Inteligência Artificial', url: 'https://gemini.google.com/app', search: 'https://www.google.com/search?q=', pkg: 'com.google.android.apps.bard', desc: 'IA do Google. Atalho para o Gemini no Navegador Mamute e na Play Store.', featured: true },
     { id: 'claude', name: 'Claude', brand: 'claude', category: 'Inteligência Artificial', url: 'https://claude.ai/new', search: 'https://www.google.com/search?q=site%3Aclaude.ai+', pkg: 'com.anthropic.claude', desc: 'Assistente de IA da Anthropic. Atalho para o Claude no Navegador Mamute.', featured: true },
@@ -44,8 +43,6 @@ const StoreApps = (() => {
     { id: 'canva', name: 'Canva', brand: 'canva', category: 'Design', url: 'https://www.canva.com/', search: 'https://www.canva.com/search?q=', pkg: 'com.canva.editor', desc: 'Design de posts, cartões e apresentações. Pesquisa e abre no Navegador Mamute.', featured: true },
     { id: 'figma', name: 'Figma', brand: 'figma', category: 'Design', url: 'https://www.figma.com/files/', search: 'https://www.figma.com/community/search?q=', pkg: 'com.figma.mirror', desc: 'Design de interfaces e protótipos. Atalho no Navegador Mamute.' },
     { id: 'capcut', name: 'CapCut', brand: 'capcut', category: 'Vídeo', url: 'https://www.capcut.com/', search: 'https://www.google.com/search?q=site%3Acapcut.com+', pkg: 'com.lemon.lvoverseas', desc: 'Editor de vídeo. Atalho para o CapCut no Navegador Mamute e na Play Store.' },
-    { id: 'roblox', name: 'Roblox', brand: 'roblox', category: 'Jogos', url: 'https://www.roblox.com/', search: 'https://www.roblox.com/discover', pkg: 'com.roblox.client', desc: 'Jogos criados pela comunidade. Atalho no Navegador Mamute e na Play Store.', featured: true },
-    { id: 'minecraft', name: 'Minecraft', brand: 'minecraft', category: 'Jogos', url: 'https://www.minecraft.net/pt-br', search: 'https://www.google.com/search?q=site%3Aminecraft.net+', pkg: 'com.mojang.minecraftpe', desc: 'Site oficial do Minecraft. Atalho e botão para a Play Store.' },
     { id: 'threads', name: 'Threads', brand: 'threads', category: 'Comunicação', url: 'https://www.threads.net/', search: 'https://www.threads.net/search?q=', pkg: 'com.instagram.barcelona', desc: 'Conversas da Meta. Pesquisa e abre no Navegador Mamute.' },
     { id: 'snapchat', name: 'Snapchat', brand: 'snapchat', category: 'Comunicação', url: 'https://web.snapchat.com/', search: 'https://www.google.com/search?q=site%3Asnapchat.com+', pkg: 'com.snapchat.android', desc: 'Mensagens e fotos que somem. Atalho para o Snapchat na web.' },
     { id: 'kwai', name: 'Kwai', brand: 'kwai', category: 'Vídeo', url: 'https://www.kwai.com/', search: 'https://www.google.com/search?q=site%3Akwai.com+', pkg: 'com.kwai.video', desc: 'Vídeos curtos. Atalho no Navegador Mamute.' },
@@ -55,7 +52,7 @@ const StoreApps = (() => {
     { id: 'booking', name: 'Booking.com', brand: 'booking', category: 'Viagens', url: 'https://www.booking.com/', search: 'https://www.booking.com/searchresults.pt-br.html?ss=', pkg: 'com.booking', desc: 'Hotéis e hospedagens. Pesquisa e abre no Navegador Mamute.' },
     { id: 'notion', name: 'Notion', brand: 'notion', category: 'Produtividade', url: 'https://www.notion.so/', search: 'https://www.google.com/search?q=site%3Anotion.so+', pkg: 'notion.id', desc: 'Notas, wikis e projetos. Atalho no Navegador Mamute.' },
     { id: 'globoplay', name: 'Globoplay', brand: 'globoplay', category: 'Vídeo', url: 'https://globoplay.globo.com/', search: 'https://globoplay.globo.com/busca/?q=', pkg: 'com.globo.globoplay', desc: 'Filmes, séries e TV ao vivo. Atalho no Navegador Mamute.' },
-    /* ---- v2.2.0: Loja Mamute com música, educação, trabalho, leitura, saúde, finanças e jogos ---- */
+    /* ---- v2.2.0: Loja Mamute com música, educação, trabalho, leitura, saúde e finanças ---- */
     { id: 'deezer', name: 'Deezer', brand: 'deezer', category: 'Música', url: 'https://www.deezer.com/', search: 'https://www.deezer.com/search/', pkg: 'com.deezer.android.app', desc: 'Música e podcasts. Atalho para o Deezer no Navegador Mamute e na Play Store.' },
     { id: 'soundcloud', name: 'SoundCloud', brand: 'soundcloud', category: 'Música', url: 'https://soundcloud.com/', search: 'https://soundcloud.com/search?q=', pkg: 'com.soundcloud.android', desc: 'Música independente e mixes enviados pela comunidade. Atalho no Navegador Mamute.' },
     { id: 'ytmusic', name: 'YouTube Music', brand: 'ytmusic', category: 'Música', url: 'https://music.youtube.com/', search: 'https://music.youtube.com/search?q=', pkg: 'com.google.android.apps.youtube.music', desc: 'Músicas, clipes e rádios do YouTube. Atalho no Navegador Mamute.', featured: true },
@@ -70,8 +67,18 @@ const StoreApps = (() => {
     { id: 'nike', name: 'Nike Training Club', brand: 'nike', category: 'Saúde', url: 'https://www.nike.com/ntc-app', search: 'https://www.google.com/search?q=Nike+Training+Club+', pkg: 'com.nike.ntc', desc: 'Treinos em casa guiados por vídeo. Atalho no Navegador Mamute e na Play Store.' },
     { id: 'nubank', name: 'Nubank', brand: 'nubank', category: 'Finanças', url: 'https://nubank.com.br/', search: 'https://www.google.com/search?q=site%3Anubank.com.br+', pkg: 'com.nu.production', desc: 'Conta digital e cartão. Atalho para a área de login no Navegador Mamute.', featured: true },
     { id: 'inter', name: 'Banco Inter', brand: 'inter', category: 'Finanças', url: 'https://inter.co/', search: 'https://www.google.com/search?q=site%3Ainter.co+', pkg: 'br.com.intermedium', desc: 'Conta digital, investimentos e Pix. Atalho no Navegador Mamute.' },
-    { id: 'freefire', name: 'Free Fire', brand: 'freefire', category: 'Jogos', url: 'https://ff.garena.com/', search: 'https://www.google.com/search?q=Free+Fire+Garena+', pkg: 'com.dts.freefireth', desc: 'Battle royale da Garena para celular. Atalho no Navegador Mamute e na Play Store.', featured: true },
+    /* ---- úteis e leves, sem jogos: privacidade, senhas, vídeo, notas, apps livres e trânsito ---- */
+    { id: 'signal', name: 'Signal', brand: 'signal', category: 'Comunicação', url: 'https://signal.org/', search: 'https://www.google.com/search?q=site%3Asignal.org+', pkg: 'org.thoughtcrime.securesms', desc: 'Mensagens com criptografia de ponta a ponta. Atalho para o site oficial e a Play Store.' },
+    { id: 'bitwarden', name: 'Bitwarden', brand: 'bitwarden', category: 'Produtividade', url: 'https://bitwarden.com/', search: 'https://www.google.com/search?q=site%3Abitwarden.com+', pkg: 'com.x8bit.bitwarden', desc: 'Cofre de senhas livre e gratuito. Atalho para o site oficial e a Play Store.' },
+    { id: 'vlc', name: 'VLC', brand: 'vlc', category: 'Vídeo', url: 'https://www.videolan.org/vlc/', search: 'https://www.google.com/search?q=site%3Avideolan.org+', pkg: 'org.videolan.vlc', desc: 'Reprodutor de vídeo e áudio livre, abre quase todo formato. Atalho e Play Store.' },
+    { id: 'obsidian', name: 'Obsidian', brand: 'obsidian', category: 'Produtividade', url: 'https://obsidian.md/', search: 'https://www.google.com/search?q=site%3Aobsidian.md+', pkg: 'md.obsidian', desc: 'Notas em Markdown guardadas nos seus arquivos. Atalho para o site oficial e a Play Store.' },
+    { id: 'fdroid', name: 'F-Droid', brand: 'fdroid', category: 'Utilidades', url: 'https://f-droid.org/', search: 'https://search.f-droid.org/?q=', pkg: 'org.fdroid.fdroid', desc: 'Loja de apps livres e de código aberto para Android. Pesquisa e abre no navegador.' },
+    { id: 'waze', name: 'Waze', brand: 'waze', category: 'Utilidades', url: 'https://www.waze.com/', search: 'https://www.google.com/search?q=site%3Awaze.com+', pkg: 'com.waze', desc: 'Trânsito e rotas em tempo real. Atalho para o site oficial e a Play Store.' },
   ];
+  /* Apps de jogos removidos do Mamute OS: mesmo se já estiverem instalados
+     de uma versão anterior, não voltam a ser registrados/abertos (continuam
+     listados em Instalados só para poder desinstalar e apagar os dados). */
+  const REMOVED_GAMES = { steam: 1, roblox: 1, minecraft: 1, freefire: 1 };
   const byId = (id) => CATALOG.find((a) => a.id === id) || null;
   /* v2.1.0: abre links respeitando o Ajustes → Navegador (integrado x externo). */
   function openSmart(url, opts) {
@@ -121,6 +128,7 @@ const StoreApps = (() => {
   }
 
   function register(m) {
+    if (REMOVED_GAMES[m.id]) return;
     const def = byId(m.id) || { id: m.id, name: m.name, brand: 'store', category: 'Aplicativos', url: m.url, desc: 'Aplicativo instalado pela Loja Mamute.' };
     const id = appId(m.id);
     registerApp({
@@ -303,7 +311,12 @@ const StoreApps = (() => {
         const cur = st.detail ? (byId(st.detail) || installed().find((m) => m.id === st.detail)) : null;
         if (st.detail && cur) { grid.innerHTML = detailHtml(cur); grid.classList.add('st-detail-wrap'); q('.st-foot-info').textContent = 'Detalhes de ' + (cur.name || cur.id); return; }
         st.detail = null; grid.classList.remove('st-detail-wrap');
-        q('.st-count').textContent = String(installed().length);
+        /* Uma leitura só dos instalados por render (antes: installed() era
+           chamado de novo na lista e isInstalled() lia app.json por cartão —
+           dezenas de leituras a cada tecla da busca em celular fraco). */
+        const instList = installed();
+        const instIds = new Set(instList.map((m) => m.id));
+        q('.st-count').textContent = String(instList.length);
         if (st.tab === 'mamute') {
           const skip = { update: 1, setup: 1 };
           const nat = Object.values(window.AppRegistry || {}).filter((d) => d && d.id && String(d.id).indexOf('storeapp:') !== 0 && !skip[d.id])
@@ -318,7 +331,7 @@ const StoreApps = (() => {
           </article>`).join('');
           return;
         }
-        const list = st.tab === 'installed' ? installed().map((m) => byId(m.id) || m).filter(Boolean) : CATALOG.filter((a) => (st.cat === 'Todos' || (st.cat === 'Destaques' ? a.featured : a.category === st.cat)) && (!st.q || (a.name + ' ' + a.category + ' ' + a.desc).toLowerCase().includes(st.q)));
+        const list = st.tab === 'installed' ? instList.map((m) => byId(m.id) || m).filter(Boolean) : CATALOG.filter((a) => (st.cat === 'Todos' || (st.cat === 'Destaques' ? a.featured : a.category === st.cat)) && (!st.q || (a.name + ' ' + a.category + ' ' + a.desc).toLowerCase().includes(st.q)));
         q('.st-foot-info').textContent = st.tab === 'installed'
           ? 'Desinstalar apaga de verdade a pasta do app e os dados dentro do Mamute OS.'
           : 'Toque em Instalar para criar a pasta do app em /Aplicativos. Tudo fica dentro do Mamute OS.';
@@ -327,7 +340,7 @@ const StoreApps = (() => {
           return;
         }
         grid.innerHTML = list.map((a) => {
-          const inst = isInstalled(a.id);
+          const inst = instIds.has(a.id);
           const size = inst ? bytes(sizeOf(a.id)) : '';
           return `<article class="st-card${inst ? ' inst' : ''}" data-id="${U.esc(a.id)}">
             <div class="st-card-ico">${Icons.brand(a.brand || 'store')}</div>
@@ -341,7 +354,12 @@ const StoreApps = (() => {
       function refresh() { renderCats(); render(); }
       function tab(t) { st.tab = t; q('.st-tabs').querySelectorAll('button[data-tab]').forEach((b) => b.classList.toggle('on', b.dataset.tab === t)); refresh(); }
       q('.st-tabs').addEventListener('click', (e) => { const b = e.target.closest('button[data-tab]'); if (b) tab(b.dataset.tab); });
-      q('.st-search input').addEventListener('input', (e) => { st.q = e.target.value.trim().toLowerCase(); render(); });
+      let searchTimer = 0;
+      q('.st-search input').addEventListener('input', (e) => {
+        st.q = e.target.value.trim().toLowerCase();
+        clearTimeout(searchTimer);
+        searchTimer = setTimeout(render, 90); /* junta teclas rápidas num render só */
+      });
       cats.addEventListener('click', (e) => { const b = e.target.closest('.st-cat'); if (!b) return; st.cat = b.dataset.cat; refresh(); });
       grid.addEventListener('click', (e) => {
         const nat = e.target.closest('[data-nid]');
@@ -364,6 +382,7 @@ const StoreApps = (() => {
             refresh();
           }, 260);
         } else if (act === 'open') {
+          if (REMOVED_GAMES[id]) { UI.toast('App de jogo removido do Mamute OS. Desinstale para apagar os dados.', 2400); return; }
           WM.open(appId(id));
         } else if (act === 'uninstall') {
           confirmUninstall(id, null);

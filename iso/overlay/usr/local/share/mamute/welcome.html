@@ -19,7 +19,13 @@
       radial-gradient(1100px 600px at 85% -10%, rgba(31,169,230,.28), transparent 60%),
       radial-gradient(900px 600px at -10% 110%, rgba(224,138,60,.18), transparent 60%),
       linear-gradient(160deg, var(--bg) 0%, var(--bg2) 60%, #0a1830 100%);
-    font-size: clamp(13px, 1.05vw, 16px);
+    font-size: clamp(14px, 1.05vw, 16px);
+    line-height: 1.45;
+  }
+  /* acessibilidade: foco visível p/ teclado e sem animação p/ quem pede */
+  :focus-visible { outline: 3px solid var(--acc2); outline-offset: 2px; }
+  @media (prefers-reduced-motion: reduce) {
+    * { transition: none !important; animation: none !important; }
   }
   #app { display: flex; height: 100%; }
   /* ---------------------------------------------------------------- lateral */
@@ -53,7 +59,7 @@
   footer .grow { flex: 1; }
   button {
     font: inherit; color: var(--text); background: var(--panel2); border: 1px solid var(--line);
-    padding: 10px 20px; border-radius: 12px; cursor: pointer; transition: .15s; font-weight: 600;
+    padding: 10px 20px; min-height: 44px; border-radius: 12px; cursor: pointer; transition: .15s; font-weight: 600;
   }
   button:hover { background: rgba(255,255,255,.16); }
   button:disabled { opacity: .4; cursor: default; }

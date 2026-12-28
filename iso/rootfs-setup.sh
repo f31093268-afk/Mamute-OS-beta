@@ -72,13 +72,45 @@ echo "America/Sao_Paulo" > /etc/timezone 2>/dev/null || true
 # ---------------------------------------------------------------- Xorg / teclado pt-BR
 mkdir -p /etc/X11/xorg.conf.d
 cat > /etc/X11/xorg.conf.d/20-mamute.conf <<'EOF'
-# Mamute OS: driver modesetting (DRM/efifb) para vídeo; teclado ABNT2 (pt-BR) e
-# mouse/touchpad via libinput.
+# Mamute OS: vídeo por detecção do Xorg (modesetting com KMS; fbdev/vesa no
+# modo compatibilidade/nomodeset — forçar um driver aqui quebraria o outro
+# caminho); teclado ABNT2 (pt-BR) e mouse/touchpad via libinput.
 Section "InputClass"
     Identifier "Mamute teclado"
     MatchIsKeyboard "on"
     Option "XkbLayout" "br"
     Option "XkbVariant" "nodeadkeys"
+EndSection
+Section "InputClass"
+    Identifier "Mamute touchpad"
+    MatchIsTouchpad "on"
+    Driver "libinput"
+    Option "Tapping" "on"
+    Option "DisableWhileTyping" "on"
+    Option "AccelProfile" "adaptive"
+EndSection
+EOF
+# Configs de reserva do mamute-start: só entram se o X cair rápido com a
+# detecção normal (driver de vídeo ruim). Ficam fora do xorg.conf.d de
+# propósito, para não afetar o caminho normal.
+cat > /etc/X11/mamute-fallback-fbdev.conf <<'EOF'
+Section "Device"
+    Identifier "Mamute fbdev"
+    Driver "fbdev"
+EndSection
+Section "Screen"
+    Identifier "Mamute tela"
+    Device "Mamute fbdev"
+EndSection
+EOF
+cat > /etc/X11/mamute-fallback-vesa.conf <<'EOF'
+Section "Device"
+    Identifier "Mamute vesa"
+    Driver "vesa"
+EndSection
+Section "Screen"
+    Identifier "Mamute tela"
+    Device "Mamute vesa"
 EndSection
 EOF
 
@@ -105,18 +137,65 @@ systemctl enable NetworkManager.service >/dev/null 2>&1 || true
 systemctl disable NetworkManager-wait-online.service >/dev/null 2>&1 || true
 systemctl enable mamute-shd.service >/dev/null 2>&1 || true
 systemctl enable mamute-splash.service >/dev/null 2>&1 || true
+# Ajustes leves de hardware (CPU/disco/Wi-Fi) e, se entraram no build,
+# earlyoom (evita travar tudo sem memória), irqbalance e thermald (Intel).
+# systemctl enable de serviço ausente só falha em silêncio aqui.
+systemctl enable mamute-tune.service >/dev/null 2>&1 || true
+systemctl enable earlyoom.service irqbalance.service thermald.service >/dev/null 2>&1 || true
+# Fechar a tampa no ao vivo não suspende (acordar falha em muito notebook
+# velho e derruba o instalador); o mamute-install tira isto do instalado.
+mkdir -p /etc/systemd/logind.conf.d
+cat > /etc/systemd/logind.conf.d/mamute.conf <<'EOF'
+[Login]
+HandleLidSwitch=ignore
+HandleLidSwitchExternalPower=ignore
+IdleAction=ignore
+EOF
 systemctl set-default multi-user.target >/dev/null 2>&1 || true
 # som: PipeWire (sockets ativados por demanda no login do mamute)
 systemctl --global enable pipewire.socket pipewire-pulse.socket wireplumber.service >/dev/null 2>&1 || true
 # nada de atualizações automáticas em segundo plano num ISO ao vivo
 systemctl mask apt-daily.timer apt-daily-upgrade.timer apt-daily.service apt-daily-upgrade.service >/dev/null 2>&1 || true
 systemctl disable e2scrub_all.timer fstrim.timer >/dev/null 2>&1 || true
+# Timers "persistent" rodariam logo no boot ao vivo (a data sempre parece
+# vencida num ISO) e comem CPU de PC fraco; a documentação já foi removida.
+# O mamute-install desmascara estes no sistema instalado.
+systemctl mask man-db.timer man-db.service logrotate.timer dpkg-db-backup.timer >/dev/null 2>&1 || true
+# Bluetooth e modem 3G/4G: sem autostart no ao vivo (o ModemManager sonda
+# portas seriais e atrasa); sobem por D-Bus quando um programa pede.
+# O mamute-install reativa os dois no sistema instalado.
+systemctl disable bluetooth.service ModemManager.service >/dev/null 2>&1 || true
+# Swap comprimida em RAM (se o zram-tools entrou): PC fraco trava menos.
+# zstd comprime bem e rápido; metade da RAM de swap comprimida e prioridade
+# alta (usa zram antes de qualquer swap em disco). Com zram, swappiness
+# alto é o certo (swap é RAM, não disco) e page-cluster=0 evita ler páginas
+# vizinhas à toa. Sem zram-tools, nada disto é escrito.
+systemctl enable zramswap.service >/dev/null 2>&1 || true
+if [ -e /etc/default/zramswap ] || [ -e /lib/systemd/system/zramswap.service ] || [ -e /usr/lib/systemd/system/zramswap.service ]; then
+  cat > /etc/default/zramswap <<'EOF'
+ALGO=zstd
+PERCENT=50
+PRIORITY=100
+EOF
+  mkdir -p /etc/sysctl.d
+  cat > /etc/sysctl.d/60-mamute-zram.conf <<'EOF'
+vm.swappiness=100
+vm.page-cluster=0
+vm.vfs_cache_pressure=50
+EOF
+fi
+# earlyoom: só age com memória E swap quase zerados; nunca mata a sessão.
+if [ -e /etc/default/earlyoom ]; then
+  cat > /etc/default/earlyoom <<'EOF'
+EARLYOOM_ARGS="-m 4 -s 4 -r 0 --avoid '(^|/)(systemd|Xorg|openbox|dbus-daemon|NetworkManager|mamute-shd)$'"
+EOF
+fi
 # diário do systemd só na memória (o disco do ISO é temporário)
 mkdir -p /etc/systemd/journald.conf.d
 cat > /etc/systemd/journald.conf.d/mamute.conf <<'EOF'
 [Journal]
 Storage=volatile
-RuntimeMaxUse=32M
+RuntimeMaxUse=16M
 ForwardToConsole=no
 EOF
 
@@ -132,6 +211,10 @@ cat > /etc/NetworkManager/conf.d/mamute.conf <<'EOF'
 dhcp=internal
 [device]
 wifi.scan-rand-mac-address=no
+[connection]
+# Economia de energia do Wi-Fi desligada: em placa velha ela causa queda e
+# lentidão (2 = desligar). Gasta um pouco mais de bateria, conecta melhor.
+wifi.powersave=2
 EOF
 rm -f /etc/NetworkManager/conf.d/*wlan* 2>/dev/null || true
 

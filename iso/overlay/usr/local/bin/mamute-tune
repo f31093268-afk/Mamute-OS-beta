@@ -1,0 +1,133 @@
+#!/bin/sh
+# Mamute OS — ajustes leves de hardware no boot (mamute-tune.service, root).
+# Tudo é "melhor esforço": cada escrita é opcional, nada aqui pode travar o
+# boot (sem set -e, sai sempre com 0). Vale para o ISO ao vivo e para o
+# sistema instalado. Inspirado no comportamento de Mint/Zorin/Cutefish
+# (governador dinâmico, disco bem escalonado), sem copiar código deles.
+#
+# O que faz:
+#  - CPU: governador dinâmico seguro por driver (intel/amd-pstate: powersave
+#    já é dinâmico neles; nos demais: schedutil/ondemand/conservative —
+#    nunca "powersave" genérico, que travaria a CPU no mínimo em PC velho);
+#    preferência de energia conforme bateria x tomada, quando existir.
+#  - Disco: bfq/mq-deadline em HD mecânico, none/mq-deadline em SSD/NVMe.
+#  - Memória: transparent hugepage em madvise (menos travadas em PC fraco).
+#  - Wi-Fi: desfaz bloqueio por software (rfkill) comum em notebook velho;
+#    o NetworkManager continua mandando na rede.
+#  - Texto grande (mamute.bigtext no boot): fonte maior no console, se houver.
+#  - powertop --auto-tune SÓ se ligado em /etc/mamute/power.conf (padrão:
+#    desligado — o autotune pode suspender USB de teclado/mouse/Wi-Fi).
+#  - Resumo do hardware em /run/mamute-hw.env (diagnóstico p/ suporte).
+cmdline=$(cat /proc/cmdline 2>/dev/null)
+mem_kb=$(awk '/^MemTotal:/{print $2}' /proc/meminfo 2>/dev/null)
+[ -n "$mem_kb" ] || mem_kb=0
+
+# ---------------------------------------------------------- energia (AC/bateria)
+on_ac=1; has_battery=0
+for ps in /sys/class/power_supply/*; do
+  [ -d "$ps" ] || continue
+  case "$(cat "$ps/type" 2>/dev/null)" in
+    Mains) [ "$(cat "$ps/online" 2>/dev/null)" = 0 ] && on_ac=0 ;;
+    Battery) has_battery=1 ;;
+  esac
+done
+# ---------------------------------------------------------- CPU
+cpu_driver=""
+for pol in /sys/devices/system/cpu/cpufreq/policy*; do
+  [ -d "$pol" ] || continue
+  drv=$(cat "$pol/scaling_driver" 2>/dev/null)
+  [ -n "$cpu_driver" ] || cpu_driver=$drv
+  avail=" $(cat "$pol/scaling_available_governors" 2>/dev/null) "
+  gov=""
+  case "$drv" in
+    intel_pstate|amd-pstate*|amd_pstate*)
+      case "$avail" in *" powersave "*) gov=powersave ;; esac ;;
+  esac
+  if [ -z "$gov" ]; then
+    for cand in schedutil ondemand conservative; do
+      case "$avail" in *" $cand "*) gov=$cand; break ;; esac
+    done
+  fi
+  if [ -n "$gov" ] && [ -w "$pol/scaling_governor" ]; then
+    echo "$gov" > "$pol/scaling_governor" 2>/dev/null
+  fi
+  # Preferência energia/desempenho (intel_pstate/amd-pstate), se existir.
+  if [ -w "$pol/energy_performance_preference" ]; then
+    if [ "$on_ac" = 1 ]; then epp=balance_performance; else epp=balance_power; fi
+    echo "$epp" > "$pol/energy_performance_preference" 2>/dev/null
+  fi
+done
+
+# ---------------------------------------------------------- disco (escalonador)
+for blk in /sys/block/*; do
+  name=${blk##*/}
+  case "$name" in loop*|ram*|zram*|sr*|dm-*) continue ;; esac
+  sched_file="$blk/queue/scheduler"
+  [ -w "$sched_file" ] || continue
+  avail=" $(cat "$sched_file" 2>/dev/null | tr '[]' '  ') "
+  rotational=$(cat "$blk/queue/rotational" 2>/dev/null)
+  pick=""
+  if [ "$rotational" = 1 ]; then
+    for cand in bfq mq-deadline deadline; do
+      case "$avail" in *" $cand "*) pick=$cand; break ;; esac
+    done
+  else
+    for cand in none mq-deadline; do
+      case "$avail" in *" $cand "*) pick=$cand; break ;; esac
+    done
+  fi
+  [ -n "$pick" ] && echo "$pick" > "$sched_file" 2>/dev/null
+done
+
+# ---------------------------------------------------------- memória
+thp=/sys/kernel/mm/transparent_hugepage/enabled
+if [ -w "$thp" ]; then
+  case " $(cat "$thp" 2>/dev/null | tr '[]' '  ') " in
+    *" madvise "*) echo madvise > "$thp" 2>/dev/null ;;
+  esac
+fi
+
+# ---------------------------------------------------------- Wi-Fi / texto grande
+command -v rfkill >/dev/null 2>&1 && rfkill unblock wifi >/dev/null 2>&1
+case " $cmdline " in
+  *" mamute.bigtext"*)
+    for font in /usr/share/consolefonts/Uni2-TerminusBold32x16.psf.gz \
+                /usr/share/consolefonts/Uni2-Terminus32x16.psf.gz \
+                /usr/share/consolefonts/Lat15-TerminusBold32x16.psf.gz; do
+      if [ -f "$font" ] && command -v setfont >/dev/null 2>&1; then
+        setfont "$font" >/dev/null 2>&1 && break
+      fi
+    done
+    ;;
+esac
+
+# ---------------------------------------------------------- powertop (opcional)
+if [ -f /etc/mamute/power.conf ]; then
+  # Arquivo nosso, só chave=valor; lê sem executar (sem source).
+  autotune=$(sed -n 's/^MAMUTE_POWERTOP_AUTOTUNE=//p' /etc/mamute/power.conf 2>/dev/null | head -1)
+  if [ "$autotune" = 1 ] && command -v powertop >/dev/null 2>&1; then
+    powertop --auto-tune >/dev/null 2>&1
+  fi
+fi
+
+# ---------------------------------------------------------- resumo p/ diagnóstico
+gpu_driver=""
+for card in /sys/class/drm/card[0-9]; do
+  [ -e "$card/device/driver" ] || continue
+  gpu_driver=$(basename "$(readlink "$card/device/driver" 2>/dev/null)" 2>/dev/null)
+  [ -n "$gpu_driver" ] && break
+done
+lowram=0; nomodeset=0
+case " $cmdline " in *" mamute.lowram"*) lowram=1 ;; esac
+case " $cmdline " in *" nomodeset"*) nomodeset=1 ;; esac
+mkdir -p /run 2>/dev/null
+{
+  echo "MAMUTE_RAM_MB=$((mem_kb / 1024))"
+  echo "MAMUTE_CPU_DRIVER=${cpu_driver:-desconhecido}"
+  echo "MAMUTE_GPU_DRIVER=${gpu_driver:-desconhecido}"
+  echo "MAMUTE_ON_AC=$on_ac"
+  echo "MAMUTE_HAS_BATTERY=$has_battery"
+  echo "MAMUTE_LOWRAM=$lowram"
+  echo "MAMUTE_NOMODESET=$nomodeset"
+} > /run/mamute-hw.env 2>/dev/null
+exit 0

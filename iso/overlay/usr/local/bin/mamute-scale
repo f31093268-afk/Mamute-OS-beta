@@ -1,0 +1,37 @@
+#!/bin/sh
+# Mamute OS — fator de escala da interface (acessibilidade / tela grande).
+# Imprime um número (ex.: 1, 1.25) usado pelo Chromium (--force-device-scale-factor)
+# e pelos programas Linux (GDK_DPI_SCALE/QT_SCALE_FACTOR no mamute-start).
+# Prioridade: mamute.scale=<n> ou mamute.bigtext=1 no menu de boot >
+# ~/.config/mamute-scale > /etc/mamute/scale > automático (tela >= 2560px
+# de largura ganha 1.25, senão o texto fica minúsculo em tela Full HD+).
+# Valor fora de 0.8–2.0 ou inválido é ignorado (nunca quebra a sessão).
+valid() {
+  case "$1" in
+    ''|*[!0-9.]*|*.*.*|.*|*.) return 1 ;;
+  esac
+  awk -v v="$1" 'BEGIN { exit !(v >= 0.8 && v <= 2.0) }' 2>/dev/null
+}
+cmdline=$(cat /proc/cmdline 2>/dev/null)
+case " $cmdline " in
+  *" mamute.scale="*)
+    v=${cmdline##*mamute.scale=}; v=${v%% *}
+    if valid "$v"; then echo "$v"; exit 0; fi
+    ;;
+esac
+case " $cmdline " in
+  *" mamute.bigtext"*) echo 1.25; exit 0 ;;
+esac
+for f in "$HOME/.config/mamute-scale" /etc/mamute/scale; do
+  if [ -f "$f" ]; then
+    v=$(head -1 "$f" 2>/dev/null | tr -d ' \t\r\n')
+    if valid "$v"; then echo "$v"; exit 0; fi
+  fi
+done
+size=$(cat /sys/class/graphics/fb0/virtual_size 2>/dev/null)
+w=${size%,*}
+case "$w" in
+  ''|*[!0-9]*) ;;
+  *) if [ "$w" -ge 2560 ]; then echo 1.25; exit 0; fi ;;
+esac
+echo 1

@@ -1,0 +1,568 @@
+/* ==========================================================================
+   Mamute OS — css/mamute23.css (rodada 2)
+   Carregado por último (depois de mamute22.css). Só visual, sem JS:
+   1. Temas coerentes por skin (mint | zorin | cutefish | mamute | futuro |
+      classic claro/escuro): variáveis próprias --m23-* aplicadas a barra de
+      menus, Dock, janelas, botões, campos, Spotlight, menus e notificações.
+      Inspiração apenas visual (Mint/Cinnamon, Zorin, Cutefish); nenhum código
+      nem arte deles. A cor de destaque continua sendo a do usuário
+      (--accent/--accent-hi inline, definida em js/desktop.js): aqui ela só é
+      consumida via color-mix(), nunca sobrescrita.
+   2. Acessibilidade: foco visível forte em toda skin, alto contraste (html.hc
+      e prefers-contrast) corrigido por luminância da skin, alvos de toque
+      >= 40px em telas pequenas, prefers-reduced-motion / html.rm,
+      prefers-reduced-transparency e forced-colors.
+   3. Desempenho visual: html.eco corta blur/sombra/filtro e solidifica os
+      painéis (sem vidro translúcido ilegível sobre o papel de parede);
+      content-visibility só em itens de grade/lista longa e seguros.
+   ========================================================================== */
+
+/* --------------------------------------------------------------------------
+   1. Tokens --m23-* (classic; cada skin refina abaixo)
+   -------------------------------------------------------------------------- */
+:root {
+  --m23-radius-win: 14px;
+  --m23-radius-pop: 16px;      /* menus, Spotlight, notificações, folhas */
+  --m23-radius-card: 12px;
+  --m23-radius-control: 9px;   /* botões, campos, chips */
+  --m23-radius-dock: 22px;
+  --m23-filter-bar: blur(22px) saturate(170%);   /* barra de menus + Dock */
+  --m23-filter-pop: blur(28px) saturate(175%);   /* popovers e notificações */
+  --m23-focus: #64b5ff;
+  --m23-focus-halo: rgba(100, 181, 255, .38);
+  --m23-solid-bar: #232326;    /* fundo sólido p/ eco / menos transparência */
+  --m23-solid-pop: #2c2c30;
+  --m23-shadow-pop: 0 0 0 .5px rgba(0, 0, 0, .5), 0 16px 44px rgba(0, 0, 0, .48);
+  --m23-shadow-dock: 0 12px 32px rgba(0, 0, 0, .34), inset 0 1px 0 rgba(255, 255, 255, .16);
+  --m23-touch: 40px;
+}
+html[data-theme="light"] {
+  --m23-focus: #0066d6;
+  --m23-focus-halo: rgba(0, 102, 214, .30);
+  --m23-solid-bar: #f4f4f7;
+  --m23-solid-pop: #ffffff;
+  --m23-shadow-pop: 0 0 0 .5px rgba(0, 0, 0, .16), 0 16px 44px rgba(20, 30, 50, .22);
+  --m23-shadow-dock: 0 12px 32px rgba(20, 30, 50, .20), inset 0 1px 0 rgba(255, 255, 255, .7);
+  /* texto terciário do classic claro era claro demais p/ texto pequeno */
+  --text-3: #6f6f78;
+}
+html[data-theme="dark"] { --text-3: #92929b; }
+
+/* 1.1 Mint Mamute — painel sólido verde-acinzentado (Cinnamon), cantos
+   8–10px, sombras suaves, sem vidro: o mais leve dos temas. */
+html[data-skin="mint"] {
+  --radius-win: 10px; --radius-card: 8px;
+  --m23-radius-win: 10px; --m23-radius-pop: 10px; --m23-radius-card: 8px;
+  --m23-radius-control: 8px; --m23-radius-dock: 14px;
+  --m23-filter-bar: none; --m23-filter-pop: none;
+  --m23-focus: #1f9d63; --m23-focus-halo: rgba(31, 157, 99, .34);
+  --m23-solid-bar: #26342e; --m23-solid-pop: #fbfefc;
+  --m23-shadow-pop: 0 0 0 .5px rgba(20, 60, 40, .18), 0 10px 28px rgba(20, 60, 40, .20);
+  --m23-shadow-dock: 0 10px 26px rgba(12, 34, 24, .34), inset 0 1px 0 rgba(255, 255, 255, .14);
+  /* painel sólido de verdade (antes .84 translúcido com blur caro) */
+  --menubar-bg: #26342e; --menubar-text: #eafff3;
+  --dock-bg: rgba(38, 52, 46, .97); --dock-border: rgba(190, 230, 205, .22);
+  --menu-bg: #fbfefc; --pop-bg: #ffffff;
+  --win-shadow: 0 0 0 .5px rgba(20, 60, 40, .16), 0 8px 22px rgba(20, 60, 40, .15), 0 24px 48px rgba(20, 60, 40, .12);
+  --menu-shadow: var(--m23-shadow-pop);
+  --text-3: #5c7264;
+}
+
+/* 1.2 Zorin Mamute — azul profundo, vidro, cantos maiores, brilho discreto. */
+html[data-skin="zorin"] {
+  --radius-win: 16px; --radius-card: 13px;
+  --m23-radius-win: 16px; --m23-radius-pop: 16px; --m23-radius-card: 13px;
+  --m23-radius-control: 10px; --m23-radius-dock: 24px;
+  --m23-filter-bar: blur(24px) saturate(165%);
+  --m23-filter-pop: blur(30px) saturate(170%);
+  --m23-focus: #6cb2ff; --m23-focus-halo: rgba(108, 178, 255, .40);
+  --m23-solid-bar: #0d1626; --m23-solid-pop: #182336;
+  --m23-shadow-pop: 0 0 0 .5px rgba(120, 165, 240, .22), 0 18px 48px rgba(0, 0, 0, .52),
+    0 0 30px color-mix(in srgb, var(--accent) 16%, transparent);
+  --m23-shadow-dock: 0 16px 38px rgba(0, 0, 0, .46), inset 0 1px 0 rgba(255, 255, 255, .15),
+    0 0 24px color-mix(in srgb, var(--accent) 14%, transparent);
+  --win-shadow: 0 0 0 .5px rgba(0, 0, 0, .6), 0 14px 34px rgba(0, 0, 0, .46),
+    0 38px 74px rgba(2, 6, 18, .55), 0 0 34px color-mix(in srgb, var(--accent) 12%, transparent);
+  --menu-shadow: var(--m23-shadow-pop);
+  --text-3: #8d9db6;
+}
+
+/* 1.3 Cutefish Mamute — claro, vidro branco, azul, cantos bem arredondados,
+   Dock flutuante (mais respiro embaixo e raio maior). */
+html[data-skin="cutefish"] {
+  --radius-win: 18px; --radius-card: 14px;
+  --m23-radius-win: 18px; --m23-radius-pop: 18px; --m23-radius-card: 14px;
+  --m23-radius-control: 11px; --m23-radius-dock: 27px;
+  --m23-filter-bar: blur(24px) saturate(160%);
+  --m23-filter-pop: blur(28px) saturate(165%);
+  --m23-focus: #1b6fe0; --m23-focus-halo: rgba(27, 111, 224, .30);
+  --m23-solid-bar: #f2f8ff; --m23-solid-pop: #ffffff;
+  --m23-shadow-pop: 0 0 0 .5px rgba(30, 70, 130, .14), 0 16px 44px rgba(30, 70, 130, .20);
+  --m23-shadow-dock: 0 14px 34px rgba(30, 70, 130, .22), inset 0 1px 0 rgba(255, 255, 255, .9);
+  --menubar-bg: rgba(255, 255, 255, .66);
+  --dock-bg: rgba(255, 255, 255, .62); --dock-border: rgba(255, 255, 255, .75);
+  --menu-shadow: var(--m23-shadow-pop);
+  --text-3: #61748c;
+}
+html[data-skin="cutefish"] #dock-area { padding-bottom: calc(10px + var(--safe-bottom)); }
+
+/* 1.4 Mamute — marfim quente, âmbar, vidro leve. */
+html[data-skin="mamute"] {
+  --radius-win: 14px; --radius-card: 12px;
+  --m23-radius-win: 14px; --m23-radius-pop: 15px; --m23-radius-card: 12px;
+  --m23-radius-control: 9px; --m23-radius-dock: 22px;
+  --m23-filter-bar: blur(20px) saturate(150%);
+  --m23-filter-pop: blur(24px) saturate(155%);
+  --m23-focus: #b45f1d; --m23-focus-halo: rgba(180, 95, 29, .32);
+  --m23-solid-bar: #f7efdd; --m23-solid-pop: #fffdf8;
+  --m23-shadow-pop: 0 0 0 .5px rgba(84, 60, 30, .18), 0 16px 42px rgba(84, 52, 20, .24);
+  --m23-shadow-dock: 0 12px 30px rgba(84, 52, 20, .26), inset 0 1px 0 rgba(255, 255, 255, .85);
+  --dock-border: rgba(84, 60, 30, .18);
+  --menu-shadow: var(--m23-shadow-pop);
+  --text-3: #7a6952;
+}
+
+/* 1.5 Futuro — vidro escuro azulado, brilho; blur de janela reduzido
+   (30px -> 18px: mesmo visual, bem menos custo em celular fraco). */
+html[data-skin="futuro"] {
+  --radius-win: 18px; --radius-card: 14px;
+  --m23-radius-win: 18px; --m23-radius-pop: 18px; --m23-radius-card: 14px;
+  --m23-radius-control: 11px; --m23-radius-dock: 26px;
+  --m23-filter-bar: blur(24px) saturate(165%);
+  --m23-filter-pop: blur(28px) saturate(170%);
+  --m23-focus: #38c8ff; --m23-focus-halo: rgba(56, 200, 255, .42);
+  --m23-solid-bar: #0a0e24; --m23-solid-pop: #141936;
+  --m23-shadow-pop: 0 0 0 .5px rgba(140, 170, 255, .24), 0 18px 50px rgba(0, 0, 0, .55),
+    0 0 32px color-mix(in srgb, var(--accent) 18%, transparent);
+  --m23-shadow-dock: 0 16px 40px rgba(0, 0, 0, .5), inset 0 1px 0 rgba(255, 255, 255, .14),
+    0 0 26px color-mix(in srgb, var(--accent) 16%, transparent);
+  --menu-shadow: var(--m23-shadow-pop);
+  --text-3: #8b99c6;
+}
+html[data-skin="futuro"] .win {
+  -webkit-backdrop-filter: blur(18px) saturate(155%);
+  backdrop-filter: blur(18px) saturate(155%);
+}
+html[data-skin="futuro"] .win:not(.active) {
+  -webkit-backdrop-filter: blur(14px) saturate(140%);
+  backdrop-filter: blur(14px) saturate(140%);
+}
+
+/* Paisagem baixa: cantos um pouco menores p/ não comer a tela. */
+@media (orientation: landscape) and (max-height: 520px) {
+  html[data-skin="mint"] { --m23-radius-win: 9px; --m23-radius-pop: 9px; }
+  html[data-skin="zorin"] { --m23-radius-win: 13px; --m23-radius-pop: 13px; }
+  html[data-skin="cutefish"] { --m23-radius-win: 14px; --m23-radius-pop: 14px; }
+  html[data-skin="mamute"] { --m23-radius-win: 12px; --m23-radius-pop: 12px; }
+  html[data-skin="futuro"] { --m23-radius-win: 14px; --m23-radius-pop: 14px; }
+}
+
+/* --------------------------------------------------------------------------
+   2. Componentes coerentes com os tokens (todas as skins)
+   -------------------------------------------------------------------------- */
+
+/* Barra de menus + Dock */
+#menubar {
+  background: var(--menubar-bg); color: var(--menubar-text);
+  -webkit-backdrop-filter: var(--m23-filter-bar);
+  backdrop-filter: var(--m23-filter-bar);
+}
+#dock {
+  background: var(--dock-bg); border: .5px solid var(--dock-border);
+  border-radius: calc(var(--m23-radius-dock) * var(--ui, 1));
+  box-shadow: var(--m23-shadow-dock);
+  -webkit-backdrop-filter: var(--m23-filter-bar);
+  backdrop-filter: var(--m23-filter-bar);
+}
+.dock-item .dock-tip {
+  border-radius: var(--m23-radius-control);
+  -webkit-backdrop-filter: var(--m23-filter-pop);
+  backdrop-filter: var(--m23-filter-pop);
+}
+.dock-item.active { box-shadow: inset 0 0 0 1.5px var(--accent), 0 0 0 1px color-mix(in srgb, var(--accent) 35%, transparent); }
+.mb-item { border-radius: calc(var(--m23-radius-control) - 2px); }
+.mb-item:active, .mb-item.open { background: color-mix(in srgb, var(--accent) 26%, transparent); }
+.dicon.selected span { background: var(--accent); }
+
+/* Janelas */
+.win:not(.maximized):not(.kbd-fit) { border-radius: var(--m23-radius-win); }
+.win { border-color: var(--win-border); }
+.win.active { box-shadow: var(--win-shadow); }
+.win.inactive { box-shadow: var(--win-shadow-inactive); }
+html[data-skin="mint"] .win-titlebar { background: var(--win-toolbar); box-shadow: none; }
+html[data-skin="zorin"] .win-titlebar {
+  background: linear-gradient(180deg, rgba(120, 165, 240, .14), rgba(120, 165, 240, .03)), var(--win-toolbar);
+}
+html[data-skin="cutefish"] .win-titlebar {
+  background: linear-gradient(180deg, rgba(255, 255, 255, .9), rgba(244, 249, 255, .55)), var(--win-toolbar);
+}
+html[data-skin="futuro"] .win-titlebar {
+  background: linear-gradient(180deg, rgba(140, 175, 255, .13), rgba(140, 175, 255, .02)), var(--win-toolbar);
+}
+
+/* Popovers: menus, Spotlight, Central de Controle, notificações, folhas */
+.menu-panel, .sp-box, #control-center, .notif, .nc-card, .sheet {
+  border-radius: var(--m23-radius-pop);
+  border: .5px solid var(--menu-border);
+  box-shadow: var(--m23-shadow-pop);
+  -webkit-backdrop-filter: var(--m23-filter-pop);
+  backdrop-filter: var(--m23-filter-pop);
+}
+.menu-panel { background: var(--menu-bg); }
+.sp-box, #control-center, .notif, .nc-card { background: var(--pop-bg); }
+.sheet { background: var(--win-bg); }
+.toast {
+  border: .5px solid var(--menu-border); box-shadow: var(--m23-shadow-pop);
+  -webkit-backdrop-filter: var(--m23-filter-pop);
+  backdrop-filter: var(--m23-filter-pop);
+}
+.menu-item, .sp-item { border-radius: calc(var(--m23-radius-control) - 1px); }
+.sp-item.sel { background: var(--accent); }
+.cc-card, .group, .st-card, .sa-card, .sec-row { border-radius: var(--m23-radius-card); }
+#launchpad {
+  -webkit-backdrop-filter: blur(24px) saturate(150%);
+  backdrop-filter: blur(24px) saturate(150%);
+}
+html[data-skin="mint"] #launchpad {
+  background: rgba(18, 34, 27, .55);
+  -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px);
+}
+html[data-skin="cutefish"] #launchpad {
+  background: rgba(30, 60, 110, .30);
+  -webkit-backdrop-filter: blur(20px) saturate(150%);
+  backdrop-filter: blur(20px) saturate(150%);
+}
+
+/* Botões, chips, campos, seletores */
+.btn, .icon-btn, .field-input, .chip, .segmented, select,
+.st .st-select, .lx-in, .lp-search, .st-search, .sa-searchrow input {
+  border-radius: var(--m23-radius-control);
+}
+.segmented button { border-radius: calc(var(--m23-radius-control) - 2px); }
+.btn.primary, .sec-btn.primary, .nc-btn.primary {
+  background: linear-gradient(180deg, var(--accent-hi), var(--accent));
+  color: #fff; border-color: transparent;
+}
+.btn.primary:active, .sec-btn.primary:active { filter: brightness(.92); }
+.field-input, .lx-in, .sa-searchrow input { border: .5px solid var(--field-border); }
+.field-input:focus, .lx-in:focus, .sa-searchrow input:focus {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 26%, transparent);
+}
+input[type="checkbox"], input[type="radio"], input[type="range"] { accent-color: var(--accent); }
+::selection { background: color-mix(in srgb, var(--accent) 38%, transparent); }
+.sp-box:focus-within .sp-input-row { box-shadow: inset 0 -2px 0 var(--accent); }
+.lp-search:focus-within, .st-search:focus-within, .sa-searchrow:focus-within {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 30%, transparent);
+}
+
+/* --------------------------------------------------------------------------
+   3. Foco visível forte (teclado / controle / leitor de tela)
+   Anel duplo: contorno sólido da skin + halo; visível sobre vidro claro,
+   escuro e papel de parede. Substitui o anel fino anterior.
+   -------------------------------------------------------------------------- */
+:where(button, a[href], [tabindex], summary):focus-visible {
+  outline: 2.5px solid var(--m23-focus);
+  outline-offset: 2px;
+  box-shadow: 0 0 0 5px var(--m23-focus-halo);
+}
+:where(input, textarea, select):focus-visible {
+  outline: 2.5px solid var(--m23-focus);
+  outline-offset: 1px;
+  box-shadow: 0 0 0 5px var(--m23-focus-halo);
+}
+/* Campos com anel próprio: mantém o anel, agora forte e na cor da skin. */
+.field-input:focus-visible, .su-input:focus-visible, .ff-input:focus-visible,
+.ff-text:focus-visible, .lx-in:focus-visible,
+.sa-searchrow input:focus-visible, .sp-input-row input:focus-visible,
+.lp-search input:focus-visible, .st-search input:focus-visible,
+.sb-search input:focus-visible {
+  outline: none;
+  border-color: var(--m23-focus);
+  box-shadow: 0 0 0 3px var(--m23-focus-halo);
+}
+/* Itens de grade/Dock: anel por dentro p/ não ser cortado pelo contêiner. */
+.dock-item:focus-visible, .lp-app:focus-visible, .dicon:focus-visible,
+.finder .fd-item:focus-visible {
+  outline-offset: -3px;
+  box-shadow: inset 0 0 0 2.5px var(--m23-focus);
+}
+.mb-item:focus-visible, .tl:focus-visible, .notif-close:focus-visible {
+  outline-offset: 1px;
+}
+.tb-item:focus-visible { outline: none; box-shadow: none; }
+.tb-item:focus-visible .tb-ico {
+  outline: 2.5px solid var(--m23-focus); outline-offset: 2px;
+  box-shadow: 0 0 0 5px var(--m23-focus-halo);
+}
+.cc-slider:focus-visible { outline-offset: 3px; }
+.win:focus-visible { outline-offset: -2.5px; }
+
+/* --------------------------------------------------------------------------
+   4. Alto contraste: html.hc + prefers-contrast
+   Correção importante: mint/cutefish/mamute são claros e zorin/futuro são
+   escuros independente de data-theme; as bordas seguem a luminância da
+   skin (antes, mint + data-theme=dark ganhava borda branca sobre fundo
+   claro). Também reforça texto secundário e torna painéis sólidos.
+   -------------------------------------------------------------------------- */
+html.hc {
+  --m23-filter-bar: none; --m23-filter-pop: none;
+  --m23-shadow-pop: 0 0 0 1px var(--sep-strong), 0 10px 28px rgba(0, 0, 0, .35);
+  --m23-shadow-dock: 0 0 0 1px var(--sep-strong), 0 8px 22px rgba(0, 0, 0, .32);
+}
+html.hc[data-theme="light"], html.hc[data-skin="mint"],
+html.hc[data-skin="cutefish"], html.hc[data-skin="mamute"] {
+  --text-2: #33413a; --text-3: #45564c;
+  --sep: rgba(0, 0, 0, .42); --sep-strong: rgba(0, 0, 0, .68);
+  --field-border: rgba(0, 0, 0, .55); --win-border: rgba(0, 0, 0, .62);
+  --glass-border: rgba(0, 0, 0, .5); --menu-border: rgba(0, 0, 0, .62);
+  --dock-border: rgba(0, 0, 0, .45);
+}
+html.hc[data-skin="cutefish"] { --text-2: #2c3e55; --text-3: #3d526e; }
+html.hc[data-skin="mamute"] { --text-2: #4a3a26; --text-3: #5d4b33; }
+html.hc[data-theme="dark"], html.hc[data-skin="zorin"], html.hc[data-skin="futuro"] {
+  --text-2: #d3dcee; --text-3: #b4c2da;
+  --sep: rgba(255, 255, 255, .42); --sep-strong: rgba(255, 255, 255, .68);
+  --field-border: rgba(255, 255, 255, .55); --win-border: rgba(255, 255, 255, .58);
+  --glass-border: rgba(255, 255, 255, .5); --menu-border: rgba(255, 255, 255, .58);
+  --dock-border: rgba(255, 255, 255, .5);
+}
+/* skin clara vence data-theme=dark (e vice-versa): ordem + especificidade */
+html.hc[data-skin="mint"], html.hc[data-skin="cutefish"], html.hc[data-skin="mamute"] {
+  --sep: rgba(0, 0, 0, .42); --sep-strong: rgba(0, 0, 0, .68);
+  --field-border: rgba(0, 0, 0, .55); --win-border: rgba(0, 0, 0, .62);
+  --menu-border: rgba(0, 0, 0, .62); --dock-border: rgba(0, 0, 0, .45);
+}
+html.hc[data-skin="zorin"], html.hc[data-skin="futuro"] {
+  --sep: rgba(255, 255, 255, .42); --sep-strong: rgba(255, 255, 255, .68);
+  --field-border: rgba(255, 255, 255, .55); --win-border: rgba(255, 255, 255, .58);
+  --menu-border: rgba(255, 255, 255, .58); --dock-border: rgba(255, 255, 255, .5);
+}
+html.hc #menubar, html.hc #dock { background: var(--m23-solid-bar); }
+html.hc[data-skin="mint"] #dock { background: var(--m23-solid-bar); }
+html.hc .menu-panel, html.hc .sp-box, html.hc #control-center,
+html.hc .notif, html.hc .nc-card, html.hc .toast { background: var(--m23-solid-pop); color: var(--text); }
+html.hc *, html.hc *::before, html.hc *::after {
+  -webkit-backdrop-filter: none !important; backdrop-filter: none !important;
+}
+html.hc #launchpad { background: rgba(0, 0, 0, .74); }
+html.hc .cc-card { background: var(--card); }
+html.hc .win, html.hc .menu-panel, html.hc .sp-box, html.hc #control-center,
+html.hc .notif, html.hc .nc-card, html.hc .sheet, html.hc #dock,
+html.hc .btn, html.hc .field-input, html.hc .group, html.hc .cc-card {
+  border-width: 1px; border-color: var(--sep-strong);
+}
+html.hc .dicon, html.hc .lp-app { text-shadow: 0 1px 3px #000, 0 0 8px rgba(0, 0, 0, .8); }
+html.hc *:focus-visible {
+  outline: 3px solid var(--m23-focus) !important;
+  outline-offset: 3px;
+  box-shadow: 0 0 0 6px var(--m23-focus-halo) !important;
+}
+html.hc .field-input:focus-visible, html.hc .lx-in:focus-visible {
+  outline: none !important;
+  box-shadow: 0 0 0 3px var(--m23-focus) !important;
+}
+
+@media (prefers-contrast: more) {
+  html[data-skin], html[data-theme] {
+    --m23-filter-bar: none; --m23-filter-pop: none;
+    --sep: rgba(0, 0, 0, .42); --sep-strong: rgba(0, 0, 0, .68);
+    --field-border: rgba(0, 0, 0, .55); --win-border: rgba(0, 0, 0, .62);
+    --menu-border: rgba(0, 0, 0, .62); --dock-border: rgba(0, 0, 0, .45);
+  }
+  html[data-theme="dark"], html[data-skin="zorin"], html[data-skin="futuro"] {
+    --sep: rgba(255, 255, 255, .42); --sep-strong: rgba(255, 255, 255, .68);
+    --field-border: rgba(255, 255, 255, .55); --win-border: rgba(255, 255, 255, .58);
+    --menu-border: rgba(255, 255, 255, .58); --dock-border: rgba(255, 255, 255, .5);
+  }
+  html[data-skin="mint"], html[data-skin="cutefish"], html[data-skin="mamute"] {
+    --sep: rgba(0, 0, 0, .42); --sep-strong: rgba(0, 0, 0, .68);
+    --field-border: rgba(0, 0, 0, .55); --win-border: rgba(0, 0, 0, .62);
+    --menu-border: rgba(0, 0, 0, .62); --dock-border: rgba(0, 0, 0, .45);
+  }
+  #menubar, #dock { background: var(--m23-solid-bar); }
+  .menu-panel, .sp-box, #control-center, .notif, .nc-card, .toast {
+    background: var(--m23-solid-pop); color: var(--text);
+  }
+  *, *::before, *::after {
+    -webkit-backdrop-filter: none !important; backdrop-filter: none !important;
+  }
+  #launchpad { background: rgba(0, 0, 0, .74); }
+  :where(button, a[href], [tabindex], summary, input, textarea, select):focus-visible {
+    outline-width: 3px; outline-offset: 3px;
+  }
+}
+
+/* Menos transparência pedida pelo sistema: painéis sólidos, sem blur. */
+@media (prefers-reduced-transparency: reduce) {
+  html[data-skin], html[data-theme] { --m23-filter-bar: none; --m23-filter-pop: none; }
+  #menubar, #dock { background: var(--m23-solid-bar); }
+  .menu-panel, .sp-box, #control-center, .notif, .nc-card, .toast, .dock-item .dock-tip {
+    background: var(--m23-solid-pop); color: var(--text);
+  }
+  #launchpad, #spotlight, #tromba.on {
+    -webkit-backdrop-filter: none; backdrop-filter: none;
+  }
+  html[data-skin="futuro"] .win, html[data-skin="futuro"] .win:not(.active) {
+    -webkit-backdrop-filter: none; backdrop-filter: none;
+  }
+}
+
+/* Cores forçadas (Windows HC / WebView): respeita o sistema, foco garantido. */
+@media (forced-colors: active) {
+  #menubar, #dock, .win, .menu-panel, .sp-box, #control-center, .notif,
+  .nc-card, .sheet, .toast, .btn, .field-input, .cc-card, .group {
+    border: 1px solid ButtonText; box-shadow: none;
+    -webkit-backdrop-filter: none; backdrop-filter: none;
+    forced-color-adjust: none; background: Canvas; color: CanvasText;
+  }
+  .btn.primary, .sp-item.sel, .menu-item:hover, .menu-item.hover,
+  .cc-toggle.on, .cc-mini button.on, .switch[aria-checked="true"] {
+    background: Highlight; color: HighlightText; forced-color-adjust: none;
+  }
+  :where(button, a[href], [tabindex], summary, input, textarea, select):focus-visible {
+    outline: 3px solid Highlight !important; outline-offset: 2px; box-shadow: none !important;
+  }
+  .dock-item.active, .dicon.selected span { outline: 2px solid Highlight; }
+}
+
+/* --------------------------------------------------------------------------
+   5. Alvos de toque >= 40px em telas pequenas
+   Controles densos ganham área de toque invisível (::after/::before) sem
+   mudar o visual nem quebrar barras baixas; listas/menus crescem de verdade.
+   -------------------------------------------------------------------------- */
+@media (max-width: 700px), (pointer: coarse) and (max-height: 560px) {
+  .btn, .sec-btn, .field-input, .menu-item, .sp-item, .nc-btn,
+  .segmented button, .st .st-select, .lx-in, .lx-go, .lp-search {
+    min-height: var(--m23-touch);
+  }
+  .btn, .sec-btn, .nc-btn { min-width: var(--m23-touch); }
+  .row { min-height: 46px; }
+  .cc-toggle { width: var(--m23-touch); height: var(--m23-touch); }
+  .notif-close { width: 32px; height: 32px; }
+  .traffic { gap: 14px; padding-top: 8px; padding-bottom: 8px; }
+  .tl { width: 16px; height: 16px; }
+  .win-resize { width: var(--m23-touch); height: var(--m23-touch); }
+  .wg-resize { width: var(--m23-touch); height: var(--m23-touch); }
+  .st-cat, .pl-tab, .sec-tab { min-height: var(--m23-touch); }
+  button.chip { min-height: 32px; }
+  input[type="checkbox"], input[type="radio"] { width: 22px; height: 22px; flex: none; }
+  input[type="range"] { min-height: var(--m23-touch); }
+  .cc-slider { height: var(--m23-touch); }
+  .cc-slider::-webkit-slider-thumb { width: 28px; height: 28px; }
+
+  /* área de toque expandida, visual intacto */
+  .mb-item, .icon-btn, .btn.small, .sec-btn.sm, .notif-close,
+  .pencil-btn, button.chip, .tl { position: relative; }
+  .mb-item::after, .icon-btn::after, .btn.small::after, .sec-btn.sm::after,
+  .notif-close::after, .pencil-btn::after, button.chip::after, .tl::after {
+    content: ''; position: absolute; inset: -8px -4px;
+  }
+  .icon-btn::after, .notif-close::after { inset: -5px; }
+  .btn.small::after, .sec-btn.sm::after { inset: -8px -2px; }
+  button.chip::after { inset: -5px -2px; }
+  .tl::after { inset: -12px -11px; }
+  .switch::before { content: ''; position: absolute; inset: -9px -2px; }
+}
+
+/* --------------------------------------------------------------------------
+   6. Movimento reduzido: html.rm + prefers-reduced-motion
+   (html.rm já zera durações; aqui some também escala de toque, bounce do
+   Dock, entrada de janela/Launchpad e rolagem suave.)
+   -------------------------------------------------------------------------- */
+html.rm .win, html.rm .lp-app, html.rm .dock-item.bounce,
+html.rm .dock-item.opening svg.icon, html.rm .notif, html.rm .toast,
+html.rm .menu-panel, html.rm .sp-box, html.rm #control-center,
+html.rm .sheet, html.rm #desktop.entering, html.rm .po-text {
+  animation: none !important;
+}
+html.rm #wall, html.rm .win, html.rm .dock-item { transition: none !important; }
+html.rm .btn:active, html.rm .sec-btn:active, html.rm .mb-item:active,
+html.rm .icon-btn:active, html.rm .dock-item:active, html.rm .lp-app:active svg.icon,
+html.rm .dicon:active .dicon-img, html.rm .cc-toggle:active,
+html.rm .menu-item:active, html.rm .sp-item:active, html.rm .tl:active {
+  transform: none !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto !important; }
+  *, *::before, *::after {
+    animation-duration: .01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: .01ms !important;
+    scroll-behavior: auto !important;
+  }
+  .win, .lp-app, .dock-item.bounce, .dock-item.opening svg.icon,
+  .notif, .toast, .menu-panel, .sp-box, #control-center, .sheet,
+  #desktop.entering, .po-text { animation: none !important; }
+  #wall, .win, .dock-item { transition: none !important; }
+  .btn:active, .sec-btn:active, .mb-item:active, .icon-btn:active,
+  .dock-item:active, .lp-app:active svg.icon, .dicon:active .dicon-img,
+  .cc-toggle:active, .menu-item:active, .sp-item:active, .tl:active {
+    transform: none !important;
+  }
+}
+
+/* --------------------------------------------------------------------------
+   7. Desempenho visual
+   7.1 content-visibility só onde é seguro: itens repetidos de grade/lista
+   longa, com tamanho intrínseco aproximado (auto = lembra o real depois).
+   Fora daqui ficam janelas, Dock e popovers (sombra/tooltip vazam da caixa).
+   -------------------------------------------------------------------------- */
+.lp-app { content-visibility: auto; contain-intrinsic-size: auto 96px; }
+.finder .fd-item { content-visibility: auto; contain-intrinsic-size: auto 108px; }
+.sa-card { content-visibility: auto; contain-intrinsic-size: auto 72px; }
+.st .pv-item { content-visibility: auto; contain-intrinsic-size: auto 64px; }
+.nc-row { content-visibility: auto; contain-intrinsic-size: auto 58px; }
+.sp-results, .menu-panel, .lp-grid { scrollbar-gutter: stable; }
+
+/* 7.2 html.eco (celular fraco / economia): sem blur em lugar nenhum,
+   painéis sólidos p/ continuar legíveis, sombra única e leve, sem
+   drop-shadow/text-shadow caros, sem will-change permanente. */
+html.eco {
+  --m23-filter-bar: none; --m23-filter-pop: none;
+  --m23-shadow-pop: 0 4px 14px rgba(0, 0, 0, .28);
+  --m23-shadow-dock: 0 4px 14px rgba(0, 0, 0, .28);
+  --win-shadow: 0 6px 18px rgba(0, 0, 0, .30);
+  --win-shadow-inactive: 0 4px 12px rgba(0, 0, 0, .22);
+  --menu-shadow: var(--m23-shadow-pop);
+}
+html.eco *, html.eco *::before, html.eco *::after {
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+}
+html.eco body { text-rendering: auto; }
+html.eco #menubar, html.eco #dock { background: var(--m23-solid-bar); }
+html.eco[data-skin="mint"] #dock { background: var(--m23-solid-bar); }
+html.eco .menu-panel, html.eco .sp-box, html.eco #control-center,
+html.eco .notif, html.eco .nc-card, html.eco .toast,
+html.eco .dock-item .dock-tip { background: var(--m23-solid-pop); color: var(--text); }
+html.eco .toast { color: var(--text); }
+html.eco .cc-card { background: var(--card); }
+/* widgets são claros por padrão (texto escuro); só zorin/futuro são escuros.
+   O relógio (#widgets .wg-clock) mantém o fundo próprio, só perde o blur. */
+html.eco .wg { background: #f4f7fb; color: #16243a; box-shadow: none; }
+html.eco[data-skin="mamute"] .wg { background: #fbf4e6; color: #33261a; }
+html.eco[data-skin="zorin"] .wg, html.eco[data-skin="futuro"] .wg {
+  background: var(--m23-solid-pop); color: var(--text);
+}
+html.eco #launchpad { background: rgba(8, 10, 18, .72); }
+html.eco[data-skin="mint"] #launchpad { background: rgba(18, 34, 27, .78); }
+html.eco[data-skin="cutefish"] #launchpad { background: rgba(24, 48, 92, .62); }
+html.eco #spotlight { background: rgba(0, 0, 0, .30); }
+html.eco .win, html.eco .sheet, html.eco .menu-panel, html.eco .sp-box,
+html.eco #control-center, html.eco .notif, html.eco .nc-card,
+html.eco #dock, html.eco .toast { box-shadow: var(--m23-shadow-pop); }
+html.eco .st-card, html.eco .sa-card, html.eco .cc-card, html.eco .group,
+html.eco .btn, html.eco .pencil-btn { box-shadow: none; }
+html.eco .dock-item svg.icon, html.eco .dicon .dicon-img svg,
+html.eco .lp-app svg.icon, html.eco .pencil-btn svg,
+html.eco .finder .fd-item .fd-ico svg { filter: none; }
+html.eco .dicon, html.eco .lp-app { text-shadow: 0 1px 2px rgba(0, 0, 0, .65); }
+html.eco #wall { will-change: auto; }
+html.eco #wall.blurred { filter: brightness(.68); transform: none; }
+html.eco[data-skin="mamute"] #wall { filter: none; }
+html.eco .win { will-change: auto; }
+html.eco .win.dragging, html.eco .win.resizing { will-change: transform; }
+html.eco .lp-app, html.eco .dock-item.bounce { animation: none; }

@@ -579,7 +579,7 @@ const Icons = (() => {
     <text x="47" y="63" text-anchor="middle" font-family="system-ui,-apple-system,sans-serif" font-weight="800" font-size="20" letter-spacing=".4" fill="#D32F2F">PDF</text>
   `, { gloss: 0.3 });
 
-  /* ---- v2.2.0: ícones dos 17 apps novos (utilitários, educação, música, acessibilidade e jogos) ---- */
+  /* ---- v2.2.0: ícones dos apps novos (utilitários, educação, música e acessibilidade) ---- */
   defs.voz = base([['0', '#FFB199'], ['.5', '#FF5E7E'], ['1', '#A3185A']], `
     <rect x="39" y="16" width="18" height="34" rx="9" fill="#fff"/>
     <path d="M30 42a18 18 0 0 0 36 0" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round"/>
@@ -645,6 +645,22 @@ const Icons = (() => {
     <path d="M41 48h14m-5-5l5 5-5 5" fill="none" stroke="#FFE27A" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/>
     <text x="68" y="55" text-anchor="middle" font-family="system-ui,-apple-system,sans-serif" font-weight="800" font-size="22" fill="#FFE27A">D</text>
   `, { gloss: 0.3 });
+  defs.datas = base([['0', '#FF9A7A'], ['.55', '#E64A2E'], ['1', '#7A1A08']], `
+    <rect x="18" y="22" width="64" height="60" rx="10" fill="#fff"/>
+    <path d="M18 38h64" stroke="#E64A2E" stroke-width="6"/>
+    <path d="M34 14v14M66 14v14" stroke="#fff" stroke-width="6" stroke-linecap="round"/>
+    <text x="50" y="70" text-anchor="middle" font-family="Arial,sans-serif" font-size="26" font-weight="800" fill="#7A1A08">31</text>
+  `, { gloss: 0.26 });
+  defs.palavras = base([['0', '#7ED6C8'], ['.55', '#159C8A'], ['1', '#064A42']], `
+    <rect x="20" y="18" width="52" height="64" rx="9" fill="#fff"/>
+    <path d="M30 34h32M30 45h32M30 56h20" stroke="#159C8A" stroke-width="5" stroke-linecap="round"/>
+    <text x="66" y="80" text-anchor="middle" font-family="Arial,sans-serif" font-size="22" font-weight="800" fill="#fff">123</text>
+  `, { gloss: 0.26 });
+  defs.conta = base([['0', '#8CE8A0'], ['.55', '#1FAF52'], ['1', '#0B5A2A']], `
+    <path d="M28 16h44v68l-7-5-7 5-8-5-7 5-8-5-7 5z" fill="#fff"/>
+    <path d="M37 34h26M37 45h26" stroke="#1FAF52" stroke-width="5" stroke-linecap="round"/>
+    <text x="50" y="70" text-anchor="middle" font-family="Arial,sans-serif" font-size="17" font-weight="800" fill="#0B5A2A">R$÷</text>
+  `, { gloss: 0.26 });
   defs.termo = base([['0', '#8EF0A8'], ['.5', '#1E9E57'], ['1', '#0A4A2C']], `
     <rect x="15" y="28" width="12" height="12" rx="3" fill="#3BC46B"/><rect x="29" y="28" width="12" height="12" rx="3" fill="#E8B923"/><rect x="43" y="28" width="12" height="12" rx="3" fill="#8A94A6"/><rect x="57" y="28" width="12" height="12" rx="3" fill="#3BC46B"/><rect x="71" y="28" width="12" height="12" rx="3" fill="#8A94A6"/>
     <rect x="15" y="43" width="12" height="12" rx="3" fill="#8A94A6"/><rect x="29" y="43" width="12" height="12" rx="3" fill="#3BC46B"/><rect x="43" y="43" width="12" height="12" rx="3" fill="#E8B923"/><rect x="57" y="43" width="12" height="12" rx="3" fill="#8A94A6"/><rect x="71" y="43" width="12" height="12" rx="3" fill="#3BC46B"/>
@@ -736,12 +752,27 @@ const Icons = (() => {
     nubank: { c: [['0', '#B58CFF'], ['.5', '#820AD1'], ['1', '#3D0570']], svg: `<text x="50" y="64" text-anchor="middle" font-family="system-ui,-apple-system,sans-serif" font-weight="800" font-size="34" fill="#fff">nu</text>` },
     inter: { c: [['0', '#FFB85C'], ['.5', '#FF7A00'], ['1', '#8F3F00']], svg: `<circle cx="50" cy="50" r="27" fill="#fff"/><text x="50" y="60" text-anchor="middle" font-family="system-ui,-apple-system,sans-serif" font-weight="800" font-size="26" fill="#FF7A00">in</text>` },
     freefire: { c: [['0', '#FF6B4A'], ['.5', '#E0261B'], ['1', '#4A0A08']], svg: `<path d="M50 22l26 28-26 28-26-28z" fill="#FFD35C"/><path d="M50 34c8 8 10 14 6 20-2 4-8 6-12 2-5-5-2-12 6-22z" fill="#E0261B"/>` },
+    /* ---- úteis e leves (sem jogos) ---- */
+    signal: { c: [['0', '#6FA8FF'], ['.5', '#3A76F0'], ['1', '#1A3FA0']], svg: `<path d="M50 24c14 0 26 10 26 24 0 13-11 24-26 24-4 0-8-1-11-3l-13 4 4-12c-4-4-6-8-6-13 0-14 12-24 26-24z" fill="#fff"/><path d="M38 44h24M38 54h16" stroke="#3A76F0" stroke-width="5" stroke-linecap="round"/>` },
+    bitwarden: { c: [['0', '#4A8BFF'], ['.5', '#175DDC'], ['1', '#0A2F7A']], svg: `<path d="M50 20l24 9v19c0 16-10 27-24 32-14-5-24-16-24-32V29z" fill="#fff"/><path d="M50 34v32M36 46h28" stroke="#175DDC" stroke-width="6" stroke-linecap="round"/>` },
+    vlc: { c: [['0', '#FFFFFF'], ['.6', '#F2F2F2'], ['1', '#C9C9C9']], border: 1, svg: `<path d="M42 22h16l14 54H28z" fill="#FF7A00"/><path d="M38 40h24l3 12H35zM33 60h34l3 12H30z" fill="#fff"/><rect x="24" y="74" width="52" height="7" rx="3" fill="#E65C00"/>` },
+    obsidian: { c: [['0', '#3A3A44'], ['.5', '#1E1E26'], ['1', '#0A0A10']], svg: `<path d="M50 18l22 26-22 38L28 44z" fill="#8E6BE8"/><path d="M50 18l22 26H28z" fill="#B79CFF"/><path d="M50 44v38" stroke="#5A3FD6" stroke-width="3"/>` },
+    fdroid: { c: [['0', '#9BE86B'], ['.5', '#5CB531'], ['1', '#2A6B12']], svg: `<path d="M36 30l-6-10M64 30l6-10" stroke="#fff" stroke-width="5" stroke-linecap="round"/><rect x="28" y="30" width="44" height="34" rx="12" fill="#fff"/><circle cx="41" cy="46" r="4" fill="#5CB531"/><circle cx="59" cy="46" r="4" fill="#5CB531"/><path d="M40 64v10M60 64v10" stroke="#fff" stroke-width="6" stroke-linecap="round"/>` },
+    waze: { c: [['0', '#7FE3FF'], ['.5', '#33CCFF'], ['1', '#0A7AB8']], svg: `<path d="M50 20c15 0 27 11 27 26 0 18-27 34-27 34S23 64 23 46c0-15 12-26 27-26z" fill="#fff"/><circle cx="41" cy="44" r="4" fill="#1A2A3A"/><circle cx="59" cy="44" r="4" fill="#1A2A3A"/><path d="M41 56c5 5 13 5 18 0" fill="none" stroke="#1A2A3A" stroke-width="4" stroke-linecap="round"/>` },
 
   };
+  /* Ícones reais da Loja (opcionais): img/store/<id>.png, gerados por
+     tools/store-icons.py. O manifesto js/store-icons-manifest.js lista só os
+     PNG que existem de verdade — sem ele, nenhum <img> é emitido, então não
+     há 404 em massa nem custo extra em celular fraco. Com PNG, ele cobre o
+     SVG desenhado; se falhar ao carregar, o <img> some e o SVG volta. */
   function brand(id) {
     const b = BRANDS[id];
     if (!b) return app('store');
-    return wrap(base(b.c, b.svg, { gloss: 0.24, border: b.border || 0, dir: b.dir || 'v', seal: false }));
+    const svg = wrap(base(b.c, b.svg, { gloss: 0.24, border: b.border || 0, dir: b.dir || 'v', seal: false }));
+    const real = window.STORE_REAL_ICONS;
+    if (!real || real.indexOf(id) < 0) return svg;
+    return `<span class="store-icon">${svg}<img src="img/store/${id}.png" alt="" loading="lazy" decoding="async" draggable="false" onload="this.parentNode.classList.add('loaded')" onerror="this.remove()"></span>`;
   }
 
   /* ---- Security Mamute: escudo com folha de tromba (1.4.0) ---- */

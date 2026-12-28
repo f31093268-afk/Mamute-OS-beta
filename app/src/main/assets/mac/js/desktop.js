@@ -201,15 +201,26 @@ const UI = (() => {
     if (window.WM) WM.syncBack();
   }
 
-  /* ---------------------------------------------------------------- notify */
+  /* ---------------------------------------------------------------- notify
+     Repetidas iguais em até 8 s agrupam (histórico e pilha viram "título (N×)",
+     sem inflar o contador de não lidas); a pilha visível tem teto de 4 e o
+     Não Perturbe continua guardando no histórico sem mostrar na tela. */
+  const NOTIF_GROUP_MS = 8000, NOTIF_STACK_MAX = 4;
   function pushNotifHistory(o) {
     try {
+      const now = Date.now();
+      const title = o.title || 'Notificação', text = o.text || '';
       const hist = Array.isArray(Store.data.notifHistory) ? Store.data.notifHistory.slice() : [];
-      hist.unshift({ title: o.title || 'Notificação', text: o.text || '', time: Date.now(), icon: o.histIcon || '' });
+      const top = hist[0];
+      const grouped = !!(top && top.title === title && (top.text || '') === text && now - (top.time || top.at || 0) < NOTIF_GROUP_MS);
+      if (grouped) { top.time = now; top.count = (Number(top.count) || 1) + 1; }
+      else hist.unshift({ title, text, time: now, icon: o.histIcon || '', count: 1 });
       Store.data.notifHistory = hist.slice(0, 30);
       Store._scheduleSave();
-      const ds = window.Desktop && window.Desktop.state;
-      if (ds) ds.notifUnread = (ds.notifUnread || 0) + 1;
+      if (!grouped) {
+        const ds = window.Desktop && window.Desktop.state;
+        if (ds) ds.notifUnread = (ds.notifUnread || 0) + 1;
+      }
       const b = document.getElementById('mb-cc');
       if (b) b.classList.toggle('has-notif', true);
     } catch (e) {}
@@ -219,11 +230,35 @@ const UI = (() => {
     if (Store.get('dnd')) return () => {};
     const stack = document.getElementById('notif-stack');
     if (!stack) return () => {};
-    const el = document.createElement('div');
-    el.className = 'notif';
+    if (!stack.getAttribute('aria-live')) {
+      stack.setAttribute('aria-live', 'polite');
+      stack.setAttribute('aria-atomic', 'false');
+      stack.setAttribute('aria-label', 'Notificações');
+    }
     const acts = [];
     if (o.actionLabel) acts.push(`<button class="btn primary small" data-act="main">${U.esc(o.actionLabel)}</button>`);
     (o.actions || []).forEach((a, i) => acts.push(`<button class="btn small${a.primary ? ' primary' : ''}" data-act="x${i}">${U.esc(a.label || '')}</button>`));
+    /* Agrupa na pilha só sem botões de ação: com ação, cada aviso é próprio. */
+    const now = Date.now();
+    const key = String(o.title || '').length + ':' + String(o.title || '') + String(o.text || '');
+    if (!acts.length) {
+      for (const child of Array.from(stack.children)) {
+        if (child.dataset.notifKey !== key || child.classList.contains('out')) continue;
+        if (now - (Number(child.dataset.notifAt) || 0) >= NOTIF_GROUP_MS) continue;
+        const n = (Number(child.dataset.notifCount) || 1) + 1;
+        child.dataset.notifCount = String(n);
+        child.dataset.notifAt = String(now);
+        const t = child.querySelector('.notif-title');
+        if (t) t.textContent = String(o.title || '') + ' (' + n + '×)';
+        if (child._notifBump) child._notifBump();
+        return child._notifDismiss || (() => {});
+      }
+    }
+    const el = document.createElement('div');
+    el.className = 'notif';
+    el.dataset.notifKey = key;
+    el.dataset.notifAt = String(now);
+    el.dataset.notifCount = '1';
     el.innerHTML = `
       <div class="notif-ico">${o.icon || Icons.app('about')}</div>
       <div class="notif-body">
@@ -232,15 +267,25 @@ const UI = (() => {
         ${acts.length ? `<div class="notif-actions">${acts.join('')}</div>` : ''}
       </div>
       <button class="notif-close" aria-label="Fechar">${Icons.sym('xmark', '', 2.6)}</button>`;
-    stack.appendChild(el);
-    while (stack.children.length > 4) stack.firstElementChild.remove();
     let timer = null;
+    const ms = o.timeout == null ? 6500 : o.timeout;
     const dismiss = () => {
-      if (!el.parentNode) return;
+      if (!el.parentNode || el.classList.contains('out')) return;
       if (timer) clearTimeout(timer);
       el.classList.add('out');
       setTimeout(() => el.remove(), 280);
     };
+    el._notifDismiss = dismiss;
+    el._notifKill = () => { if (timer) clearTimeout(timer); el.remove(); };
+    el._notifBump = () => {
+      if (timer) clearTimeout(timer);
+      if (ms > 0) timer = setTimeout(dismiss, ms);
+    };
+    stack.appendChild(el);
+    while (stack.children.length > NOTIF_STACK_MAX) {
+      const old = stack.firstElementChild;
+      if (old._notifKill) old._notifKill(); else old.remove();
+    }
     el.querySelector('.notif-close').addEventListener('click', dismiss);
     if (o.actionLabel) {
       const b = el.querySelector('[data-act="main"]');
@@ -250,7 +295,6 @@ const UI = (() => {
       const b = el.querySelector(`[data-act="x${i}"]`);
       if (b) b.addEventListener('click', () => { dismiss(); if (a.onClick) a.onClick(); });
     });
-    const ms = o.timeout == null ? 6500 : o.timeout;
     if (ms > 0) timer = setTimeout(dismiss, ms);
     return dismiss;
   }
@@ -359,9 +403,9 @@ const Desktop = (() => {
   const DOCK_APPS = ['finder', 'launchpad', 'store', 'terminal', 'notes', 'calculator', 'settings'];
   const LP_ORDER = ['finder', 'launchpad', 'navegador', 'store', 'security', 'freefall', 'terminal', 'linux', 'notes', 'textedit', 'calculator', 'calendar', 'clock', 'system-monitor', 'disk-utility', 'video-player', 'music', 'photos', 'tempo', 'conversor', 'qr', 'camera', 'gravador', 'cofre', 'clima', 'dicionario', 'tradutor', 'rascunho', 'tarefas', 'contatos', 'desenho', 'dados', 'metronomo', 'bussola', 'nivel', 'viewer', 'settings', 'about', 'update',
     /* v2.1.0 */
-    'adesivos', 'compras', 'habitos', 'pomodoro', 'diario', 'financas', 'desconto', 'senhas', 'cores', 'paleta', 'relogio-mundial', 'feriados', 'teclado', 'ruido', 'atalhos', 'barras', 'editor', 'scanner', 'livros', 'downloads', 'lixeira', 'velha', 'campo', 'sudoku', 'jogo2048', 'cobra', 'bluetooth',
+    'adesivos', 'compras', 'habitos', 'pomodoro', 'diario', 'financas', 'desconto', 'senhas', 'cores', 'paleta', 'relogio-mundial', 'feriados', 'teclado', 'ruido', 'atalhos', 'barras', 'editor', 'scanner', 'livros', 'downloads', 'lixeira', 'bluetooth',
     /* v2.2.0 */
-    'voz', 'piano', 'morse', 'ceu', 'respiro', 'agua', 'flash', 'matematica', 'bases', 'xclock', 'lanterna', 'cifra', 'termo', 'genius', 'memoria', 'forca', 'pong'];
+    'voz', 'piano', 'morse', 'ceu', 'respiro', 'agua', 'flash', 'matematica', 'bases', 'xclock', 'lanterna', 'cifra', 'datas', 'palavras', 'conta'];
   /* Apps do sistema + apps instalados pela Loja Mamute (storeapp:<id>) */
   function lpApps() {
     const rest = Object.keys(AppRegistry).filter((id) => LP_ORDER.indexOf(id) < 0);
@@ -693,9 +737,19 @@ const Desktop = (() => {
     if (!s.lastCheck || Date.now() - s.lastCheck > 60000) UpdateManager.check(true);
   }
 
-  /* ---------------------------------------------------------------- dock */
+  /* ---------------------------------------------------------------- dock
+     Barra de tarefas: apps fixos + TODO app aberto (mesmo minimizado, em
+     segundo plano) até fechar de verdade. Toque alterna focar/minimizar;
+     toque longo abre menu com "Fechar de verdade". Sem timers/polling:
+     só reage a wm:focus/wm:change e só mexe no DOM se algo mudou. */
+  let dockSig = null;
+  let dockSuppressUntil = 0;
+  let dockCenters = null;
+  let dockMagRaf = 0;
   function buildDock() {
     const dock = qs('dock');
+    dockSig = null;
+    dockCenters = null;
     dock.innerHTML = '';
     DOCK_APPS.forEach((id) => dock.appendChild(dockItem(id)));
     const sep = document.createElement('div');
@@ -711,7 +765,9 @@ const Desktop = (() => {
       dock._lpBound = true;
       U.longPress(dock, (e) => {
         const it = e.target.closest('.dock-item');
-        if (it) { showTip(it); }
+        if (!it) return;
+        if (dockAppMenu(it)) dockSuppressUntil = Date.now() + 700;
+        else showTip(it);
       }, { delay: 360 });
     }
   }
@@ -985,7 +1041,8 @@ const Desktop = (() => {
     b.className = 'dock-item';
     b.dataset.app = id;
     b.setAttribute('aria-label', def.name);
-    b.innerHTML = `${Icons.app(id)}<span class="dock-tip">${U.esc(def.name)}</span><i class="dot"></i>`;
+    const ico = def.icon && def.icon.indexOf('brand:') === 0 ? Icons.brand(def.icon.slice(6)) : Icons.app(def.icon || id);
+    b.innerHTML = `${ico}<span class="dock-tip">${U.esc(def.name)}</span><span class="dock-count hidden"></span><i class="dot"></i>`;
     return b;
   }
 
@@ -1052,7 +1109,31 @@ const Desktop = (() => {
     setTimeout(() => it.classList.remove('tip'), 1500);
   }
 
+  /* Menu do toque longo num app aberto. Retorna false se não há janela
+     (aí o toque longo só mostra a dica, como antes). */
+  function dockAppMenu(it) {
+    const id = it.dataset.app === 'trash' ? 'lixeira' : it.dataset.app;
+    const ws = WM.byApp(id).filter((w) => !w.closing);
+    if (!ws.length) return false;
+    const name = (AppRegistry[id] && AppRegistry[id].name) || id;
+    const allMin = ws.every((w) => w.minimized);
+    const r = it.getBoundingClientRect();
+    UI.menu(Math.round(r.left), Math.round(r.top - 8), [
+      { label: (allMin ? 'Restaurar ' : 'Trazer para frente: ') + name, icon: 'expand', action: () => {
+          const min = ws.filter((w) => w.minimized);
+          if (min.length) WM.restore(min[min.length - 1]);
+          else WM.focus(ws.slice().sort((a, b) => (+b.el.style.zIndex) - (+a.el.style.zIndex))[0]);
+        } },
+      { label: 'Minimizar (segundo plano)', icon: 'minus', disabled: allMin, action: () => ws.filter((w) => !w.minimized).forEach((w) => WM.minimize(w)) },
+      { sep: true },
+      { label: ws.length > 1 ? 'Fechar de verdade (' + ws.length + ' janelas)' : 'Fechar de verdade', icon: 'xmark', danger: true,
+        action: () => ws.slice().forEach((w) => WM.close(w)) },
+    ]);
+    return true;
+  }
+
   function onDockClick(e) {
+    if (Date.now() < dockSuppressUntil) return;
     const it = e.target.closest('.dock-item');
     if (!it) return;
     const id = it.dataset.app;
@@ -1061,37 +1142,104 @@ const Desktop = (() => {
     if (da && Store.get('dockAutoHide')) { clearTimeout(dockPeekTimer); da.classList.remove('peek'); }
     if (id === 'launchpad') { bounce(it); openLaunchpad(); return; }
     bounce(it);
-    if (id === 'trash') { WM.open('lixeira'); return; }
-    const ws = WM.byApp(id);
-    if (!ws.length) { WM.open(id); return; }
+    const appId = id === 'trash' ? 'lixeira' : id;
+    const ws = WM.byApp(appId).filter((w) => !w.closing);
+    if (!ws.length) { WM.open(appId); return; }
     const min = ws.filter((w) => w.minimized);
-    if (min.length) { WM.restore(min[min.length - 1]); return; }
-    const top = ws.slice().sort((a, b) => (+b.el.style.zIndex) - (+a.el.style.zIndex))[0];
-    WM.focus(top);
+    if (min.length === ws.length) { WM.restore(min[min.length - 1]); return; }
+    const top = ws.filter((w) => !w.minimized).sort((a, b) => (+b.el.style.zIndex) - (+a.el.style.zIndex))[0];
+    /* Barra de tarefas: tocar no app já em foco manda para segundo plano
+       (minimiza, sem fechar); tocar de novo restaura. */
+    if (top && WM.focused() === top) WM.minimize(top);
+    else if (top) WM.focus(top);
+    else if (min.length) WM.restore(min[min.length - 1]);
   }
 
   function syncDock() {
-    document.querySelectorAll('.dock-item').forEach((it) => {
-      const id = it.dataset.app;
-      const running = id !== 'launchpad' && WM.byApp(id).length > 0;
-      it.classList.toggle('running', running);
+    const dock = qs('dock');
+    if (!dock || !dock.children.length) return;
+    const byApp = new Map();
+    WM.list().forEach((w) => {
+      if (w.closing) return;
+      if (!byApp.has(w.appId)) byApp.set(w.appId, []);
+      byApp.get(w.appId).push(w);
     });
+    const foc = WM.focused();
+    let sig = '';
+    byApp.forEach((ws, id) => {
+      sig += id + ':' + ws.length + ':' + (ws.every((w) => w.minimized) ? 1 : 0) + ':' + (foc && foc.appId === id ? 1 : 0) + '|';
+    });
+    if (sig === dockSig) return; // wm:focus+wm:change disparam juntos: 2ª vez é grátis
+    dockSig = sig;
+    dockCenters = null;
+    /* Apps abertos fora dos fixos entram na barra (antes do separador) e
+       só saem quando a última janela fecha de verdade. */
+    const anchor = dock.querySelector('.dock-sep');
+    const wanted = [];
+    byApp.forEach((ws, id) => { if (DOCK_APPS.indexOf(id) < 0 && id !== 'lixeira') wanted.push(id); });
+    let countChanged = false;
+    dock.querySelectorAll('.dock-item.dock-task').forEach((it) => {
+      if (wanted.indexOf(it.dataset.app) < 0) { it.remove(); countChanged = true; }
+    });
+    wanted.forEach((id) => {
+      if (!dock.querySelector('.dock-item[data-app="' + id + '"]')) {
+        const it = dockItem(id);
+        it.classList.add('dock-task');
+        dock.insertBefore(it, anchor);
+        countChanged = true;
+      }
+    });
+    dock.querySelectorAll('.dock-item').forEach((it) => {
+      const id = it.dataset.app === 'trash' ? 'lixeira' : it.dataset.app;
+      const ws = byApp.get(id) || [];
+      const running = id !== 'launchpad' && ws.length > 0;
+      const allMin = running && ws.every((w) => w.minimized);
+      it.classList.toggle('running', running);
+      it.classList.toggle('minimized', allMin);
+      it.classList.toggle('active', running && !!foc && foc.appId === id);
+      const badge = it.querySelector('.dock-count');
+      if (badge) {
+        const n = ws.length > 1 ? String(ws.length) : '';
+        if (badge.textContent !== n) badge.textContent = n;
+        badge.classList.toggle('hidden', !n);
+      }
+      const base = (id === 'lixeira' ? 'Lixeira' : (AppRegistry[id] && AppRegistry[id].name) || it.dataset.app);
+      const label = running ? base + (allMin ? ' (aberto, em segundo plano)' : ' (aberto)') : base;
+      if (it.getAttribute('aria-label') !== label) it.setAttribute('aria-label', label);
+      const tip = it.querySelector('.dock-tip');
+      if (tip && tip.textContent !== label) tip.textContent = label;
+    });
+    if (countChanged) layoutDock();
   }
 
+  /* Ampliação do Dock: centros em cache (offsetLeft não muda com transform)
+     e no máximo 1 atualização por frame — antes era getBoundingClientRect
+     de cada ícone a cada pointermove (layout thrash em celular fraco). */
   function onDockMove(e) {
     if (!Store.get('dockMag')) return;
-    const dock = qs('dock');
-    const size = state.dockSize || 40;
     const cx = e.clientX;
-    dock.querySelectorAll('.dock-item').forEach((it) => {
-      const r = it.getBoundingClientRect();
-      const c = r.left + r.width / 2;
-      const d = Math.abs(cx - c) / (size * 1.85);
-      const s = 1 + 0.4 * Math.exp(-d * d);
-      it.style.transform = `translateY(${(-(s - 1) * size * 0.42).toFixed(2)}px) scale(${s.toFixed(3)})`;
+    if (dockMagRaf) return;
+    dockMagRaf = requestAnimationFrame(() => {
+      dockMagRaf = 0;
+      const dock = qs('dock');
+      if (!dock) return;
+      const size = state.dockSize || 40;
+      if (!dockCenters) {
+        const dl = dock.getBoundingClientRect().left;
+        dockCenters = Array.from(dock.querySelectorAll('.dock-item')).map((it) => ({
+          it, c: dl + it.offsetLeft + it.offsetWidth / 2,
+        }));
+      }
+      dockCenters.forEach(({ it, c }) => {
+        const d = Math.abs(cx - c) / (size * 1.85);
+        const s = 1 + 0.4 * Math.exp(-d * d);
+        it.style.transform = `translateY(${(-(s - 1) * size * 0.42).toFixed(2)}px) scale(${s.toFixed(3)})`;
+      });
     });
   }
   function resetDockMag() {
+    if (dockMagRaf) { cancelAnimationFrame(dockMagRaf); dockMagRaf = 0; }
+    dockCenters = null;
     document.querySelectorAll('.dock-item').forEach((it) => { it.style.transform = ''; });
   }
   let dockPeekTimer = null;
@@ -1284,7 +1432,7 @@ const Desktop = (() => {
       document.body.appendChild(pill);
     } else if (!on && pill) pill.remove();
   }
-  const KID_APPS = ['desenho', 'velha', 'campo', 'sudoku', 'jogo2048', 'cobra', 'adesivos', 'photos', 'camera', 'music', 'calculator', 'clock', 'piano', 'matematica', 'genius', 'memoria', 'pong'];
+  const KID_APPS = ['desenho', 'adesivos', 'photos', 'camera', 'music', 'calculator', 'clock', 'piano', 'matematica'];
   function renderKid() {
     const el = qs('kidmode');
     if (!el) return;
@@ -1414,32 +1562,73 @@ const Desktop = (() => {
     if (window.WM) WM.syncBack();
   }
 
-  /* ---- Spotlight ---- */
+  /* ---- Spotlight ----
+     Busca sem acento (NFD) e com ranking: igual > começa com > começo de
+     palavra > contém (mais cedo, melhor). Ações rápidas do sistema entram
+     no mesmo ranking; a pesquisa na web fica sempre por último. */
   let spItems = [], spSel = 0, spRun = null;
+
+  function spNorm(s) {
+    const v = String(s == null ? '' : s).toLowerCase();
+    try { return v.normalize('NFD').replace(/[\u0300-\u036f]/g, ''); } catch (e) { return v; }
+  }
+  /* -1 = não casa; maior = melhor. qn já vem normalizado. */
+  function spScore(hay, qn) {
+    const h = spNorm(hay);
+    if (!qn || !h) return -1;
+    if (h === qn) return 100;
+    if (h.startsWith(qn)) return 80;
+    if (h.split(/[^a-z0-9]+/).some((w) => w.startsWith(qn))) return 60;
+    const i = h.indexOf(qn);
+    return i >= 0 ? Math.max(10, 40 - i) : -1;
+  }
+  function spSysActions() {
+    const dark = !!Store.get('dark'), dnd = !!Store.get('dnd');
+    return [
+      { title: dark ? 'Mudar para tema claro' : 'Mudar para tema escuro', sub: 'Sistema · Aparência', ico: Icons.sym(dark ? 'sun' : 'moon', 'sys'), kw: 'tema claro escuro dark light aparencia modo noturno',
+        run: () => { Store.set('dark', !Store.get('dark')); applyTheme(); UI.toast(Store.get('dark') ? 'Tema escuro' : 'Tema claro', 1200); } },
+      { title: dnd ? 'Desligar Não Perturbe' : 'Ligar Não Perturbe', sub: 'Sistema · Silêncio', ico: Icons.sym('moon', 'sys'), kw: 'nao perturbe silencio dnd notificacoes avisos',
+        run: () => { Store.set('dnd', !Store.get('dnd')); UI.toast(Store.get('dnd') ? 'Não Perturbe ligado: avisos silenciados' : 'Não Perturbe desligado', 1400); } },
+      { title: 'Abrir Central de Notificações', sub: 'Sistema · Avisos', ico: Icons.sym('bell', 'sys'), kw: 'central notificacoes avisos historico sino',
+        run: () => openNotifCenter() },
+      { title: 'Bloquear tela', sub: 'Sistema', ico: Icons.sym('lock', 'sys'), kw: 'bloquear tela lock sair trancar',
+        run: () => lock() },
+    ];
+  }
 
   function spotlightSearch(q) {
     const out = [];
-    const ql = q.toLowerCase();
+    const qn = spNorm(q);
     const apps = lpApps();
-    const pushApp = (a) => out.push({ kind: 'app', title: a.name, sub: 'Aplicativo', ico: Icons.app(a.id), run: () => WM.open(a.id) });
-    if (!ql) {
-      apps.slice(0, 5).forEach(pushApp);
+    const pushApp = (a, score) => out.push({ kind: 'app', title: a.name, sub: 'Aplicativo', ico: Icons.app(a.icon || a.id), run: () => WM.open(a.id), _s: score || 0 });
+    if (!qn) {
+      apps.slice(0, 5).forEach((a) => pushApp(a));
       out.push({ kind: 'sys', title: 'Abrir Ajustes Mamute', sub: 'Sistema', ico: Icons.sym('gear', 'sys'), run: () => WM.open('settings') });
       out.push({ kind: 'sys', title: 'Verificar Atualizações', sub: 'Sistema', ico: Icons.sym('downloadCircle', 'sys'), run: () => { WM.open('update'); UpdateManager.check(false); } });
       out.push({ kind: 'sys', title: 'Abrir o Terminal Mamute', sub: 'Sistema', ico: Icons.sym('terminal', 'sys'), run: () => WM.open('terminal') });
       return out.slice(0, 8);
     }
-    apps.filter((a) => a.name.toLowerCase().includes(ql) || a.id.includes(ql)).slice(0, 4).forEach(pushApp);
+    /* Apps e ações rápidas: teto por categoria, ranking global no fim. */
+    apps.map((a) => ({ a, s: Math.max(spScore(a.name, qn), spScore(a.id, qn)) }))
+      .filter((x) => x.s >= 0).sort((x, y) => y.s - x.s).slice(0, 5)
+      .forEach((x) => pushApp(x.a, x.s + 6));
+    spSysActions().forEach((a) => {
+      const s = Math.max(spScore(a.title, qn), spScore(a.kw, qn) - 5);
+      if (s >= 0) out.push({ kind: 'sys', title: a.title, sub: a.sub, ico: a.ico, run: a.run, _s: s + 4 });
+    });
     const home = FS.home();
+    let fileCount = 0;
     const walk = (dir, depth) => {
-      if (depth > 4 || out.length > 20) return;
+      if (depth > 4 || fileCount >= 24) return;
       const r = FS.list(dir);
       if (!r || !r.ok) return;
       for (const e of r.entries) {
         if (e.hidden || e.virtual) continue;
         const p = FS.join(dir, e.name);
-        if (e.name.toLowerCase().includes(ql)) {
-          out.push({ kind: 'file', title: FS.localize(e.name), sub: p.replace(home, '~'), ico: FS.iconFor(e), run: () => openPath(p) });
+        const s = Math.max(spScore(e.name, qn), spScore(FS.localize(e.name), qn));
+        if (s >= 0 && fileCount < 24) {
+          fileCount++;
+          out.push({ kind: 'file', title: FS.localize(e.name), sub: p.replace(home, '~'), ico: FS.iconFor(e), run: () => openPath(p), _s: s });
         }
         if (e.dir && e.name !== 'Library' && e.name !== 'Applications' && e.name !== '.Trash') walk(p, depth + 1);
       }
@@ -1449,41 +1638,53 @@ const Desktop = (() => {
     try {
       const nr = FS.read(FS.join(home, 'Library', 'Notes', 'notes.json'));
       if (nr && nr.ok) {
+        let nCount = 0;
         (JSON.parse(nr.data || '[]') || []).forEach((n) => {
-          if (!n || out.length > 20) return;
-          if (String(n.title || '').toLowerCase().includes(ql) || String(n.body || '').toLowerCase().includes(ql)) {
-            out.push({ kind: 'note', title: n.title || 'Nota', sub: 'Nota · Notas Mamute', ico: Icons.app('notes'), run: () => WM.open('notes') });
+          if (!n || nCount >= 8) return;
+          let s = spScore(n.title, qn);
+          if (s < 0 && spNorm(n.body).includes(qn)) s = 15; /* achou no conteúdo: abaixo do título */
+          if (s >= 0) {
+            nCount++;
+            out.push({ kind: 'note', title: n.title || 'Nota', sub: 'Nota · Notas Mamute', ico: Icons.app('notes'), run: () => WM.open('notes'), _s: s });
           }
         });
       }
       const er = FS.read(FS.join(home, 'Library', 'Calendar', 'events.json'));
       if (er && er.ok) {
+        let eCount = 0;
         (JSON.parse(er.data || '[]') || []).forEach((e) => {
-          if (!e || out.length > 20) return;
-          if (String(e.title || '').toLowerCase().includes(ql)) {
-            out.push({ kind: 'event', title: e.title, sub: 'Evento · ' + e.date + (e.time ? ' ' + e.time : ''), ico: Icons.app('calendar'), run: () => WM.open('calendar') });
+          if (!e || eCount >= 8) return;
+          const s = spScore(e.title, qn);
+          if (s >= 0) {
+            eCount++;
+            out.push({ kind: 'event', title: e.title, sub: 'Evento · ' + e.date + (e.time ? ' ' + e.time : ''), ico: Icons.app('calendar'), run: () => WM.open('calendar'), _s: s });
           }
         });
       }
       // v2.0.0 — contatos locais do Contatos Mamute (nome, telefone ou e-mail)
       const cr = FS.read(FS.join(home, 'Library', 'Contatos', 'contacts.json'));
       if (cr && cr.ok) {
+        let cCount = 0;
         (JSON.parse(cr.data || '[]') || []).forEach((c) => {
-          if (!c || out.length > 20) return;
-          const hay = [c.name, c.phone, c.email].filter(Boolean).join(' ').toLowerCase();
-          if (hay.includes(ql)) {
-            out.push({ kind: 'contact', title: c.name || 'Contato', sub: 'Contato' + (c.phone ? ' · ' + c.phone : (c.email ? ' · ' + c.email : '')), ico: Icons.app('contatos'), run: () => WM.open('contatos') });
+          if (!c || cCount >= 8) return;
+          const s = Math.max(spScore(c.name, qn), spNorm([c.phone, c.email].filter(Boolean).join(' ')).includes(qn) ? 15 : -1);
+          if (s >= 0) {
+            cCount++;
+            out.push({ kind: 'contact', title: c.name || 'Contato', sub: 'Contato' + (c.phone ? ' · ' + c.phone : (c.email ? ' · ' + c.email : '')), ico: Icons.app('contatos'), run: () => WM.open('contatos'), _s: s });
           }
         });
       }
     } catch (e) {}
+    /* Ranking global (sort estável: empate mantém apps/ações antes de arquivos). */
+    out.sort((a, b) => (b._s || 0) - (a._s || 0));
+    const ranked = out.slice(0, 13);
     // v2.1.0 — o texto livre abre no Navegador Mamute (ou no navegador externo, se você escolher nos Ajustes).
     const lmode = linkMode();
-    out.push({ kind: 'web', title: `Pesquisar “${q}” no Navegador Mamute`, sub: lmode === 'externo' ? 'Abre no navegador externo (Ajustes › Navegador)' : 'Abre dentro do Mamute OS', ico: Icons.sym('globe', 'sys'), run: () => openLink('https://www.google.com/search?q=' + encodeURIComponent(q)) });
+    ranked.push({ kind: 'web', title: `Pesquisar “${q}” no Navegador Mamute`, sub: lmode === 'externo' ? 'Abre no navegador externo (Ajustes › Navegador)' : 'Abre dentro do Mamute OS', ico: Icons.sym('globe', 'sys'), run: () => openLink('https://www.google.com/search?q=' + encodeURIComponent(q)) });
     if (/^(https?:\/\/|www\.)/i.test(q) || /^[\w-]+(\.[\w-]+)+(\/\S*)?$/.test(q)) {
-      out.push({ kind: 'web', title: `Abrir ${q} no Navegador Mamute`, sub: 'Endereço', ico: Icons.app('navegador'), run: () => openLink(q) });
+      ranked.push({ kind: 'web', title: `Abrir ${q} no Navegador Mamute`, sub: 'Endereço', ico: Icons.app('navegador'), run: () => openLink(q) });
     }
-    return out.slice(0, 15);
+    return ranked.slice(0, 15);
   }
 
   function renderSpotlightResults() {
@@ -1491,7 +1692,9 @@ const Desktop = (() => {
     if (!res) return;
     if (!spItems.length) { res.innerHTML = ''; return; }
     const kindLabel = { app: 'App', file: 'Arquivo', sys: 'Sistema', web: 'Navegador', contact: 'Contato', note: 'Nota', event: 'Evento' };
-    res.innerHTML = spItems.map((it, i) => `<button class="sp-item${i === spSel ? ' sel' : ''}" data-i="${i}">
+    res.setAttribute('role', 'listbox');
+    res.setAttribute('aria-label', 'Resultados da busca');
+    res.innerHTML = spItems.map((it, i) => `<button class="sp-item${i === spSel ? ' sel' : ''}" data-i="${i}" role="option" aria-selected="${i === spSel ? 'true' : 'false'}">
       <span class="sp-ico${it.kind === 'sys' ? ' sys' : ''}">${it.ico}</span>
       <span class="sp-txt"><span class="sp-title">${U.esc(it.title)}</span><span class="sp-sub">${U.esc(it.sub)}</span></span>
       <span class="sp-kind">${kindLabel[it.kind] || ''}</span></button>`).join('');
@@ -1515,12 +1718,18 @@ const Desktop = (() => {
     el.classList.remove('hidden');
     const input = el.querySelector('#sp-input');
     const res = el.querySelector('.sp-results');
-    const run = () => { spItems = spotlightSearch(input.value.trim()); spSel = 0; renderSpotlightResults(); };
-    input.addEventListener('input', run);
+    let lastQ = null;
+    const run = () => { lastQ = input.value.trim(); spItems = spotlightSearch(lastQ); spSel = 0; renderSpotlightResults(); };
+    /* Debounce leve: digitar rápido não varre arquivos a cada tecla;
+       Enter/setas dão flush só se o texto mudou, para nunca agir sobre
+       resultado velho nem resetar a seleção à toa. */
+    spRun = U.debounce(run, 90);
+    const flushIfStale = () => { if (spRun && input.value.trim() !== lastQ) spRun.flush(); };
+    input.addEventListener('input', spRun);
     input.addEventListener('keydown', (e) => {
-      if (e.key === 'ArrowDown') { e.preventDefault(); spSel = Math.min(spItems.length - 1, spSel + 1); renderSpotlightResults(); }
-      else if (e.key === 'ArrowUp') { e.preventDefault(); spSel = Math.max(0, spSel - 1); renderSpotlightResults(); }
-      else if (e.key === 'Enter') { e.preventDefault(); runSpotlight(spSel); }
+      if (e.key === 'ArrowDown') { e.preventDefault(); flushIfStale(); spSel = Math.min(spItems.length - 1, spSel + 1); renderSpotlightResults(); }
+      else if (e.key === 'ArrowUp') { e.preventDefault(); flushIfStale(); spSel = Math.max(0, spSel - 1); renderSpotlightResults(); }
+      else if (e.key === 'Enter') { e.preventDefault(); flushIfStale(); runSpotlight(spSel); }
     });
     res.addEventListener('click', (e) => {
       const b = e.target.closest('.sp-item');
@@ -1533,6 +1742,7 @@ const Desktop = (() => {
   function closeSpotlight() {
     const el = qs('spotlight');
     if (!el || el.classList.contains('hidden')) return;
+    if (spRun && spRun.cancel) spRun.cancel();
     el.classList.add('hidden'); el.innerHTML = '';
     state.overlay = null;
     if (window.WM) WM.syncBack();
@@ -1627,7 +1837,7 @@ const Desktop = (() => {
     const hist = Array.isArray(Store.data.notifHistory) ? Store.data.notifHistory : [];
     const and = androidNotifs();
     const andRows = and.enabled ? and.list.slice(0, 20).map((n) => `<div class="nc-row"><span class="nc-ico">${Icons.sym('bell', '', 2)}</span><span class="nc-body"><span class="nc-t">${U.esc(n.app || n.pkg || '')}${n.title ? ' · ' + U.esc(n.title) : ''}</span>${n.text ? `<span class="nc-s">${U.esc(n.text)}</span>` : ''}</span><span class="nc-time">Android</span></div>`).join('') : '';
-    const rows = hist.map((h) => `<div class="nc-row"><span class="nc-ico">${Icons.sym(h.icon || 'bell', '', 2)}</span><span class="nc-body"><span class="nc-t">${U.esc(h.title || '')}</span>${h.text ? `<span class="nc-s">${U.esc(h.text)}</span>` : ''}</span><span class="nc-time">${U.esc(U.timeAgo(h.time))}</span></div>`).join('');
+    const rows = hist.map((h) => `<div class="nc-row"><span class="nc-ico">${Icons.sym(h.icon || 'bell', '', 2)}</span><span class="nc-body"><span class="nc-t">${U.esc(h.title || '')}${Number(h.count) > 1 ? ' (' + Number(h.count) + '×)' : ''}</span>${h.text ? `<span class="nc-s">${U.esc(h.text)}</span>` : ''}</span><span class="nc-time">${U.esc(U.timeAgo(h.time || h.at))}</span></div>`).join('');
     const total = hist.length + (and.enabled ? and.list.length : 0);
     el.innerHTML = `
       <div class="nc-card">

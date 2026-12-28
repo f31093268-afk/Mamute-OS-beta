@@ -7,6 +7,9 @@ Conflicts=shutdown.target
 
 [Service]
 Type=simple
+# Prioridade baixa: a animação nunca disputa CPU com o resto do boot.
+Nice=5
+TimeoutStopSec=3
 ExecStart=/usr/local/bin/mamute-splash
 StandardInput=null
 StandardOutput=null

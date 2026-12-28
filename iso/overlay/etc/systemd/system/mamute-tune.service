@@ -1,0 +1,15 @@
+[Unit]
+Description=Mamute OS — ajustes leves de hardware (CPU, disco, Wi-Fi)
+After=systemd-modules-load.service systemd-udevd.service
+Before=multi-user.target
+
+[Service]
+Type=oneshot
+# Prioridade baixa: nunca disputa CPU com a abertura da interface.
+Nice=10
+ExecStart=/usr/local/bin/mamute-tune
+RemainAfterExit=yes
+TimeoutStartSec=20
+
+[Install]
+WantedBy=multi-user.target
