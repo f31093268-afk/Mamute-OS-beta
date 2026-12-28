@@ -49,13 +49,19 @@
     const cores = Number(navigator.hardwareConcurrency) || 2;
     const ua = navigator.userAgent || '';
     const chrome = (ua.match(/Chrome\/(\d+)/) || [])[1] || '—';
+    // Informações do Linux de verdade (vêm da ponte mamute-shd, quando ativa).
+    const LI = (window.MamuteLinux && window.MamuteLinux.info) || null;
+    const osName = (LI && LI.os) ? String(LI.os) : 'Debian GNU/Linux';
+    const kver = (LI && LI.kernel) ? String(LI.kernel) : '';
+    const arch = (LI && LI.arch) ? String(LI.arch) : 'x86_64';
     return JSON.stringify({
       model: 'Notebook (Mamute OS ao vivo)', manufacturer: 'Mamute', brand: 'mamute',
-      device: 'mamute-iso', product: 'mamute-os-iso', hardware: 'x86_64', board: 'PC',
-      android: 'Linux (Alpine) — ISO ao vivo', sdk: 0, patch: ISO.version, kernel: 'Linux 7.x',
+      device: 'mamute-iso', product: 'mamute-os-iso', hardware: arch, board: 'PC',
+      android: 'Linux (' + osName + ') — ISO ao vivo', sdk: 0, patch: ISO.version,
+      kernel: kver ? ('Linux ' + kver) : 'Linux',
       uptime: Date.now() % 86400000, locale: 'pt_BR',
       ramTotal: dm * 1024 ** 3, ramAvail: Math.round(dm * 1024 ** 3 * 0.5),
-      cores, abi: 'x86_64', abis: ['x86_64'],
+      cores, abi: arch, abis: [arch],
       screenW: window.screen ? screen.width : 1366, screenH: window.screen ? screen.height : 768,
       density: 1, densityDpi: 96,
       batteryLevel: 100, batteryCharging: true, batteryTemp: 30,

@@ -1,0 +1,16 @@
+[Unit]
+Description=Mamute OS — abertura (logo do mamute no framebuffer)
+DefaultDependencies=no
+After=systemd-vconsole-setup.service local-fs.target systemd-udevd.service
+Before=getty@tty1.service
+Conflicts=shutdown.target
+
+[Service]
+Type=simple
+ExecStart=/usr/local/bin/mamute-splash
+StandardInput=null
+StandardOutput=null
+StandardError=journal
+
+[Install]
+WantedBy=sysinit.target

@@ -1,0 +1,16 @@
+[Unit]
+Description=Mamute OS — ponte do Terminal com o bash real (mamute-shd)
+After=local-fs.target network.target
+
+[Service]
+Type=simple
+User=mamute
+Group=mamute
+Environment=HOME=/home/mamute
+Environment=DISPLAY=:0
+ExecStart=/usr/local/bin/mamute-shd
+Restart=always
+RestartSec=2
+
+[Install]
+WantedBy=multi-user.target

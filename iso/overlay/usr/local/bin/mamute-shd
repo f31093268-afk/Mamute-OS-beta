@@ -1,0 +1,308 @@
+#!/usr/bin/env python3
+# -*- coding: utf-8 -*-
+"""Mamute OS — mamute-shd: ponte do Mamute OS com o Linux de verdade.
+
+Roda como o usuário mamute (serviço systemd) e escuta SÓ em 127.0.0.1:8770.
+  GET  /ping   -> informações do sistema (SO, kernel, shell, usuário, host)
+  GET  /apps   -> programas reais do Linux instalados (Firefox, LibreOffice, …)
+  POST /sh     -> {"cmd": "...", "cwd": "...", "timeout": 20}
+                  executa no /bin/bash real e devolve {"ok", "out", "code", "cwd"}
+  POST /launch -> {"id": "firefox"} abre um programa gráfico do Linux no X
+
+Segurança: só aceita POST com o cabeçalho X-Mamute-Bridge: 1 (páginas da web
+não conseguem mandar esse cabeçalho sem passar por um preflight CORS, que aqui
+não é respondido) e só escuta na interface local (127.0.0.1).
+"""
+import json
+import os
+import platform
+import pwd
+import shlex
+import shutil
+import signal
+import socket
+import subprocess
+import sys
+import time
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+
+HOST, PORT = '127.0.0.1', 8770
+MAX_OUT = 120000
+HOME = pwd.getpwuid(os.getuid()).pw_dir
+DISPLAY = os.environ.get('DISPLAY', ':0')
+SHELL = '/bin/bash'
+PATH = '/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin'
+
+# Programas de terminal interativo (tela cheia): abrem numa janela xterm (pty real).
+INTERACTIVE = {'xterm', 'top', 'htop', 'nano', 'vi', 'vim', 'vim.tiny', 'vim.basic', 'vim.nox',
+               'less', 'man', 'mc', 'tmux', 'screen', 'watch', 'alsamixer', 'nmtui', 'ranger'}
+
+# Programas gráficos do Linux (conjunto do Linux Mint) que o ISO traz.
+APPS = [
+    {'id': 'firefox', 'name': 'Firefox', 'desc': 'Navegador de internet', 'icon': 'firefox', 'cmds': ['firefox-esr', 'firefox']},
+    {'id': 'nemo', 'name': 'Nemo', 'desc': 'Arquivos e pastas', 'icon': 'folder', 'cmds': ['nemo'], 'args': [HOME]},
+    {'id': 'lo-writer', 'name': 'LibreOffice Writer', 'desc': 'Documentos de texto', 'icon': 'doc', 'cmds': ['libreoffice'], 'args': ['--writer']},
+    {'id': 'lo-calc', 'name': 'LibreOffice Calc', 'desc': 'Planilhas', 'icon': 'doc', 'cmds': ['libreoffice'], 'args': ['--calc']},
+    {'id': 'lo-impress', 'name': 'LibreOffice Impress', 'desc': 'Apresentações', 'icon': 'doc', 'cmds': ['libreoffice'], 'args': ['--impress']},
+    {'id': 'thunderbird', 'name': 'Thunderbird', 'desc': 'E-mails', 'icon': 'bubble', 'cmds': ['thunderbird']},
+    {'id': 'gimp', 'name': 'GIMP', 'desc': 'Editar imagens', 'icon': 'paintbrush', 'cmds': ['gimp']},
+    {'id': 'vlc', 'name': 'VLC', 'desc': 'Vídeos e música', 'icon': 'play', 'cmds': ['vlc']},
+    {'id': 'xed', 'name': 'Xed', 'desc': 'Editor de texto', 'icon': 'text', 'cmds': ['xed']},
+    {'id': 'xreader', 'name': 'Xreader', 'desc': 'Ler PDFs', 'icon': 'book', 'cmds': ['xreader']},
+    {'id': 'pix', 'name': 'Pix', 'desc': 'Visualizador de fotos', 'icon': 'image', 'cmds': ['pix']},
+    {'id': 'calc', 'name': 'Calculadora', 'desc': 'Galculator', 'icon': 'calculator', 'cmds': ['galculator']},
+    {'id': 'monitor', 'name': 'Monitor do sistema', 'desc': 'Processos, CPU, memória', 'icon': 'cpu', 'cmds': ['gnome-system-monitor']},
+    {'id': 'terminal', 'name': 'Terminal (xterm)', 'desc': 'Terminal Linux de verdade', 'icon': 'terminal', 'cmds': ['xterm']},
+    {'id': 'gterm', 'name': 'Terminal GNOME', 'desc': 'Terminal completo', 'icon': 'terminal', 'cmds': ['gnome-terminal']},
+    {'id': 'archiver', 'name': 'Compactados', 'desc': 'ZIP, RAR, 7z, tar', 'icon': 'archive', 'cmds': ['file-roller']},
+    {'id': 'timeshift', 'name': 'Timeshift', 'desc': 'Backup e restauração', 'icon': 'restore', 'cmds': ['timeshift-launcher', 'timeshift-gtk']},
+]
+# Comandos gráficos digitados no Terminal Mamute: abre e devolve o prompt na hora.
+GUI_CMDS = {'firefox', 'firefox-esr', 'thunderbird', 'gimp', 'vlc', 'nemo', 'xed', 'xreader', 'pix',
+            'galculator', 'gnome-system-monitor', 'gnome-terminal', 'file-roller', 'libreoffice', 'soffice',
+            'timeshift-launcher', 'timeshift-gtk', 'thunar', 'mousepad'}
+
+
+def _read(path, default=''):
+    try:
+        with open(path, 'r', encoding='utf-8', errors='replace') as f:
+            return f.read().strip()
+    except Exception:
+        return default
+
+
+def _dbus_addr():
+    env = os.environ.get('DBUS_SESSION_BUS_ADDRESS')
+    if env:
+        return env
+    return _read('/run/user/%d/mamute-dbus', '')
+
+
+def base_env():
+    env = dict(os.environ)
+    addr = _dbus_addr()
+    env.update({
+        'TERM': 'xterm-256color', 'LANG': 'pt_BR.UTF-8', 'LC_ALL': '',
+        'DISPLAY': DISPLAY, 'HOME': HOME, 'USER': 'mamute', 'LOGNAME': 'mamute',
+        'SHELL': SHELL, 'PATH': PATH, 'XDG_RUNTIME_DIR': '/run/user/%d' % os.getuid(),
+        'XAUTHORITY': os.path.join(HOME, '.Xauthority'),
+    })
+    if addr:
+        env['DBUS_SESSION_BUS_ADDRESS'] = addr
+    return env
+
+
+def _which(cmds):
+    for c in cmds:
+        p = shutil.which(c, path=PATH)
+        if p:
+            return p
+    return ''
+
+
+def app_list():
+    out = []
+    for a in APPS:
+        exe = _which(a['cmds'])
+        out.append({'id': a['id'], 'name': a['name'], 'desc': a['desc'], 'icon': a['icon'],
+                    'installed': bool(exe), 'cmd': os.path.basename(exe) if exe else a['cmds'][0]})
+    return out
+
+
+def sysinfo():
+    return {
+        'ok': True,
+        'name': 'Mamute OS',
+        'os': 'Debian GNU/Linux ' + _read('/etc/debian_version', ''),
+        'pretty': _read('/etc/os-release', '').split('PRETTY_NAME="')[-1].split('"')[0],
+        'shell': SHELL,
+        'user': pwd.getpwuid(os.getuid()).pw_name,
+        'host': socket.gethostname(),
+        'kernel': platform.release(),
+        'arch': platform.machine(),
+        'home': HOME,
+        'display': DISPLAY,
+        'gui': sorted(INTERACTIVE),
+        'apps': app_list(),
+        'pid': os.getpid(),
+    }
+
+
+def launch_detached(argv, cwd=None, env=None):
+    """Abre um programa gráfico solto do Terminal (sem segurar a saída)."""
+    devnull = subprocess.DEVNULL
+    return subprocess.Popen(argv, cwd=cwd or HOME, env=env or base_env(), stdin=devnull, stdout=devnull,
+                            stderr=devnull, start_new_session=True, close_fds=True)
+
+
+def launch_app(app_id):
+    for a in APPS:
+        if a['id'] == app_id:
+            exe = _which(a['cmds'])
+            if not exe:
+                return {'ok': False, 'error': 'o programa %s não está instalado neste ISO' % a['name']}
+            try:
+                launch_detached([exe] + list(a.get('args', [])))
+            except Exception as e:
+                return {'ok': False, 'error': 'não foi possível abrir %s: %s' % (a['name'], e)}
+            return {'ok': True, 'id': a['id'], 'name': a['name']}
+    return {'ok': False, 'error': 'programa desconhecido: %s' % app_id}
+
+
+class Handler(BaseHTTPRequestHandler):
+    server_version = 'mamute-shd/1.0'
+    protocol_version = 'HTTP/1.0'
+
+    def log_message(self, *args):
+        pass
+
+    def _json(self, code, obj):
+        body = json.dumps(obj, ensure_ascii=False).encode('utf-8')
+        self.send_response(code)
+        self.send_header('Content-Type', 'application/json; charset=utf-8')
+        self.send_header('Content-Length', str(len(body)))
+        self.send_header('Cache-Control', 'no-store')
+        self.end_headers()
+        try:
+            self.wfile.write(body)
+        except Exception:
+            pass
+
+    def do_GET(self):
+        path = self.path.split('?')[0]
+        if path in ('/ping', '/', '/info'):
+            self._json(200, sysinfo())
+        elif path == '/apps':
+            self._json(200, {'ok': True, 'info': sysinfo(), 'apps': app_list()})
+        else:
+            self._json(404, {'ok': False, 'error': 'não encontrado'})
+
+    def do_POST(self):
+        path = self.path.split('?')[0]
+        if path not in ('/sh', '/launch'):
+            return self._json(404, {'ok': False, 'error': 'não encontrado'})
+        if self.headers.get('X-Mamute-Bridge') != '1':
+            return self._json(403, {'ok': False, 'error': 'cabeçalho X-Mamute-Bridge ausente'})
+        try:
+            n = int(self.headers.get('Content-Length') or 0)
+            raw = self.rfile.read(min(n, 65536)) if n > 0 else b'{}'
+            body = json.loads(raw.decode('utf-8') or '{}')
+        except Exception as e:
+            return self._json(400, {'ok': False, 'error': 'JSON inválido: %s' % e})
+        if path == '/launch':
+            return self._json(200, launch_app(str(body.get('id') or '')))
+        cmd = str(body.get('cmd') or '').strip()
+        cwd = str(body.get('cwd') or '')
+        try:
+            timeout = float(body.get('timeout') or 20)
+        except Exception:
+            timeout = 20.0
+        timeout = max(1.0, min(timeout, 120.0))
+        if not cmd:
+            return self._json(400, {'ok': False, 'error': 'comando vazio'})
+        self._json(200, self.run(cmd, cwd, timeout))
+
+    # ------------------------------------------------------------------ execução
+    def gui(self, cmd, word, cwd):
+        """Abre o programa interativo numa janela xterm (pty de verdade)."""
+        inner = ('cd -- %s 2>/dev/null || cd -- "$HOME"; %s; '
+                 '_rc=$?; echo; echo "[%s saiu com código $_rc] Pressione Enter para fechar."; read _') % (
+                    shlex.quote(cwd or HOME), cmd, word)
+        args = ['/usr/bin/xterm', '-T', 'Mamute OS — Terminal Linux', '-fs', '11',
+                '-bg', '#0b1630', '-fg', '#e8eefc', '-e', '/bin/bash', '-c', inner]
+        try:
+            launch_detached(args, cwd=cwd or HOME)
+        except Exception as e:
+            return {'ok': False, 'error': 'não foi possível abrir o xterm: %s' % e}
+        return {'ok': True, 'cwd': cwd or HOME, 'code': 0,
+                'out': '→ %s aberto no Terminal Linux (janela xterm com pty de verdade).\n'
+                       '  Feche a janela para voltar ao Terminal Mamute.\n' % word}
+
+    def run(self, cmd, cwd, timeout):
+        if not cwd or not os.path.isdir(cwd):
+            cwd = HOME
+        try:
+            words = shlex.split(cmd, posix=True)
+        except ValueError:
+            words = cmd.split()
+        word = os.path.basename(words[0]) if words else ''
+        if word in INTERACTIVE and os.path.exists('/usr/bin/xterm'):
+            return self.gui(cmd, word, cwd)
+        if word in GUI_CMDS:
+            exe = _which([word])
+            if exe:
+                try:
+                    launch_detached([exe] + words[1:], cwd=cwd)
+                except Exception as e:
+                    return {'ok': False, 'error': 'não foi possível abrir %s: %s' % (word, e)}
+                return {'ok': True, 'cwd': cwd, 'code': 0,
+                        'out': '→ %s aberto no Linux (janela do programa). O Terminal já pode receber outro comando.\n' % word}
+
+        marker = '__MAMUTE_PWD__'
+        # O comando roda no bash de verdade. O printf final devolve o diretório
+        # atual para o Terminal Mamute guardar o "cwd" entre um comando e outro.
+        script = ('cd -- "$1" 2>/dev/null || cd -- "$HOME"\n'
+                  '{ ' + cmd + '\n} 2>&1\n'
+                  '_mamute_rc=$?\n'
+                  'printf "\\n' + marker + '%s__\\n" "$PWD"\n'
+                  'exit $_mamute_rc\n')
+        t0 = time.time()
+        try:
+            p = subprocess.Popen([SHELL, '--noprofile', '--norc', '-c', script, 'mamute-sh', cwd],
+                                 cwd=cwd, env=base_env(), stdin=subprocess.DEVNULL,
+                                 stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+                                 start_new_session=True)
+        except Exception as e:
+            return {'ok': False, 'error': str(e)}
+        timed_out = False
+        try:
+            out, _ = p.communicate(timeout=timeout)
+            code = p.returncode
+        except subprocess.TimeoutExpired:
+            timed_out = True
+            try:
+                os.killpg(p.pid, signal.SIGTERM)
+            except Exception:
+                pass
+            try:
+                out, _ = p.communicate(timeout=3)
+            except Exception:
+                try:
+                    os.killpg(p.pid, signal.SIGKILL)
+                except Exception:
+                    pass
+                out, _ = p.communicate()
+            code = 124
+        text = (out or b'').decode('utf-8', 'replace')
+        newcwd = cwd
+        if marker in text:
+            i = text.rindex(marker)
+            j = text.find('__\n', i + len(marker))
+            if j > 0:
+                newcwd = text[i + len(marker):j].strip() or cwd
+                text = text[:i] + text[j + 3:]
+        if len(text) > MAX_OUT:
+            half = MAX_OUT // 2
+            text = text[:half] + '\n… (saída cortada: %d caracteres) …\n' % len(text) + text[-half:]
+        if timed_out:
+            text += '\n[mamute-shd: tempo esgotado (%ds) — processo encerrado]\n' % int(timeout)
+        return {'ok': True, 'out': text, 'code': code, 'cwd': newcwd,
+                'ms': int((time.time() - t0) * 1000)}
+
+
+def main():
+    try:
+        srv = ThreadingHTTPServer((HOST, PORT), Handler)
+    except OSError as e:
+        print('mamute-shd: não foi possível ouvir em %s:%d: %s' % (HOST, PORT, e), file=sys.stderr, flush=True)
+        sys.exit(1)
+    srv.daemon_threads = True
+    print('mamute-shd: ouvindo em http://%s:%d (usuário %s)' % (HOST, PORT, pwd.getpwuid(os.getuid()).pw_name), flush=True)
+    try:
+        srv.serve_forever()
+    except KeyboardInterrupt:
+        pass
+
+
+if __name__ == '__main__':
+    main()

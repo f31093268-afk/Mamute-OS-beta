@@ -1,21 +1,23 @@
 #!/usr/bin/env bash
 # ============================================================================
-# Mamute OS — ISO ao vivo para notebooks (x86_64)
+# Mamute OS — ISO ao vivo para notebooks (x86_64) com Linux de verdade
 #
-# Gera dist/Mamute-OS-v<VERSAO>-desktop.iso: um Linux ao vivo (Alpine) que
-# inicia direto na interface do Mamute OS em tela cheia (Chromium em quiosque),
-# com abertura com o logo do mamute, papel de parede Mamute e funcionamento
-# offline. Funciona em BIOS (ISOLINUX) e UEFI (GRUB), em CD/DVD ou pendrive.
+# Gera dist/Mamute-OS-v<VERSAO>-desktop.iso: um Debian (Linux real) ao vivo com
+# kernel Linux, userland completo (bash, apt, systemd, NetworkManager, som,
+# firmware de Wi-Fi/vídeo) que inicia direto na interface do Mamute OS em tela
+# cheia. O Terminal Mamute fala com o bash de verdade (ponte mamute-shd em
+# 127.0.0.1:8770). Funciona em BIOS (ISOLINUX) e UEFI (GRUB), em CD/DVD ou
+# pendrive (híbrido, dá para gravar com dd/Rufus/balenaEtcher/Ventoy).
 #
 # Uso:
 #   ./iso/build-iso.sh                  # versão lida do build.sh (VERSION_NAME/CODE)
-#   VERSION=1.6.0 CODE=8 ./iso/build-iso.sh
-#   OUT_DIR=dist ./iso/build-iso.sh
+#   VERSION=2.2.0 CODE=10 ./iso/build-iso.sh
+#   ISO_WORK=/mnt/tmpfs ./iso/build-iso.sh
 #
-# Requisitos (Ubuntu/Debian): xorriso squashfs-tools mtools isolinux syslinux-common
-#   grub-common grub-efi-amd64-bin cpio dosfstools python3 curl, root/sudo e
-#   ~3 GB livres em ISO_WORK (/tmp/mamute-iso-build).
-# Em máquinas arm64 é preciso binfmt (qemu-user-static) para rodar o apk/chroot x86_64.
+# Requisitos (Ubuntu/Debian, como root/sudo): debootstrap xorriso squashfs-tools
+#   mtools dosfstools isolinux syslinux-common syslinux-utils grub-common
+#   grub-efi-amd64-bin cpio zstd python3 (python3-pil para as artes) curl
+#   ~6 GB livres em ISO_WORK (/tmp/mamute-iso-build) e internet.
 # ============================================================================
 set -euo pipefail
 
@@ -28,12 +30,11 @@ CODE="${CODE:-$(sed -n 's/^VERSION_CODE=.*:-\([^}]*\)}.*/\1/p' "$REPO/build.sh" 
 [ -n "$CODE" ] || CODE=1
 GITHUB_REPO="${GITHUB_REPO:-f31093268-afk/Mamute-OS-beta}"
 
-ALPINE_BRANCH="${ALPINE_BRANCH:-v3.25}"
-ALPINE_REL="${ALPINE_REL:-3.25.1}"
-ALPINE_MINIROOTFS_SHA256="${ALPINE_MINIROOTFS_SHA256:-b1382140c8e6c1b83d2aa7a1e2f1ea96d049110e9e75f79ea64af63ec0fa5a53}"
-APK_TOOLS_VER="${APK_TOOLS_VER:-3.0.15-r0}"
-BUSYBOX_STATIC_VER="${BUSYBOX_STATIC_VER:-1.38.0-r13}"
-MIRROR="${ALPINE_MIRROR:-https://dl-cdn.alpinelinux.org/alpine}"
+# Base Linux: Debian estável (trixie = Debian 13, kernel 6.12 LTS).
+SUITE="${SUITE:-trixie}"
+MIRROR="${MIRROR:-http://deb.debian.org/debian}"
+SECURITY_MIRROR="${SECURITY_MIRROR:-http://deb.debian.org/debian-security}"
+ARCH="${ARCH:-amd64}"
 
 WORK="${ISO_WORK:-/tmp/mamute-iso-build}"
 OUT_DIR="${OUT_DIR:-$REPO/dist}"
@@ -45,42 +46,50 @@ if [ "$(id -u)" -ne 0 ]; then SUDO="sudo"; fi
 
 say() { printf '\n\033[1;35m==>\033[0m %s\n' "$*"; }
 
-# Pacotes do sistema ao vivo. Firmware: só o que um notebook usa (vídeo Intel/AMD,
-# Wi-Fi Intel/MediaTek/Realtek/Broadcom, microcódigo AMD). O metapacote
-# linux-firmware completo tem ~885 MB e não cabe num ISO leve.
-PACKAGES="alpine-base linux-lts chromium xorg-server xinit xauth xrandr xset xsetroot openbox \
-xf86-input-libinput xf86-input-evdev xf86-video-vesa xf86-video-fbdev xf86-video-amdgpu xf86-video-intel \
-feh fbida-fbi font-dejavu font-liberation ca-certificates dbus dhcpcd eudev eudev-openrc udev-init-scripts \
-linux-firmware-i915 linux-firmware-xe linux-firmware-amdgpu linux-firmware-radeon linux-firmware-intel \
-linux-firmware-mediatek linux-firmware-rtw89 linux-firmware-rtw88 linux-firmware-rtlwifi linux-firmware-rtl_nic \
-linux-firmware-realtek linux-firmware-brcm linux-firmware-amd-ucode"
+# debootstrap: no PATH (Ubuntu/Debian normal) ou extraído em /opt/debootstrap
+DEBOOTSTRAP="${DEBOOTSTRAP:-}"
+if [ -z "$DEBOOTSTRAP" ]; then
+  if command -v debootstrap >/dev/null 2>&1; then
+    DEBOOTSTRAP="$(command -v debootstrap)"
+  elif [ -x /opt/debootstrap/usr/sbin/debootstrap ]; then
+    DEBOOTSTRAP=/opt/debootstrap/usr/sbin/debootstrap
+    export DEBOOTSTRAP_DIR=/opt/debootstrap/usr/share/debootstrap
+  else
+    echo "ERRO: debootstrap não encontrado (instale com: sudo apt-get install debootstrap)"; exit 1
+  fi
+fi
+
+# Pacotes do sistema ao vivo (Linux real: kernel, Xorg, Chromium, bash, rede, som).
+PACKAGES="systemd systemd-sysv udev dbus linux-image-amd64 \
+console-setup keyboard-configuration locales tzdata \
+bash bash-completion coreutils less nano vim-tiny procps psmisc file tree htop sudo passwd \
+xserver-xorg-core xserver-xorg-input-libinput xserver-xorg-video-fbdev xserver-xorg-video-vesa \
+xinit xauth x11-xserver-utils x11-utils xterm openbox feh fbida \
+chromium fonts-dejavu-core fonts-liberation2 fonts-noto-color-emoji \
+network-manager wpasupplicant rfkill iw iproute2 iputils-ping dnsutils curl wget \
+firmware-iwlwifi firmware-realtek firmware-atheros firmware-brcm80211 firmware-mediatek firmware-misc-nonfree \
+alsa-utils pipewire pipewire-pulse wireplumber \
+python3 busybox-static usbutils pciutils ntfs-3g exfatprogs dosfstools polkitd dbus-x11"
+
+# Aplicativos do desktop Linux de verdade (conjunto do Linux Mint): navegador
+# Firefox, LibreOffice, Thunderbird, GIMP, VLC, Nemo, editores e utilitários.
+# Entram só os que existirem nesta versão do Debian (lista filtrada no build).
+APPS="libreoffice-writer libreoffice-calc libreoffice-impress libreoffice-gtk3 \
+thunderbird gimp vlc nemo xed xreader pix galculator gnome-system-monitor \
+gnome-terminal file-roller timeshift"
+if [ "${WITH_MINT_APPS:-1}" != "1" ]; then APPS=""; fi
 
 mkdir -p "$WORK" "$OUT_DIR"
 WORK="$(cd "$WORK" && pwd)"
 
-# ------------------------------------------------------------------ 1. downloads
-say "Baixando Alpine $ALPINE_REL ($ALPINE_BRANCH) e ferramentas"
-mkdir -p "$WORK/dl"
-cd "$WORK/dl"
-if [ ! -f "alpine-minirootfs-${ALPINE_REL}-x86_64.tar.gz" ]; then
-  curl -fsSL -o "alpine-minirootfs-${ALPINE_REL}-x86_64.tar.gz" \
-    "$MIRROR/$ALPINE_BRANCH/releases/x86_64/alpine-minirootfs-${ALPINE_REL}-x86_64.tar.gz"
-fi
-echo "${ALPINE_MINIROOTFS_SHA256}  alpine-minirootfs-${ALPINE_REL}-x86_64.tar.gz" | sha256sum -c - >/dev/null
-[ -f "apk-tools-static-${APK_TOOLS_VER}.apk" ] || curl -fsSL -o "apk-tools-static-${APK_TOOLS_VER}.apk" \
-  "$MIRROR/$ALPINE_BRANCH/main/x86_64/apk-tools-static-${APK_TOOLS_VER}.apk"
-[ -f "busybox-static-${BUSYBOX_STATIC_VER}.apk" ] || curl -fsSL -o "busybox-static-${BUSYBOX_STATIC_VER}.apk" \
-  "$MIRROR/$ALPINE_BRANCH/main/x86_64/busybox-static-${BUSYBOX_STATIC_VER}.apk"
-rm -rf apkst bbstatic && mkdir -p apkst bbstatic
-tar -xzf "apk-tools-static-${APK_TOOLS_VER}.apk" -C apkst 2>/dev/null || true
-tar -xzf "busybox-static-${BUSYBOX_STATIC_VER}.apk" -C bbstatic 2>/dev/null || true
-APK="$WORK/dl/apkst/sbin/apk.static"
-BUSYBOX_STATIC="$WORK/dl/bbstatic/bin/busybox.static"
-[ -x "$APK" ] || { echo "ERRO: apk.static não encontrado"; exit 1; }
-[ -x "$BUSYBOX_STATIC" ] || { echo "ERRO: busybox.static não encontrado"; exit 1; }
-chmod +x "$APK" "$BUSYBOX_STATIC" 2>/dev/null || true
+cleanup_mounts() {
+  for m in dev/pts dev sys proc; do
+    if mountpoint -q "$ROOTFS/$m" 2>/dev/null; then $SUDO umount "$ROOTFS/$m" 2>/dev/null || $SUDO umount -l "$ROOTFS/$m" 2>/dev/null || true; fi
+  done
+}
+trap cleanup_mounts EXIT
 
-# ------------------------------------------------------------------ 2. artes
+# ------------------------------------------------------------------ 1. artes
 say "Gerando artes de abertura (versão $VERSION)"
 ART="$WORK/art"
 mkdir -p "$ART"
@@ -91,33 +100,104 @@ else
   cp -a "$HERE/art/." "$ART/"
 fi
 
-# ------------------------------------------------------------------ 3. rootfs
-say "Montando o sistema ao vivo (rootfs Alpine + Chromium + Xorg)"
+# ------------------------------------------------------------------ 2. rootfs Debian
+say "Montando o sistema ao vivo (Debian $SUITE $ARCH — debootstrap)"
 ROOTFS="$WORK/rootfs"
 if [ "${REUSE_ROOTFS:-0}" = "1" ] && [ -x "$ROOTFS/usr/bin/chromium" ] && [ -d "$ROOTFS/lib/modules" ]; then
-  # Reaproveita um rootfs já instalado (útil para rebuilds rápidos/offline).
   say "Reutilizando o rootfs existente em $ROOTFS (REUSE_ROOTFS=1)"
 else
   $SUDO rm -rf "$ROOTFS"
   $SUDO mkdir -p "$ROOTFS"
-  $SUDO tar -xzf "$WORK/dl/alpine-minirootfs-${ALPINE_REL}-x86_64.tar.gz" -C "$ROOTFS"
-  $SUDO cp /etc/resolv.conf "$ROOTFS/etc/resolv.conf"
-  $SUDO "$APK" --root "$ROOTFS" --arch x86_64 \
-    --repository "$MIRROR/$ALPINE_BRANCH/main" \
-    --repository "$MIRROR/$ALPINE_BRANCH/community" \
-    --no-cache add $PACKAGES
-fi
-$SUDO rm -rf "$ROOTFS"/usr/share/man "$ROOTFS"/usr/share/doc "$ROOTFS"/usr/share/info "$ROOTFS"/var/cache/apk/* 2>/dev/null || true
+  # debootstrap antigo (ex.: Ubuntu 24.04) ainda não conhece o script "trixie":
+  # o do bookworm serve (o restante vem dos próprios pacotes do Debian).
+  DB_SCRIPTS="${DEBOOTSTRAP_DIR:-/usr/share/debootstrap}/scripts"
+  if [ ! -f "$DB_SCRIPTS/$SUITE" ] && [ -f "$DB_SCRIPTS/bookworm" ]; then
+    $SUDO cp "$DB_SCRIPTS/bookworm" "$DB_SCRIPTS/$SUITE"
+  fi
+  $SUDO env DEBOOTSTRAP_DIR="${DEBOOTSTRAP_DIR:-}" "$DEBOOTSTRAP" --arch="$ARCH" --variant=minbase \
+    --components=main,contrib,non-free-firmware \
+    --include=ca-certificates,locales,tzdata \
+    "$SUITE" "$ROOTFS" "$MIRROR"
 
+  $SUDO cp /etc/resolv.conf "$ROOTFS/etc/resolv.conf"
+  $SUDO mount -t proc proc "$ROOTFS/proc"
+  $SUDO mount --bind /sys "$ROOTFS/sys"
+  $SUDO mount --bind /dev "$ROOTFS/dev"
+  $SUDO mount --bind /dev/pts "$ROOTFS/dev/pts"
+  # Em máquinas arm64 rodando o debootstrap x86_64 via qemu-user algum postinst
+  # pode falhar de forma intermitente; repetir o dpkg --configure -a resolve.
+  for i in 1 2 3; do
+    $SUDO chroot "$ROOTFS" dpkg --configure -a >/dev/null 2>&1 && break
+  done
+
+  # Respostas prontas para teclado pt-BR, idioma e fuso (instalação não interativa)
+  $SUDO tee "$ROOTFS/tmp/preseed.cfg" >/dev/null <<'EOF'
+locales locales/default_environment_locale select pt_BR.UTF-8
+locales locales/locales_to_be_generated multiselect pt_BR.UTF-8 UTF-8, en_US.UTF-8 UTF-8
+keyboard-configuration keyboard-configuration/layoutcode string br
+keyboard-configuration keyboard-configuration/variantcode string nodeadkeys
+keyboard-configuration keyboard-configuration/xkb-keymap select br
+keyboard-configuration keyboard-configuration/modelcode string pc105
+console-setup console-setup/charmap47 select UTF-8
+console-setup console-setup/fontface47 select Fixed
+tzdata tzdata/Areas select America
+tzdata tzdata/Zones/America select Sao_Paulo
+EOF
+  $SUDO chroot "$ROOTFS" debconf-set-selections /tmp/preseed.cfg
+
+  # Instala um conjunto de pacotes com até 3 tentativas (e dpkg --configure -a entre elas).
+  apt_install() {
+    local pkgs="$1" log="$2" try
+    [ -n "$pkgs" ] || return 0
+    for try in 1 2 3; do
+      if $SUDO env DEBIAN_FRONTEND=noninteractive LC_ALL=C.UTF-8 \
+        chroot "$ROOTFS" apt-get install -y --no-install-recommends --no-install-suggests \
+        -o Dpkg::Options::=--force-confdef -o Dpkg::Options::=--force-confold \
+        -o Acquire::Languages=none -o Acquire::Retries=3 $pkgs >>"$log" 2>&1; then
+        return 0
+      fi
+      echo "  (apt: tentativa $try falhou; repetindo dpkg --configure -a)"
+      $SUDO chroot "$ROOTFS" dpkg --configure -a >>"$log" 2>&1 || true
+    done
+    return 1
+  }
+
+  say "Instalando os pacotes (Chromium, Xorg, kernel, rede, som, firmware)"
+  apt_install "$PACKAGES" "$WORK/apt-install.log" || { tail -40 "$WORK/apt-install.log"; echo "ERRO: falha no apt-get install"; exit 1; }
+
+  # Aplicativos do desktop Linux (Firefox, LibreOffice, Thunderbird, GIMP, VLC, Nemo…)
+  APPS_OK=""
+  APPS_SKIP=""
+  FF=""
+  if $SUDO chroot "$ROOTFS" apt-cache show firefox-esr >/dev/null 2>&1; then FF="firefox-esr"
+  elif $SUDO chroot "$ROOTFS" apt-cache show firefox >/dev/null 2>&1; then FF="firefox"; fi
+  for p in $APPS $FF; do
+    if $SUDO chroot "$ROOTFS" apt-cache show "$p" >/dev/null 2>&1; then APPS_OK="$APPS_OK $p"; else APPS_SKIP="$APPS_SKIP $p"; fi
+  done
+  [ -n "$APPS_SKIP" ] && echo "  apps ausentes nesta versão do Debian (ignorados):$APPS_SKIP"
+  say "Instalando os aplicativos do desktop Linux:$APPS_OK"
+  apt_install "$APPS_OK" "$WORK/apt-apps.log" || { tail -40 "$WORK/apt-apps.log"; echo "ERRO: falha ao instalar os aplicativos"; exit 1; }
+
+  # Espaço: sem documentação, manuais, listas do apt nem .deb guardados
+  $SUDO rm -rf "$ROOTFS"/usr/share/doc/* "$ROOTFS"/usr/share/man/* "$ROOTFS"/usr/share/info/* \
+    "$ROOTFS"/var/lib/apt/lists/* "$ROOTFS"/var/cache/apt/archives/*.deb "$ROOTFS"/var/cache/apt/*.bin \
+    2>/dev/null || true
+  # traduções: só português e inglês (o resto só ocuparia espaço)
+  find "$ROOTFS/usr/share/locale" -mindepth 1 -maxdepth 1 -type d ! -name 'pt*' ! -name 'en*' -exec $SUDO rm -rf {} + 2>/dev/null || true
+  cleanup_mounts
+  $SUDO rm -f "$ROOTFS/etc/resolv.conf"
+fi
+
+# ------------------------------------------------------------------ 3. Mamute OS dentro do rootfs
 say "Copiando o Mamute OS para dentro do ISO"
 $SUDO cp -a "$HERE/overlay/." "$ROOTFS/"
 $SUDO rm -rf "$ROOTFS/opt/mamute"
 $SUDO mkdir -p "$ROOTFS/opt/mamute"
 $SUDO cp -a "$REPO/app/src/main/assets/mac/." "$ROOTFS/opt/mamute/"
 
-# Ajustes só na cópia do ISO: carrega js/iso.js e troca o texto "Android" do
-# Atualizar por "ISO" (o app do repositório não é alterado).
-$SUDO python3 - "$ROOTFS/opt/mamute" "$VERSION" "$CODE" "$HERE/overlay/usr/local/share/mamute/iso.js" <<'PY'
+# Ajustes só na cópia do ISO: carrega js/iso.js (modo desktop), js/linux.js
+# (Terminal Mamute → bash real) e troca o texto "Android" do Atualizar por "ISO".
+$SUDO python3 - "$ROOTFS/opt/mamute" "$VERSION" "$CODE" "$HERE/overlay/usr/local/share/mamute/iso.js" "$HERE/overlay/usr/local/share/mamute/linux-apps.js" <<'PY'
 import pathlib, sys
 app = pathlib.Path(sys.argv[1]); version, code, iso_src = sys.argv[2], sys.argv[3], sys.argv[4]
 src = pathlib.Path(iso_src).read_text(encoding='utf-8')
@@ -133,7 +213,37 @@ if 'js/iso.js' not in idx:
         idx = idx.replace('</body>', '<script src="js/iso.js"></script>\n</body>', 1)
     else:
         raise SystemExit('index.html: ponto para inserir js/iso.js não encontrado')
-    (app / 'index.html').write_text(idx, encoding='utf-8')
+# Terminal Mamute → bash real (js/linux.js). Se o app já traz o script, não mexe.
+if (app / 'js' / 'linux.js').exists() and 'js/linux.js' not in idx:
+    for tag in ('<script src="js/apps/terminal.js"></script>', '<script src="js/shell.js"></script>'):
+        if tag in idx:
+            idx = idx.replace(tag, '<script src="js/linux.js"></script>\n' + tag, 1)
+            break
+    else:
+        idx = idx.replace('</body>', '<script src="js/linux.js"></script>\n</body>', 1)
+
+# App "Linux Mamute" (só no ISO): lista e abre os programas reais do Linux
+# (Firefox, LibreOffice, Thunderbird, GIMP, VLC, Nemo…) e entra no Dock.
+lx_src = pathlib.Path(sys.argv[5]) if len(sys.argv) > 5 else None
+if lx_src and lx_src.exists():
+    (app / 'js' / 'linux-apps.js').write_text(lx_src.read_text(encoding='utf-8'), encoding='utf-8')
+    if 'js/linux-apps.js' not in idx:
+        idx = idx.replace('</body>', '<script src="js/linux-apps.js"></script>\n</body>', 1)
+    desk = app / 'js' / 'desktop.js'
+    if desk.exists():
+        d = desk.read_text(encoding='utf-8')
+        if 'DOCK_APPS' in d and "'linux'" not in d.split('DOCK_APPS', 1)[1].split(']', 1)[0]:
+            head, rest = d.split('DOCK_APPS', 1)
+            arr, tail = rest.split(']', 1)
+            arr = arr.replace("'store'", "'store', 'linux'", 1)
+            d = head + 'DOCK_APPS' + arr + ']' + tail
+            if 'LP_ORDER' in d and "'linux'" not in d.split('LP_ORDER', 1)[1].split(']', 1)[0]:
+                h2, r2 = d.split('LP_ORDER', 1)
+                a2, t2 = r2.split(']', 1)
+                a2 = a2.replace("'launchpad'", "'launchpad', 'linux'", 1)
+                d = h2 + 'LP_ORDER' + a2 + ']' + t2
+            desk.write_text(d, encoding='utf-8')
+(app / 'index.html').write_text(idx, encoding='utf-8')
 
 up = app / 'js' / 'apps' / 'update.js'
 t = up.read_text(encoding='utf-8')
@@ -161,16 +271,24 @@ PY
 $SUDO mkdir -p "$ROOTFS/usr/local/share/mamute/splash"
 $SUDO cp "$ART"/splash-*.png "$ROOTFS/usr/local/share/mamute/splash/"
 $SUDO cp "$REPO/app/src/main/assets/mac/img/wall-mar.jpg" "$ROOTFS/usr/local/share/mamute/wallpaper.jpg"
-# legível pelo usuário mamute (papel de parede é aberto pelo feh, iso.js pelo Chromium)
 $SUDO chmod -R a+rX "$ROOTFS/usr/local/share/mamute"
+$SUDO chmod 755 "$ROOTFS"/usr/local/bin/* 2>/dev/null || true
 $SUDO cp "$HERE/rootfs-setup.sh" "$ROOTFS/setup-rootfs.sh"
-$SUDO env MAMUTE_VERSION="$VERSION" MAMUTE_REPO="$GITHUB_REPO" chroot "$ROOTFS" /bin/sh /setup-rootfs.sh
+$SUDO env MAMUTE_VERSION="$VERSION" MAMUTE_REPO="$GITHUB_REPO" MAMUTE_SUITE="$SUITE" MAMUTE_ARCH="$ARCH" \
+  chroot "$ROOTFS" /bin/bash /setup-rootfs.sh
 $SUDO rm -f "$ROOTFS/setup-rootfs.sh" "$ROOTFS/etc/resolv.conf"
 
 # ------------------------------------------------------------------ 4. kernel + initramfs
 say "Preparando kernel e initramfs"
 KVER="$(ls "$ROOTFS/lib/modules" | head -1)"
 [ -n "$KVER" ] || { echo "ERRO: módulos do kernel não encontrados"; exit 1; }
+KIMG=""
+for p in "$ROOTFS"/boot/vmlinuz-"$KVER" "$ROOTFS"/boot/vmlinuz-*-"$ARCH"; do [ -f "$p" ] && KIMG="$p" && break; done
+[ -n "$KIMG" ] || { echo "ERRO: kernel (vmlinuz) não encontrado em $ROOTFS/boot"; exit 1; }
+BUSYBOX_STATIC="$ROOTFS/bin/busybox"
+[ -x "$BUSYBOX_STATIC" ] || BUSYBOX_STATIC="$(command -v busybox || true)"
+[ -x "$BUSYBOX_STATIC" ] || { echo "ERRO: busybox estático não encontrado"; exit 1; }
+
 ISO_ROOT="$WORK/isoroot"
 KEEP_SQ=""
 if [ "${REUSE_SQUASHFS:-0}" = "1" ] && [ -s "$ISO_ROOT/mamute/rootfs.squashfs" ]; then
@@ -184,7 +302,8 @@ if [ -n "$KEEP_SQ" ]; then
   $SUDO mv "$KEEP_SQ" "$ISO_ROOT/mamute/rootfs.squashfs"
   $SUDO chown "$(id -u):$(id -g)" "$ISO_ROOT/mamute/rootfs.squashfs"
 fi
-$SUDO cp "$ROOTFS/boot/vmlinuz-lts" "$ISO_ROOT/boot/vmlinuz-lts"
+cp "$KIMG" "$ISO_ROOT/boot/vmlinuz"
+[ "$ARCH" = "amd64" ] && cp "$KIMG" "$ISO_ROOT/boot/vmlinuz-lts" || true
 
 INITRD="$WORK/initramfs"
 $SUDO rm -rf "$INITRD"
@@ -195,8 +314,8 @@ cp "$HERE/initramfs-init" "$INITRD/init"
 chmod 755 "$INITRD/init"
 python3 - "$ROOTFS" "$KVER" "$INITRD" squashfs overlay loop isofs cdrom sr_mod sd_mod ahci libahci libata ata_piix ata_generic \
   pata_acpi usb-storage uas xhci-pci xhci-hcd ehci-pci ehci-hcd ohci-pci ohci-hcd uhci-hcd virtio_blk virtio_scsi \
-  virtio_pci usbcore scsi_mod <<'PY'
-import gzip, os, shutil, sys
+  virtio_pci usbcore scsi_mod nvme nvme_core hid_generic usbhid <<'PY'
+import gzip, lzma, os, shutil, subprocess, sys
 root, kver, out = sys.argv[1], sys.argv[2], sys.argv[3]
 names = sys.argv[4:]
 mdir = os.path.join(root, 'lib/modules', kver)
@@ -214,7 +333,6 @@ def modname(p):
         if b.endswith(suf): return b[:-len(suf)].replace('-', '_')
     return b.replace('-', '_')
 byname = {modname(p): p for p in dep}
-# também procura módulos que não estejam no modules.dep
 if not dep:
     for dp, _, fs in os.walk(os.path.join(mdir, 'kernel')):
         for f in fs:
@@ -237,17 +355,26 @@ lines = []
 for p in want:
     src = os.path.join(mdir, p)
     if not os.path.exists(src): continue
-    rel = p[:-3] if p.endswith('.gz') else p
+    rel = p
+    for suf in ('.gz', '.zst', '.xz'):
+        if rel.endswith(suf): rel = rel[:-len(suf)]
     dst = os.path.join(outdir, rel)
     os.makedirs(os.path.dirname(dst), exist_ok=True)
     if p.endswith('.gz'):
         with gzip.open(src, 'rb') as fi, open(dst, 'wb') as fo: shutil.copyfileobj(fi, fo)
-    elif p.endswith(('.zst', '.xz')):
-        missing.append(p + ' (comprimido não suportado)'); continue
+    elif p.endswith('.xz'):
+        with lzma.open(src, 'rb') as fi, open(dst, 'wb') as fo: shutil.copyfileobj(fi, fo)
+    elif p.endswith('.zst'):
+        if not shutil.which('zstd'):
+            missing.append(p + ' (zstd ausente no host)'); continue
+        with open(dst, 'wb') as fo:
+            subprocess.run(['zstd', '-dc', src], stdout=fo, check=True)
     else:
         shutil.copyfile(src, dst)
-    # mantém as dependências (libata, scsi_mod...) para o modprobe carregar na ordem certa
-    deps = [d[:-3] if d.endswith('.gz') else d for d in dep.get(p, [])]
+    deps = [d for d in dep.get(p, [])]
+    for i, d in enumerate(deps):
+        for suf in ('.gz', '.zst', '.xz'):
+            if d.endswith(suf): deps[i] = d[:-len(suf)]
     lines.append(rel + ': ' + ' '.join(deps))
 open(os.path.join(outdir, 'modules.dep'), 'w').write('\n'.join(lines) + '\n')
 print('  initramfs: %d módulos copiados' % len(lines))
@@ -268,7 +395,7 @@ else
 fi
 $SUDO chmod 644 "$ISO_ROOT/mamute/rootfs.squashfs"
 printf '%s\n' "$VERSION" > "$ISO_ROOT/mamute/VERSION"
-printf 'Mamute OS %s — ISO ao vivo para notebooks (x86_64)\n' "$VERSION" > "$ISO_ROOT/.mamute-release"
+printf 'Mamute OS %s — ISO ao vivo para notebooks (Linux Debian %s, %s)\n' "$VERSION" "$SUITE" "$ARCH" > "$ISO_ROOT/.mamute-release"
 
 # ------------------------------------------------------------------ 6. bootloaders
 say "Montando os menus de boot (ISOLINUX/BIOS + GRUB/UEFI)"
@@ -308,7 +435,15 @@ sed -e "s/@VERSION@/$VERSION/g" -e "s/@TIMEOUT@/$BOOT_TIMEOUT/g" "$HERE/boot/gru
 # O UEFI carrega o EFI a partir da imagem efi.img, entao o GRUB nao acha sozinho o
 # /boot/grub/grub.cfg que esta no CD. O early.cfg vai embutido no BOOTX64.EFI (-c) e
 # procura o CD pelo arquivo /boot/grub/grub.cfg, carregando o menu completo dele.
-GRUB_MODS="part_gpt part_msdos fat iso9660 normal search search_fs_file search_fs_uuid search_label configfile linux echo test all_video video video_fb efi_gop efi_uga gfxterm gfxmenu png font boot chain halt reboot serial terminal loopback minicmd ext2"
+# Só entram os módulos que existem nesta versão do GRUB (o grub-efi-amd64-bin do
+# Ubuntu, por exemplo, não traz efi_uga.mod — era isso que quebrava o build no CI).
+GRUB_MODS_WANT="part_gpt part_msdos fat iso9660 normal search search_fs_file search_fs_uuid search_label configfile linux echo test all_video video video_fb efi_gop efi_uga gfxterm gfxmenu png font boot chain halt reboot serial terminal loopback minicmd ext2"
+GRUB_MODS=""
+GRUB_SKIP=""
+for m in $GRUB_MODS_WANT; do
+  if [ -f "$GRUB_MODULES_DIR/$m.mod" ]; then GRUB_MODS="$GRUB_MODS $m"; else GRUB_SKIP="$GRUB_SKIP $m"; fi
+done
+[ -n "$GRUB_SKIP" ] && echo "  GRUB: módulos ausentes nesta versão (ignorados):$GRUB_SKIP"
 grub-mkimage -O x86_64-efi -d "$GRUB_MODULES_DIR" -p /boot/grub -c "$HERE/boot/grub/early.cfg" \
   -o "$ISO_ROOT/EFI/BOOT/BOOTX64.EFI" $GRUB_MODS
 EFI_IMG="$ISO_ROOT/boot/efi.img"
@@ -334,13 +469,14 @@ xorriso -as mkisofs \
 
 ( cd "$OUT_DIR" && sha256sum "$ISO_NAME" > "$ISO_NAME.sha256" )
 SIZE="$(du -h "$OUT_DIR/$ISO_NAME" | cut -f1)"
+BYTES="$(stat -c %s "$OUT_DIR/$ISO_NAME")"
 SHA="$(cut -d' ' -f1 "$OUT_DIR/$ISO_NAME.sha256")"
 
 say "Pronto!"
 echo "  Arquivo : $OUT_DIR/$ISO_NAME"
-echo "  Tamanho : $SIZE"
+echo "  Tamanho : $SIZE ($BYTES bytes)"
 echo "  SHA-256 : $SHA"
-echo "  Kernel  : $KVER"
+echo "  Kernel  : $KVER (Debian $SUITE, $ARCH)"
 echo
 echo "  Gravar num pendrive:  sudo dd if=$OUT_DIR/$ISO_NAME of=/dev/sdX bs=4M status=progress oflag=sync"
 echo "  Testar no QEMU:       qemu-system-x86_64 -m 2048 -cdrom $OUT_DIR/$ISO_NAME"

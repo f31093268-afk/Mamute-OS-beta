@@ -1,0 +1,4 @@
+// Mamute OS (ISO ao vivo): o usuário da sessão pode gerenciar rede, som e disco.
+polkit.addRule(function(action, subject) {
+  if (subject.user == "mamute") { return polkit.Result.YES; }
+});

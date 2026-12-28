@@ -1,57 +1,77 @@
-name: ISO para notebooks (Mamute OS)
+name: ISO para notebooks (Mamute OS — Linux Debian)
 
 # Toda versão nova publicada (Release) ganha automaticamente o ISO ao vivo para
-# notebooks/laptops, ao lado do APK. Também dá para gerar/refazer o ISO de uma
-# Release que já existe rodando o workflow à mão (Actions > Run workflow).
+# notebooks/laptops, ao lado do APK. O build roda aqui no GitHub Actions (o
+# runner tem espaço de sobra), usando os scripts da branch main e o app da tag
+# da Release. Também dá para gerar/refazer o ISO de uma Release que já existe
+# rodando o workflow à mão (Actions > Run workflow).
 on:
   release:
     types: [published]
   workflow_dispatch:
     inputs:
       tag:
-        description: "Tag da Release que vai receber o ISO (ex.: v1.5.0)"
-        required: true
+        description: "Tag da Release que vai receber o ISO (ex.: v2.2.0; vazio = última Release)"
+        required: false
         type: string
 
 permissions:
   contents: write
 
 concurrency:
-  group: iso-${{ github.event.release.tag_name || inputs.tag }}
+  group: iso-${{ github.event.release.tag_name || inputs.tag || 'latest' }}
   cancel-in-progress: false
 
 jobs:
   iso:
-    name: Gerar e anexar o ISO
+    name: Gerar e anexar o ISO (Linux Debian, x86_64)
     runs-on: ubuntu-latest
-    timeout-minutes: 90
+    timeout-minutes: 150
     env:
-      TAG: ${{ github.event.release.tag_name || inputs.tag }}
       GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
     steps:
-      - name: Baixar o código da versão
+      - name: Baixar os scripts de build (branch main)
         uses: actions/checkout@v4
         with:
-          ref: ${{ github.event.release.tag_name || inputs.tag }}
+          ref: main
           fetch-depth: 0
+
+      - name: Descobrir a tag da Release
+        id: tag
+        run: |
+          TAG="${{ github.event.release.tag_name || inputs.tag }}"
+          if [ -z "$TAG" ]; then
+            TAG="$(gh release view --json tagName -q .tagName --repo "$GITHUB_REPOSITORY")"
+          fi
+          echo "tag=$TAG" >> "$GITHUB_OUTPUT"
+          echo "Tag: $TAG"
+
+      - name: Pegar o app e a versão da tag (o ISO é daquela versão)
+        run: |
+          TAG="${{ steps.tag.outputs.tag }}"
+          git fetch --depth 1 origin "+refs/tags/$TAG:refs/tags/$TAG" || git fetch origin "+refs/tags/$TAG:refs/tags/$TAG"
+          git checkout "$TAG" -- app/src/main/assets/mac build.sh
+          git status --short | head -20
 
       - name: Instalar ferramentas do ISO
         run: |
           sudo apt-get update -qq
           sudo apt-get install -y -qq --no-install-recommends \
             xorriso squashfs-tools mtools isolinux syslinux-common syslinux-utils \
-            grub-common grub-efi-amd64-bin cpio dosfstools python3-pil curl ca-certificates
+            grub-common grub-efi-amd64-bin cpio dosfstools python3-pil curl ca-certificates \
+            debootstrap zstd
+          debootstrap --version
 
       - name: Descobrir a versão da tag
         id: ver
         run: |
-          V="${TAG#v}"
+          V="${{ steps.tag.outputs.tag }}"; V="${V#v}"
           CODE="$(sed -n 's/^VERSION_CODE=.*:-\([^}]*\)}.*/\1/p' build.sh | head -1)"
           echo "version=$V" >> "$GITHUB_OUTPUT"
           echo "code=${CODE:-1}" >> "$GITHUB_OUTPUT"
           echo "Versão do ISO: $V (build ${CODE:-1})"
 
-      - name: Gerar o ISO (iso/build-iso.sh)
+      - name: Gerar o ISO (iso/build-iso.sh — Debian trixie ao vivo)
         env:
           VERSION: ${{ steps.ver.outputs.version }}
           CODE: ${{ steps.ver.outputs.code }}
@@ -71,12 +91,13 @@ jobs:
           xorriso -indev "$ISO" -find / -type f -exec lsdl 2>/dev/null | grep -E "vmlinuz|initramfs|rootfs.squashfs|isolinux.bin|BOOTX64" || true
           echo "size_mb=$MB" >> "$GITHUB_OUTPUT"
           echo "sha256=$SHA" >> "$GITHUB_OUTPUT"
-          echo "### Mamute OS $V — ISO para notebooks" >> "$GITHUB_STEP_SUMMARY"
+          echo "### Mamute OS $V — ISO para notebooks (Linux Debian)" >> "$GITHUB_STEP_SUMMARY"
           echo "- Arquivo: \`Mamute-OS-v${V}-desktop.iso\` (${MB} MB)" >> "$GITHUB_STEP_SUMMARY"
           echo "- SHA-256: \`${SHA}\`" >> "$GITHUB_STEP_SUMMARY"
 
       - name: Anexar o ISO à Release
         run: |
+          TAG="${{ steps.tag.outputs.tag }}"
           V="${{ steps.ver.outputs.version }}"
           gh release upload "$TAG" \
             "dist/Mamute-OS-v${V}-desktop.iso" \
@@ -85,6 +106,7 @@ jobs:
 
       - name: Atualizar as notas da Release com tamanho e SHA-256
         env:
+          TAG: ${{ steps.tag.outputs.tag }}
           VERSION: ${{ steps.ver.outputs.version }}
           SIZE_MB: ${{ steps.iso.outputs.size_mb }}
           SHA256: ${{ steps.iso.outputs.sha256 }}
@@ -100,12 +122,13 @@ jobs:
           url = f'https://github.com/{os.environ["GITHUB_REPOSITORY"]}/releases/download/{tag}/{name}'
           block = f"""
           <!-- mamute-iso:inicio -->
-          ## 💿 Versão para notebooks (ISO ao vivo, x86_64)
+          ## 💿 Versão para notebooks (ISO ao vivo, Linux de verdade, x86_64)
 
           **[Baixar {name}]({url})** · {size} MB · SHA-256: `{sha}`
 
-          - Inicia direto na interface do Mamute OS em tela cheia (Linux Alpine ao vivo, Chromium em quiosque), com abertura do mamute, papel de parede Mamute e funcionamento offline.
-          - Funciona em **BIOS** e **UEFI**, em CD/DVD ou pendrive.
+          - Base **Debian 13 (trixie) ao vivo**: kernel Linux real, bash, apt, systemd, NetworkManager (Wi-Fi/cabo), PipeWire (som) e firmware de vídeo/Wi-Fi. Inicia direto na interface do Mamute OS em tela cheia (Chromium em quiosque), com abertura do mamute, papel de parede Mamute e funcionamento offline.
+          - **Terminal Mamute com bash de verdade:** os comandos rodam no Linux real (a ponte `mamute-shd` escuta só em 127.0.0.1:8770). Programas interativos (nano, htop, top, vim, less, man, tmux…) abrem numa janela xterm com pty. O terminal interno do Mamute continua funcionando.
+          - Funciona em **BIOS** e **UEFI**, em CD/DVD ou pendrive (imagem híbrida).
           - **Gravar num pendrive:** `sudo dd if={name} of=/dev/sdX bs=4M status=progress oflag=sync` (ou Rufus, balenaEtcher, Ventoy).
           - **Testar sem gravar:** `qemu-system-x86_64 -m 2048 -cdrom {name}`
           - **No Mamute OS (modo ISO):** Ajustes › Atualizar baixa o ISO da versão mais nova para a pasta Downloads.

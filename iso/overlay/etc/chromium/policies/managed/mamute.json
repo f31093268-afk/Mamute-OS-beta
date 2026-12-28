@@ -1,0 +1,12 @@
+{
+  "HomepageLocation": "file:///opt/mamute/index.html",
+  "ShowHomeButton": false,
+  "TranslateEnabled": false,
+  "BrowserSignin": 0,
+  "MetricsReportingEnabled": false,
+  "DefaultBrowserSettingEnabled": false,
+  "PromptForDownload": false,
+  "DownloadDirectory": "/home/mamute/Downloads",
+  "BackgroundModeEnabled": false,
+  "ComponentUpdatesEnabled": false
+}

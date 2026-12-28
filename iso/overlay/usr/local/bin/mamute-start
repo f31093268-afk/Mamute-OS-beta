@@ -1,15 +1,18 @@
 #!/bin/sh
-# Mamute OS — modo ISO (ao vivo): abre a sessão gráfica na tela tty1.
-# Roda como root a partir do /etc/inittab e entrega o X ao usuário "mamute".
+# Mamute OS — sessão gráfica (roda como o usuário mamute, login automático no tty1).
+# Sobe a abertura do mamute e entrega o X ao quiosque (mamute-kiosk).
 export HOME=/home/mamute
-export XDG_RUNTIME_DIR=/run/user/1000
 export LANG=pt_BR.UTF-8
-mkdir -p "$HOME/Downloads" "$HOME/Documentos" "$HOME/Imagens" "$HOME/Música" "$HOME/Vídeos" "$HOME/.config" "$HOME/.cache" "$XDG_RUNTIME_DIR"
-chown -R mamute:mamute "$HOME" "$XDG_RUNTIME_DIR"
-chmod 700 "$XDG_RUNTIME_DIR"
-# Redesenha a abertura do Mamute agora que este terminal (tty1) é o da vez:
-# o console do boot pode ter apagado a primeira pintura. O mamute-kiosk encerra o fbi.
+export XDG_RUNTIME_DIR="/run/user/$(id -u)"
+export XDG_SESSION_TYPE=x11
+mkdir -p "$HOME/Downloads" "$HOME/Documentos" "$HOME/Imagens" "$HOME/Música" "$HOME/Vídeos" "$HOME/.config" "$HOME/.cache"
+if [ ! -d "$XDG_RUNTIME_DIR" ]; then mkdir -p "$XDG_RUNTIME_DIR" && chmod 700 "$XDG_RUNTIME_DIR"; fi
+# Barramento D-Bus da sessão: os programas gráficos do Linux (GNOME Terminal,
+# Nemo, LibreOffice…) usam; a ponte mamute-shd lê o endereço deste arquivo.
+if [ -z "$DBUS_SESSION_BUS_ADDRESS" ] && [ -x /usr/bin/dbus-launch ]; then
+  eval "$(dbus-launch --sh-syntax)"
+  printf '%s' "$DBUS_SESSION_BUS_ADDRESS" > "$XDG_RUNTIME_DIR/mamute-dbus"
+  export DBUS_SESSION_BUS_ADDRESS
+fi
 /usr/local/bin/mamute-splash >/dev/null 2>&1 &
-# A saída do Xorg vai para /tmp/xorg.log (não para a tela): assim a abertura
-# do Mamute continua à vista até a interface gráfica assumir o vídeo.
-exec su mamute -s /bin/sh -c 'exec startx /usr/local/bin/mamute-kiosk -- :0 vt1 -keeptty -nolisten tcp -logfile /tmp/xorg.log >/dev/null 2>&1'
+exec startx /usr/local/bin/mamute-kiosk -- :0 vt1 -keeptty -nolisten tcp -logfile /tmp/xorg.log

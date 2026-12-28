@@ -1,6 +1,6 @@
 #!/bin/sh
-# Mamute OS — abertura: desenha a tela de início (logo do mamute) no
-# framebuffer até a interface gráfica assumir. Sem framebuffer, sai em silêncio.
+# Mamute OS — abertura: desenha a tela de início (logo do mamute) no framebuffer
+# até a interface gráfica assumir. Sem framebuffer, sai em silêncio.
 FB=/dev/fb0
 [ -e "$FB" ] || exit 0
 DIR=/usr/local/share/mamute/splash
@@ -13,7 +13,5 @@ for cand in "$DIR/splash-${W}x${H}.png" "$DIR/splash-1920x1080.png" "$DIR/splash
 done
 [ -n "$IMG" ] || exit 0
 if command -v fbi >/dev/null 2>&1; then
-  exec fbi -d "$FB" -a --noverbose "$IMG"
-elif [ -x /bin/busybox ] && /bin/busybox fbsplash --help >/dev/null 2>&1; then
-  exec /bin/busybox fbsplash -s "$IMG" -d "$FB"
+  exec fbi -d "$FB" -T 1 -a --noverbose "$IMG" </dev/null >/dev/null 2>&1
 fi
