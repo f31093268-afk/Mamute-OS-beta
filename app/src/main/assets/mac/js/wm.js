@@ -221,9 +221,37 @@ const WM = (() => {
     s.height = win.rect.h + 'px';
   }
 
+  /* v2.0.0 — PIN por app (trava local de abertura, gerenciada no Security Mamute).
+     O PIN fica guardado só como hash SHA-256 com sal; o app desbloqueado fica
+     liberado até a tela de bloqueio do Mamute ser ativada de novo. */
+  const unlockedApps = new Set();
+  function pinHex(text) {
+    try { return crypto.subtle.digest('SHA-256', new TextEncoder().encode(text)).then((b) => Array.from(new Uint8Array(b)).map((x) => x.toString(16).padStart(2, '0')).join('')); }
+    catch (e) { return Promise.resolve(''); }
+  }
+  window.MamutePin = {
+    hash: (pin, salt) => pinHex(String(pin) + ':' + String(salt || '')),
+    forget: (id) => unlockedApps.delete(id),
+    forgetAll: () => unlockedApps.clear(),
+    isLocked: (id) => pinNeeded(id),
+  };
+  function pinNeeded(appId) {
+    const locks = Store.get('appLocks');
+    return Array.isArray(locks) && locks.indexOf(appId) >= 0 && !!Store.get('appPinHash') && !unlockedApps.has(appId);
+  }
+  function askAppPin(appId, opts) {
+    const def = AppRegistry[appId] || {};
+    UI.sheet({ title: 'PIN para abrir ' + (def.name || 'o app'), message: 'Este app está protegido pelo PIN do Security Mamute.', input: true, type: 'password', value: '', placeholder: 'PIN', confirmLabel: 'Abrir', maxlength: 8 }).then(async (v) => {
+      if (v == null) return;
+      const h = await pinHex(String(v).trim() + ':' + String(Store.get('appPinSalt') || ''));
+      if (h && h === Store.get('appPinHash')) { unlockedApps.add(appId); U.haptic(8); open(appId, Object.assign({}, opts, { _unlocked: true })); }
+      else { UI.toast('PIN incorreto', 1600); U.haptic(24); }
+    });
+  }
   function open(appId, opts = {}) {
     const def = AppRegistry[appId];
     if (!def) return null;
+    if (!opts._unlocked && pinNeeded(appId)) { askAppPin(appId, opts); return null; }
     if (def.singleton) {
       const ex = wins.find((w) => w.appId === appId);
       if (ex) {

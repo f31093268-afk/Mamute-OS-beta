@@ -52,12 +52,12 @@ function makeMockNative() {
     deviceInfo() {
       return JSON.stringify({ model: 'Pixel 8 (pré-visualização)', manufacturer: 'Google', brand: 'google', device: 'shiba', product: 'shiba', hardware: 'shiba', board: 'shiba', android: '15', sdk: 35, patch: '2025-01-05', kernel: '6.1.0', uptime: Date.now() % 86400000, locale: 'pt_BR', ramTotal: 8 * 1024 ** 3, ramAvail: 4 * 1024 ** 3, cores: 8, abi: 'arm64-v8a', abis: ['arm64-v8a', 'armeabi-v7a'], screenW: 1080, screenH: 2400, density: 2.75, densityDpi: 440, batteryLevel: 86, batteryCharging: false, batteryTemp: 31.5, webview: 'Chrome/130', deviceTotal: 128 * 1024 ** 3, deviceFree: 64 * 1024 ** 3, appData: 148 * 1024 ** 2, sandbox: 24 * 1024 ** 2, mamutePath: '/Android/data/br.com.abc.macsim/files/Mamute OS', mamuteSize: 24 * 1024 ** 2, external: true });
     },
-    appInfo() { return JSON.stringify({ versionName: '1.5.0', versionCode: 7, package: 'br.com.abc.macsim', repo: 'f31093268-afk/Mamute-OS-beta', canInstall: true, installed: Date.now() - 86400000 }); },
+    appInfo() { return JSON.stringify({ versionName: '2.0.0', versionCode: 8, package: 'br.com.abc.macsim', repo: 'f31093268-afk/Mamute-OS-beta', canInstall: true, installed: Date.now() - 86400000 }); },
     canInstallPackages() { return true; },
     updateCheck() {
       setTimeout(() => {
         const has = localStorage.getItem('abcmock:hasUpdate') === '1';
-        M._emit({ event: 'check', ok: true, hasUpdate: has, latestVersion: has ? '1.6.0' : '1.5.0', latestTag: has ? 'v1.6.0' : 'v1.5.0', currentVersion: '1.5.0', notes: has ? 'Novidades desta versão:\n• Passe de polimento: animações mais macias, resposta ao toque e foco visível em todo o sistema\n• Widgets redimensionáveis: arraste o canto e o tamanho fica salvo\n• Telas baixas mais enxutas e barras de rolagem finas' : '', apkUrl: 'mock://update.apk', apkName: has ? 'Mamute-v1.6.0.apk' : 'Mamute-v1.5.0.apk', apkSize: 19000000, htmlUrl: 'https://github.com/f31093268-afk/Mamute-OS-beta/releases' });
+        M._emit({ event: 'check', ok: true, hasUpdate: has, latestVersion: has ? '2.1.0' : '2.0.0', latestTag: has ? 'v2.1.0' : 'v2.0.0', currentVersion: '2.0.0', notes: has ? 'Novidades desta versão:\n• Tela inicial limpa e futurista: só o relógio, papel de parede Futuro Mamute e vidro suave\n• Launchpad com todos os apps, PIN por app no Security Mamute e contatos no Spotlight\n• Mais apps Mamute: Tempo, Conversor, QR, Câmera, Gravador, Cofre, Clima, Dicionário, Tradutor, Rascunho, Tarefas, Contatos, Desenho, Dados, Metrônomo, Bússola e Nível' : '', apkUrl: 'mock://update.apk', apkName: has ? 'Mamute-v2.1.0.apk' : 'Mamute-v2.0.0.apk', apkSize: 19000000, htmlUrl: 'https://github.com/f31093268-afk/Mamute-OS-beta/releases' });
       }, 700);
     },
     updateDownload(url, name, digest) {
@@ -151,7 +151,7 @@ const Native = {
   fsUsage(path) { return this._json(window.Native.fsUsage(path), { ok: false, error: 'ponte indisponível' }); },
 
   deviceInfo() { return this._json(window.Native.deviceInfo(), {}); },
-  appInfo() { return this._json(window.Native.appInfo(), { versionName: '1.5.0', versionCode: 7, repo: 'f31093268-afk/Mamute-OS-beta' }); },
+  appInfo() { return this._json(window.Native.appInfo(), { versionName: '2.0.0', versionCode: 8, repo: 'f31093268-afk/Mamute-OS-beta' }); },
   canInstallPackages() { try { return !!window.Native.canInstallPackages(); } catch (e) { return true; } },
 
   updateCheck() { try { window.Native.updateCheck(); } catch (e) { Bus.emit('native', { event: 'check', ok: false, error: 'Não foi possível iniciar a verificação.' }); } },
@@ -193,6 +193,9 @@ const ACCENTS = {
   yellow: { name: 'Amarelo', hex: '#FFD60A', hi: '#FFE14D' },
   green: { name: 'Verde', hex: '#30D158', hi: '#5CDC7B' },
   graphite: { name: 'Grafite', hex: '#8E8E93', hi: '#AEAEB2' },
+  cyan: { name: 'Ciano', hex: '#32ADE6', hi: '#64D2FF' },
+  indigo: { name: 'Índigo', hex: '#5E5CE6', hi: '#7D7AFF' },
+  mint: { name: 'Menta', hex: '#00C7BE', hi: '#3FE0D0' },
 };
 
 const Store = {
@@ -202,8 +205,8 @@ const Store = {
     password: '',
     passwordEnabled: false,
     avatar: 0,
-    wallpaper: 'mar',
-    dark: false,
+    wallpaper: 'futuro',
+    dark: true,
     accent: 'blue',
     dockSize: 50,
     dockMag: true,
@@ -252,7 +255,8 @@ const Store = {
     cloudFolder: '',
     cloudLast: 0,
     // --- 1.4.0: tema Mamute, retrato opcional, ícones do Dock, clima e segurança ---
-    skin: 'classic',
+    skin: 'futuro',
+    ui20: true,
     allowPortrait: false,
     dockIco: 'color',
     weatherCity: null,
@@ -272,6 +276,15 @@ const Store = {
       if (!Object.prototype.hasOwnProperty.call(saved, 'passwordEnabled')) this.data.passwordEnabled = true;
       // Quem já usava o Mamute antes da configuração inicial já tem perfil: não repetir o assistente.
       if (!Object.prototype.hasOwnProperty.call(saved, 'setupDone')) this.data.setupDone = true;
+    }
+    // 2.0: a tela inicial futurista (tema Futuro, papel de parede Futuro Mamute e tema escuro) vira o
+    // padrão também para quem atualiza de uma versão anterior — uma vez só; depois vale a escolha da pessoa.
+    if (Object.keys(saved).length && !saved.ui20) {
+      this.data.skin = 'futuro';
+      this.data.dark = true;
+      this.data.wallpaper = 'futuro';
+      this.data.ui20 = true;
+      this.save();
     }
     if (!this.data.serial) {
       const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ0123456789';

@@ -6,6 +6,8 @@
    ========================================================================== */
 
 const WALLPAPERS = {
+  futuro: { name: 'Futuro Mamute', src: 'img/wall-futuro.svg', live: true },
+  neon: { name: 'Neon', src: 'img/wall-neon.svg', live: true },
   mar: { name: 'Mar', src: 'img/wall-mar.jpg' },
   sequoia: { name: 'Sequoia', src: 'img/wall-sequoia.jpg' },
   sonoma: { name: 'Sonoma', src: 'img/wall-sonoma.jpg' },
@@ -13,6 +15,20 @@ const WALLPAPERS = {
   aurora: { name: 'Aurora animada', src: 'img/wall-aurora.svg', live: true },
 };
 window.WALLPAPERS = WALLPAPERS;
+/* v2.0.0 — widgets da Área de Trabalho. O relógio fica visível; os demais vêm
+   desligados por padrão para a tela inicial ficar limpa e podem ser ligados
+   em Ajustes Mamute › Área de Trabalho (ou no menu de contexto dos widgets). */
+const WIDGET_META = [
+  { id: 'clock', name: 'Relógio', desc: 'Hora, data e saudação, em vidro discreto.' },
+  { id: 'pulse', name: 'Pulso do Mamute', desc: 'Anéis de RAM, armazenamento e bateria.' },
+  { id: 'weather', name: 'Clima', desc: 'Previsão da cidade escolhida (só busca quando você pede).' },
+  { id: 'agenda', name: 'Agenda', desc: 'Próximo evento do Calendário Mamute.' },
+  { id: 'disk', name: 'Armazenamento', desc: 'Espaço usado e livre no aparelho.' },
+  { id: 'dev', name: 'Aparelho', desc: 'Modelo, Android, núcleos e bateria.' },
+];
+const WG_HIDDEN_DEFAULT = ['pulse', 'weather', 'agenda', 'disk', 'dev'];
+window.WIDGET_META = WIDGET_META;
+window.WG_HIDDEN_DEFAULT = WG_HIDDEN_DEFAULT;
 
 const AVATARS = [
   'linear-gradient(135deg,#5ac8fa,#0a84ff)',
@@ -264,12 +280,32 @@ window.openPath = openPath;
 const Desktop = (() => {
   const ICON_CC = Icons.sym('cc');
 
-  const DOCK_APPS = ['finder', 'launchpad', 'store', 'terminal', 'notes', 'music', 'freefall', 'security', 'settings'];
-  const LP_ORDER = ['finder', 'launchpad', 'store', 'viewer', 'security', 'freefall', 'terminal', 'notes', 'textedit', 'calculator', 'calendar', 'clock', 'system-monitor', 'disk-utility', 'video-player', 'music', 'photos', 'settings', 'about', 'update'];
+  /* v2.0.0 — Dock enxuto (o essencial) e Launchpad com TODOS os apps. */
+  const DOCK_APPS = ['finder', 'launchpad', 'store', 'terminal', 'notes', 'calculator', 'settings'];
+  const LP_ORDER = ['finder', 'launchpad', 'store', 'security', 'freefall', 'terminal', 'notes', 'textedit', 'calculator', 'calendar', 'clock', 'system-monitor', 'disk-utility', 'video-player', 'music', 'photos', 'tempo', 'conversor', 'qr', 'camera', 'gravador', 'cofre', 'clima', 'dicionario', 'tradutor', 'rascunho', 'tarefas', 'contatos', 'desenho', 'dados', 'metronomo', 'bussola', 'nivel', 'viewer', 'settings', 'about', 'update'];
   /* Apps do sistema + apps instalados pela Loja Mamute (storeapp:<id>) */
   function lpApps() {
-    const ids = LP_ORDER.concat(Object.keys(AppRegistry).filter((id) => id.indexOf('storeapp:') === 0));
-    return ids.map((id) => AppRegistry[id]).filter(Boolean);
+    const rest = Object.keys(AppRegistry).filter((id) => LP_ORDER.indexOf(id) < 0);
+    return LP_ORDER.concat(rest).map((id) => AppRegistry[id]).filter(Boolean);
+  }
+  /* v2.0.0 — colunas do Launchpad: 'auto' ou 4, 5, 6, 7 */
+  function lpCols() {
+    const v = Store.get('lpCols');
+    return [4, 5, 6, 7].indexOf(Number(v)) >= 0 ? Number(v) : 'auto';
+  }
+  function applyLpCols(el) {
+    const c = lpCols();
+    if (c === 'auto') el.style.removeProperty('--lp-cols');
+    else el.style.setProperty('--lp-cols', c);
+    const b = el.querySelector('[data-lpc]');
+    if (b) b.innerHTML = Icons.sym('grid') + '<span>' + (c === 'auto' ? 'Grade automática' : 'Grade: ' + c + ' colunas') + '</span>';
+    /* v2.0.0 — quantas linhas a grade está ocupando (para encolher os ícones quando são 4 ou mais) */
+    const g = el.querySelector('.lp-grid');
+    if (g) requestAnimationFrame(() => {
+      const items = Array.from(g.querySelectorAll('.lp-app:not(.hidden)'));
+      const tops = new Set(items.map((x) => Math.round(x.getBoundingClientRect().top)));
+      el.dataset.rows = String(Math.max(1, tops.size));
+    });
   }
 
   const state = { booted: false, locked: false, overlay: null, dockSize: 40, booting: false, menus: [], notifUnread: 0 };
@@ -286,7 +322,7 @@ const Desktop = (() => {
     const dark = !!Store.get('dark');
     document.documentElement.setAttribute('data-theme', dark ? 'dark' : 'light');
     // Tema (skin) embutido: 'classic' (claro/escuro) ou 'mamute' (identidade própria: marfim, tinta verde-água e presa âmbar).
-    document.documentElement.dataset.skin = Store.get('skin') === 'mamute' ? 'mamute' : 'classic';
+    document.documentElement.dataset.skin = (Store.get('skin') === 'mamute' || Store.get('skin') === 'futuro') ? Store.get('skin') : 'classic';
     let a = ACCENTS[Store.get('accent')] || ACCENTS.blue;
     if (Store.get('accent') === 'custom') {
       const hex = String(Store.get('accentCustom') || '').trim();
@@ -294,6 +330,8 @@ const Desktop = (() => {
     }
     // No tema Mamute, o destaque padrão (azul) vira âmbar; uma cor escolhida por você continua valendo.
     if (Store.get('skin') === 'mamute' && (!Store.get('accent') || Store.get('accent') === 'blue')) a = { name: 'Âmbar Mamute', hex: '#c26a24', hi: '#e08a3c' };
+    // No tema Futuro, o azul padrão vira ciano elétrico; outra cor escolhida por você continua valendo.
+    if (Store.get('skin') === 'futuro' && (!Store.get('accent') || Store.get('accent') === 'blue')) a = { name: 'Ciano Futuro', hex: '#1fa9e6', hi: '#67d8ff' };
     document.documentElement.style.setProperty('--accent', a.hex);
     document.documentElement.style.setProperty('--accent-hi', a.hi);
   }
@@ -427,6 +465,7 @@ const Desktop = (() => {
   function lock() {
     closeOverlays();
     UI.closeMenu();
+    if (window.MamutePin) MamutePin.forgetAll();
     state.locked = true;
     const lockEl = qs('lock');
     qs('desktop').classList.add('hidden');
@@ -738,6 +777,12 @@ const Desktop = (() => {
         <b>${U.esc(String(model))}</b>
         <small>${info.android ? 'Android ' + U.esc(String(info.android)) : 'Android'}${info.cores ? ' · ' + info.cores + ' núcleos' : ''}${hasBatt ? ' · ' + Math.round(batt) + '%' : ''}</small>
       </button>`;
+    const hiddenWg = Store.get('wgHidden');
+    const hideList = Array.isArray(hiddenWg) ? hiddenWg : WG_HIDDEN_DEFAULT;
+    host.querySelectorAll('.wg[data-wg]').forEach((el) => {
+      el.classList.toggle('wg-off', hideList.indexOf(el.dataset.wg) >= 0);
+      el.setAttribute('aria-hidden', hideList.indexOf(el.dataset.wg) >= 0 ? 'true' : 'false');
+    });
     host.querySelectorAll('.wg[data-open]').forEach((b) => b.addEventListener('click', () => {
       U.haptic(6);
       const t = b.dataset.open;
@@ -1104,9 +1149,18 @@ const Desktop = (() => {
     state.overlay = 'launchpad';
     const apps = lpApps();
     el.innerHTML = `
-      <div class="lp-search">${Icons.sym('search')}<input type="search" placeholder="Pesquisar" autocomplete="off" spellcheck="false" aria-label="Pesquisar apps"></div>
+      <div class="lp-top"><div class="lp-search">${Icons.sym('search')}<input type="search" placeholder="Pesquisar entre ${apps.length} apps" autocomplete="off" spellcheck="false" aria-label="Pesquisar apps"></div><button class="lp-cols" data-lpc title="Mudar o número de colunas do Launchpad"></button></div>
       <div class="lp-grid">${apps.map((a, i) => `<button class="lp-app" data-app="${a.id}" style="animation-delay:${i * 22}ms">${Icons.app(a.id)}<span>${U.esc(a.name)}</span></button>`).join('')}</div>`;
     el.classList.remove('hidden', 'leaving');
+    applyLpCols(el);
+    const colsBtn = el.querySelector('[data-lpc]');
+    if (colsBtn) colsBtn.addEventListener('click', () => {
+      const seq = ['auto', 4, 5, 6, 7];
+      const cur = lpCols();
+      Store.set('lpCols', seq[(seq.indexOf(cur) + 1) % seq.length]);
+      applyLpCols(el);
+      U.haptic(6);
+    });
     const input = el.querySelector('input');
     input.addEventListener('input', () => {
       const q = input.value.trim().toLowerCase();
@@ -1177,6 +1231,17 @@ const Desktop = (() => {
           }
         });
       }
+      // v2.0.0 — contatos locais do Contatos Mamute (nome, telefone ou e-mail)
+      const cr = FS.read(FS.join(home, 'Library', 'Contatos', 'contacts.json'));
+      if (cr && cr.ok) {
+        (JSON.parse(cr.data || '[]') || []).forEach((c) => {
+          if (!c || out.length > 20) return;
+          const hay = [c.name, c.phone, c.email].filter(Boolean).join(' ').toLowerCase();
+          if (hay.includes(ql)) {
+            out.push({ kind: 'contact', title: c.name || 'Contato', sub: 'Contato' + (c.phone ? ' · ' + c.phone : (c.email ? ' · ' + c.email : '')), ico: Icons.app('contatos'), run: () => WM.open('contatos') });
+          }
+        });
+      }
     } catch (e) {}
     // Sem buscador próprio: o texto livre vira pesquisa no Chrome/Firefox padrão do aparelho.
     out.push({ kind: 'web', title: `Pesquisar “${q}” no navegador`, sub: `Abre no ${(Native.defaultBrowser && Native.defaultBrowser()) || 'Chrome ou Firefox'}`, ico: Icons.sym('globe', 'sys'), run: () => Native.openUrl('https://www.google.com/search?q=' + encodeURIComponent(q)) });
@@ -1187,7 +1252,7 @@ const Desktop = (() => {
     const res = qs('spotlight').querySelector('.sp-results');
     if (!res) return;
     if (!spItems.length) { res.innerHTML = ''; return; }
-    const kindLabel = { app: 'App', file: 'Arquivo', sys: 'Sistema', web: 'Navegador' };
+    const kindLabel = { app: 'App', file: 'Arquivo', sys: 'Sistema', web: 'Navegador', contact: 'Contato', note: 'Nota', event: 'Evento' };
     res.innerHTML = spItems.map((it, i) => `<button class="sp-item${i === spSel ? ' sel' : ''}" data-i="${i}">
       <span class="sp-ico${it.kind === 'sys' ? ' sys' : ''}">${it.ico}</span>
       <span class="sp-txt"><span class="sp-title">${U.esc(it.title)}</span><span class="sp-sub">${U.esc(it.sub)}</span></span>
@@ -1601,6 +1666,8 @@ const Desktop = (() => {
       else if (k === 'dnd' || k === 'wifi' || k === 'bluetooth' || k === 'airdrop') { if (state.overlay === 'cc') renderCC(); }
       else if (k === 'fullName' || k === 'avatar' || k === 'password') { if (state.locked) renderLock(); renderWidgets(); }
       else if (k === 'widgets') { renderWidgets(); if (state.overlay === 'cc') renderCC(); }
+      else if (k === 'wgHidden') { renderWidgets(); }
+      else if (k === 'lpCols') { const lp = qs('launchpad'); if (lp && !lp.classList.contains('hidden')) applyLpCols(lp); }
     });
     Bus.on('apps', () => {
       rebuildDock();

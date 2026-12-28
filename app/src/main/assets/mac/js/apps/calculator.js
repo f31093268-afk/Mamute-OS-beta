@@ -4,7 +4,7 @@
    opcional e teclas grandes para toque.
    ========================================================================== */
 (() => {
-  const OPS = { '+': '+', '-': '−', '*': '×', '/': '÷' };
+  const OPS = { '+': '+', '-': '−', '*': '×', '/': '÷', '^': '^' };
 
   function round(n) {
     if (!isFinite(n)) return 'Erro';
@@ -24,14 +24,37 @@
     return (neg ? '-' : '') + out;
   }
 
+  function fact(n) {
+    if (!isFinite(n) || n < 0 || Math.floor(n) !== n || n > 170) return NaN;
+    let r = 1; for (let i = 2; i <= n; i++) r *= i; return r;
+  }
+
   function mount(body, win) {
-    const st = { cur: '0', acc: null, op: null, wait: false, expr: '', lastKey: null, err: false };
+    const st = { cur: '0', acc: null, op: null, wait: false, expr: '', lastKey: null, err: false, sci: !!Store.get('calcSci'), deg: Store.get('calcDeg') !== false };
 
     body.innerHTML = `
       <div class="calc app-root">
         <div class="calc-display">
+          <div class="calc-top"><span class="calc-mode" data-el="cmode">Básica</span><button class="calc-sci-tog" data-k="sci" aria-label="Alternar calculadora científica">ƒ(x) Científica</button></div>
           <div class="calc-expr"></div>
           <div class="calc-num">0</div>
+        </div>
+        <div class="calc-sci-keys" aria-label="Teclas científicas">
+          <button class="ck sci" data-k="fn" data-fn="deg" data-el="cdeg">DEG</button>
+          <button class="ck sci" data-k="fn" data-fn="sin">sin</button>
+          <button class="ck sci" data-k="fn" data-fn="cos">cos</button>
+          <button class="ck sci" data-k="fn" data-fn="tan">tan</button>
+          <button class="ck sci" data-k="fn" data-fn="pi">π</button>
+          <button class="ck sci" data-k="fn" data-fn="sqrt">√</button>
+          <button class="ck sci" data-k="fn" data-fn="sqr">x²</button>
+          <button class="ck sci" data-k="op" data-op="^">xʸ</button>
+          <button class="ck sci" data-k="fn" data-fn="log">log</button>
+          <button class="ck sci" data-k="fn" data-fn="ln">ln</button>
+          <button class="ck sci" data-k="fn" data-fn="inv">1/x</button>
+          <button class="ck sci" data-k="fn" data-fn="fact">n!</button>
+          <button class="ck sci" data-k="fn" data-fn="e">e</button>
+          <button class="ck sci" data-k="fn" data-fn="exp10">10ˣ</button>
+          <button class="ck sci" data-k="fn" data-fn="abs">|x|</button>
         </div>
         <div class="calc-keys">
           <button class="ck fn" data-k="ac">AC</button>
@@ -68,6 +91,10 @@
       exprEl.textContent = st.expr;
       acBtn.textContent = (st.cur !== '0' || st.op || st.wait) ? 'C' : 'AC';
       root.querySelectorAll('.ck.op[data-op]').forEach((b) => b.classList.toggle('active', !!st.op && b.dataset.op === st.op && st.wait));
+      root.classList.toggle('sci', !!st.sci);
+      const md = root.querySelector('[data-el="cmode"]'); if (md) md.textContent = st.sci ? (st.deg ? 'Científica · graus' : 'Científica · radianos') : 'Básica';
+      const tg = root.querySelector('.calc-sci-tog'); if (tg) { tg.classList.toggle('on', !!st.sci); tg.setAttribute('aria-pressed', st.sci ? 'true' : 'false'); }
+      const dg = root.querySelector('[data-el="cdeg"]'); if (dg) dg.textContent = st.deg ? 'DEG' : 'RAD';
     }
 
     function reset() { st.cur = '0'; st.acc = null; st.op = null; st.wait = false; st.expr = ''; st.err = false; }
@@ -94,6 +121,7 @@
       else if (st.op === '-') r = a - b;
       else if (st.op === '*') r = a * b;
       else if (st.op === '/') r = b === 0 ? NaN : a / b;
+      else if (st.op === '^') r = Math.pow(a, b);
       else r = b;
       if (!isFinite(r)) { st.err = true; st.cur = 'Erro'; st.acc = null; st.op = null; st.wait = true; st.expr = ''; return; }
       st.cur = round(r);
@@ -121,8 +149,38 @@
       st.op = null; st.acc = null; st.wait = true;
     }
 
-    function press(k, op, d) {
-      if (k === 'd') digit(d);
+    /* v2.0.0 — modo científico: funções aplicadas na hora ao número atual. */
+    function applyFn(fn) {
+      if (fn === 'deg') { st.deg = !st.deg; Store.set('calcDeg', st.deg); return; }
+      if (st.err) reset();
+      const x = parseFloat(st.cur);
+      const rad = (v) => st.deg ? v * Math.PI / 180 : v;
+      if (fn === 'pi') { st.cur = String(Math.PI); st.wait = false; st.expr = 'π'; return; }
+      if (fn === 'e') { st.cur = String(Math.E); st.wait = false; st.expr = 'e'; return; }
+      let r;
+      if (fn === 'sin') r = Math.sin(rad(x));
+      else if (fn === 'cos') r = Math.cos(rad(x));
+      else if (fn === 'tan') r = Math.tan(rad(x));
+      else if (fn === 'sqrt') r = x < 0 ? NaN : Math.sqrt(x);
+      else if (fn === 'sqr') r = x * x;
+      else if (fn === 'log') r = x <= 0 ? NaN : Math.log10(x);
+      else if (fn === 'ln') r = x <= 0 ? NaN : Math.log(x);
+      else if (fn === 'inv') r = x === 0 ? NaN : 1 / x;
+      else if (fn === 'fact') r = fact(x);
+      else if (fn === 'exp10') r = Math.pow(10, x);
+      else if (fn === 'abs') r = Math.abs(x);
+      else return;
+      const label = { sin: 'sin', cos: 'cos', tan: 'tan', sqrt: '√', sqr: 'sqr', log: 'log', ln: 'ln', inv: '1/', fact: '!', exp10: '10^', abs: 'abs' }[fn] || fn;
+      if (!isFinite(r)) { st.err = true; st.cur = 'Erro'; st.expr = label + '(' + fmtDisplay(st.cur) + ')'; st.wait = true; return; }
+      const rn = round(r);
+      st.expr = label + '(' + fmtDisplay(String(rn)) + ')';
+      st.cur = rn; st.wait = false;
+    }
+
+    function press(k, op, d, fn) {
+      if (k === 'sci') { st.sci = !st.sci; Store.set('calcSci', st.sci); }
+      else if (k === 'fn') applyFn(fn);
+      else if (k === 'd') digit(d);
       else if (k === 'dot') dot();
       else if (k === 'sign') sign();
       else if (k === 'pct') pct();
@@ -135,10 +193,10 @@
       render();
     }
 
-    root.querySelector('.calc-keys').addEventListener('click', (e) => {
-      const b = e.target.closest('.ck');
+    root.addEventListener('click', (e) => {
+      const b = e.target.closest('.ck, .calc-sci-tog');
       if (!b) return;
-      press(b.dataset.k, b.dataset.op, b.dataset.d);
+      press(b.dataset.k, b.dataset.op, b.dataset.d, b.dataset.fn);
     });
 
     function onKey(e) {
@@ -162,9 +220,10 @@
   }
 
   registerApp({
-    id: 'calculator', name: 'Calculadora Mamute', icon: 'calculator', w: 0.82, h: 0.66, maxW: 340, maxH: 540, minW: 250, minH: 380, top: 0.3,
+    id: 'calculator', name: 'Calculadora Mamute', icon: 'calculator', w: 0.9, h: 0.86, maxW: 420, maxH: 600, minW: 250, minH: 380, top: 0.22,
     menus(win) {
       return [{ title: 'Visualizar', items: [
+        { label: 'Modo científico', icon: 'ruler', action: () => { const b = win.el.querySelector('[data-k="sci"]'); if (b) b.click(); } },
         { label: 'Limpar', icon: 'refresh', shortcut: 'Esc', action: () => { const b = win.el.querySelector('[data-k="ac"]'); if (b) b.click(); } },
         { label: 'Fechar', shortcut: '⌘W', action: () => WM.close(win) },
       ] }];

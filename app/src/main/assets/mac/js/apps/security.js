@@ -23,7 +23,7 @@
   };
   const RISKY = ['exe', 'dll', 'msi', 'bat', 'cmd', 'com', 'scr', 'ps1', 'vbs', 'jar', 'apk', 'dmg', 'pkg', 'dylib', 'deb', 'rpm', 'sh', 'run', 'bin', 'so', 'lnk', 'appimage', 'elf', 'o', 'py', 'pl'];
   const SKIP = { '.Trash': 1, 'node_modules': 1, 'Mamute Cloud': 1, 'Backups Mamute': 1, '.git': 1 };
-  const TABS = [['home', 'Visão geral', 'shieldCheck'], ['fw', 'Firewall', 'wifi'], ['apps', 'Apps e permissões', 'grid'], ['scan', 'Scanner', 'search'], ['vault', 'Cofre', 'key'], ['priv', 'Privacidade', 'eye']];
+  const TABS = [['home', 'Visão geral', 'shieldCheck'], ['fw', 'Firewall', 'wifi'], ['apps', 'Apps e permissões', 'grid'], ['pin', 'PIN nos apps', 'lock'], ['scan', 'Scanner', 'search'], ['vault', 'Cofre', 'key'], ['priv', 'Privacidade', 'eye']];
   const b64 = (u8) => { let s = ''; u8.forEach((b) => { s += String.fromCharCode(b); }); return btoa(s); };
   const ub64 = (s) => { const bin = atob(s); const u = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i); return u; };
   const enc = new TextEncoder();
@@ -186,9 +186,25 @@
           '</div>' +
           '<div class="sec-note">' + icon('info') + '<span>O Android não deixa um app sem root ver quais conexões os outros apps abrem. Por isso aqui mostramos permissões reais, arquivos da pasta Mamute OS e o firewall por app — sem prometer o que o sistema não permite.</span></div>';
       }
+      /* v2.0.0 — PIN por app: trava local de abertura (hash SHA-256 com sal). */
+      function pinHtml() {
+        const locks = Array.isArray(Store.get('appLocks')) ? Store.get('appLocks') : [];
+        const has = !!Store.get('appPinHash');
+        const apps = Object.keys(AppRegistry || {}).map((id) => AppRegistry[id]).filter((a) => a && a.id && a.id.indexOf('storeapp:') !== 0).sort((a, b) => String(a.name).localeCompare(String(b.name), 'pt-BR'));
+        let h = '<div class="sec-fw-top"><div class="sec-fw-state ' + (has ? 'on' : '') + '"><span class="fw-led ' + (has ? 'ok' : '') + '"></span><div><b>' + (has ? 'PIN ativado · ' + locks.length + ' app(s) protegido(s)' : 'PIN desativado') + '</b><small>' + (has ? 'Ao abrir um app marcado abaixo, o Mamute pede o PIN antes.' : 'Crie um PIN de 4 a 6 números e marque os apps que devem pedi-lo.') + '</small></div></div>' +
+          '<div class="sec-fw-btns">' + (has ? '<button class="sec-btn" data-act="pin-set">' + icon('lock') + 'Alterar PIN</button><button class="sec-btn danger" data-act="pin-clear">' + icon('trash') + 'Remover</button>' : '<button class="sec-btn primary" data-act="pin-set">' + icon('lock') + 'Criar PIN</button>') + '</div></div>' +
+          '<div class="sec-sub">' + apps.length + ' apps do Mamute OS · toque para marcar quem deve pedir PIN</div>' +
+          '<div class="sec-list">' + apps.map((a) => {
+            const b = locks.indexOf(a.id) >= 0;
+            return '<button class="sec-row' + (b ? ' sel' : '') + '" data-act="pin-app" data-app="' + U.esc(a.id) + '"><span class="sr-check">' + (b ? icon('check') : '') + '</span><span class="sr-ava pin-ico">' + Icons.app(a.id) + '</span><span class="sr-tx"><b>' + U.esc(a.name) + '</b><small>' + (b ? 'Pede PIN ao abrir' : 'Abre direto') + '</small></span></button>';
+          }).join('') + '</div>' +
+          '<div class="sec-note">' + icon('info') + '<span>O PIN é uma trava local de abertura: fica guardado só como hash SHA-256 com sal, no aparelho, e não cifra os arquivos do app. O app desbloqueado continua liberado até a tela de bloqueio do Mamute ser ativada de novo. Se esquecer o PIN, remova o bloqueio aqui mesmo.</span></div>';
+        return h;
+      }
       function contentHtml() {
         if (st.tab === 'fw') return fwHtml();
         if (st.tab === 'apps') return appsHtml();
+        if (st.tab === 'pin') return pinHtml();
         if (st.tab === 'scan') return scanHtml();
         if (st.tab === 'vault') return vaultHtml();
         if (st.tab === 'priv') return privHtml();
@@ -284,6 +300,42 @@
         const t = ev.target.closest('[data-act]'); if (!t) return;
         const act = t.dataset.act;
         if (act === 'tab') { st.tab = t.dataset.tab; render(); return; }
+        if (act === 'pin-set') {
+          if (!hasCrypto) { UI.toast('Este WebView não tem WebCrypto aqui', 1600); return; }
+          if (Store.get('appPinHash')) {
+            const cur = await UI.sheet({ title: 'PIN atual', message: 'Digite o PIN atual para alterar.', input: true, type: 'password', value: '', placeholder: 'PIN atual', confirmLabel: 'Continuar', maxlength: 8 });
+            if (cur == null) return;
+            const h0 = await MamutePin.hash(String(cur).trim(), Store.get('appPinSalt') || '');
+            if (!h0 || h0 !== Store.get('appPinHash')) { UI.toast('PIN atual incorreto', 1600); return; }
+          }
+          const r = await UI.sheet({ title: Store.get('appPinHash') ? 'Novo PIN' : 'Criar PIN', inputs: [{ name: 'a', label: 'PIN (4 a 6 números)', type: 'password', inputmode: 'numeric', maxlength: 6 }, { name: 'b', label: 'Repita o PIN', type: 'password', inputmode: 'numeric', maxlength: 6 }], confirmLabel: 'Salvar PIN' });
+          if (!r) return;
+          const a = String(r.a || '').trim(), b = String(r.b || '').trim();
+          if (!/^\d{4,6}$/.test(a)) { UI.toast('Use de 4 a 6 números', 1700); return; }
+          if (a !== b) { UI.toast('Os dois PINs não são iguais', 1700); return; }
+          const salt = Array.from(crypto.getRandomValues(new Uint8Array(8))).map((x) => x.toString(16).padStart(2, '0')).join('');
+          const h = await MamutePin.hash(a, salt);
+          Store.setMany({ appPinHash: h, appPinSalt: salt });
+          if (window.MamutePin) MamutePin.forgetAll();
+          U.haptic(10); UI.toast('PIN salvo neste aparelho', 1600); render(); return;
+        }
+        if (act === 'pin-clear') {
+          UI.sheet({ title: 'Remover o PIN dos apps?', message: 'Todos os apps voltam a abrir direto, sem pedir PIN.', confirmLabel: 'Remover PIN', danger: true }).then((ok) => {
+            if (!ok) return;
+            Store.setMany({ appPinHash: '', appPinSalt: '', appLocks: [] });
+            if (window.MamutePin) MamutePin.forgetAll();
+            UI.toast('PIN removido', 1500); render();
+          });
+          return;
+        }
+        if (act === 'pin-app') {
+          if (!Store.get('appPinHash')) { UI.toast('Crie um PIN primeiro', 1600); return; }
+          const id = t.dataset.app; const locks = (Array.isArray(Store.get('appLocks')) ? Store.get('appLocks') : []).slice();
+          const i = locks.indexOf(id); if (i >= 0) locks.splice(i, 1); else locks.push(id);
+          Store.set('appLocks', locks);
+          if (window.MamutePin) MamutePin.forget(id);
+          U.haptic(6); render(); return;
+        }
         if (act === 'fw-pick') {
           const p = t.dataset.pkg; const i = st.blocked.indexOf(p);
           if (i >= 0) st.blocked.splice(i, 1); else st.blocked.push(p);

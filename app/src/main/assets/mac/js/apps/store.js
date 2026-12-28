@@ -8,18 +8,31 @@
 const StoreApps = (() => {
   const DIR = '/Aplicativos';
   const CATALOG = [
-    { id: 'chrome', name: 'Chrome', brand: 'chrome', category: 'Navegadores', url: 'https://www.google.com/chrome/', search: 'https://www.google.com/search?q=', pkg: 'com.android.chrome', desc: 'Navegador do Google. O Mamute OS abre links e pesquisas no Chrome instalado no aparelho.' },
+    { id: 'chrome', name: 'Chrome', brand: 'chrome', category: 'Navegadores', url: 'https://www.google.com/chrome/', search: 'https://www.google.com/search?q=', pkg: 'com.android.chrome', desc: 'Navegador do Google. O Mamute OS abre links e pesquisas no Chrome instalado no aparelho.', featured: true },
     { id: 'firefox', name: 'Firefox', brand: 'firefox', category: 'Navegadores', url: 'https://www.mozilla.org/firefox/', search: 'https://www.google.com/search?q=', pkg: 'org.mozilla.firefox', desc: 'Navegador livre da Mozilla. Alternativa ao Chrome para abrir links e pesquisas.' },
-    { id: 'steam', name: 'Steam', brand: 'steam', category: 'Jogos', url: 'https://store.steampowered.com/', search: 'https://store.steampowered.com/search/?term=', pkg: 'com.valvesoftware.android.steam.community', desc: 'Loja e comunidade de jogos da Valve. Abre a loja, a biblioteca e a pesquisa no navegador.' },
-    { id: 'discord', name: 'Discord', brand: 'discord', category: 'Comunicação', url: 'https://discord.com/app', search: 'https://www.google.com/search?q=site%3Adiscord.com+', pkg: 'com.discord', desc: 'Conversas por voz, texto e comunidades. Atalho para o Discord no navegador.' },
-    { id: 'spotify', name: 'Spotify', brand: 'spotify', category: 'Música', url: 'https://open.spotify.com/', search: 'https://open.spotify.com/search/', pkg: 'com.spotify.music', desc: 'Música e podcasts. Pesquisa e abre o player web no navegador padrão.' },
-    { id: 'whatsapp', name: 'WhatsApp', brand: 'whatsapp', category: 'Comunicação', url: 'https://web.whatsapp.com/', search: 'https://www.google.com/search?q=site%3Aweb.whatsapp.com+', pkg: 'com.whatsapp', desc: 'Mensagens. Atalho para o WhatsApp Web; para o app completo use a Play Store.' },
+    { id: 'steam', name: 'Steam', brand: 'steam', category: 'Jogos', url: 'https://store.steampowered.com/', search: 'https://store.steampowered.com/search/?term=', pkg: 'com.valvesoftware.android.steam.community', desc: 'Loja e comunidade de jogos da Valve. Abre a loja, a biblioteca e a pesquisa no navegador.', featured: true },
+    { id: 'discord', name: 'Discord', brand: 'discord', category: 'Comunicação', url: 'https://discord.com/app', search: 'https://www.google.com/search?q=site%3Adiscord.com+', pkg: 'com.discord', desc: 'Conversas por voz, texto e comunidades. Atalho para o Discord no navegador.', featured: true },
+    { id: 'spotify', name: 'Spotify', brand: 'spotify', category: 'Música', url: 'https://open.spotify.com/', search: 'https://open.spotify.com/search/', pkg: 'com.spotify.music', desc: 'Música e podcasts. Pesquisa e abre o player web no navegador padrão.', featured: true },
+    { id: 'whatsapp', name: 'WhatsApp', brand: 'whatsapp', category: 'Comunicação', url: 'https://web.whatsapp.com/', search: 'https://www.google.com/search?q=site%3Aweb.whatsapp.com+', pkg: 'com.whatsapp', desc: 'Mensagens. Atalho para o WhatsApp Web; para o app completo use a Play Store.', featured: true },
     { id: 'telegram', name: 'Telegram', brand: 'telegram', category: 'Comunicação', url: 'https://web.telegram.org/', search: 'https://www.google.com/search?q=site%3Atelegram.org+', pkg: 'org.telegram.messenger', desc: 'Mensagens e canais. Abre o Telegram Web no navegador.' },
-    { id: 'instagram', name: 'Instagram', brand: 'instagram', category: 'Comunicação', url: 'https://www.instagram.com/', search: 'https://www.google.com/search?q=site%3Ainstagram.com+', pkg: 'com.instagram.android', desc: 'Fotos e vídeos. Atalho para o Instagram no navegador.' },
-    { id: 'youtube', name: 'YouTube', brand: 'youtube', category: 'Vídeo', url: 'https://www.youtube.com/', search: 'https://www.youtube.com/results?search_query=', pkg: 'com.google.android.youtube', desc: 'Vídeos. Pesquisa e abre o YouTube no navegador padrão.' },
-    { id: 'netflix', name: 'Netflix', brand: 'netflix', category: 'Vídeo', url: 'https://www.netflix.com/', search: 'https://www.netflix.com/search?q=', pkg: 'com.netflix.mediaclient', desc: 'Filmes e séries. Atalho para a Netflix no navegador.' },
+    { id: 'instagram', name: 'Instagram', brand: 'instagram', category: 'Comunicação', url: 'https://www.instagram.com/', search: 'https://www.google.com/search?q=site%3Ainstagram.com+', pkg: 'com.instagram.android', desc: 'Fotos e vídeos. Atalho para o Instagram no navegador.', featured: true },
+    { id: 'youtube', name: 'YouTube', brand: 'youtube', category: 'Vídeo', url: 'https://www.youtube.com/', search: 'https://www.youtube.com/results?search_query=', pkg: 'com.google.android.youtube', desc: 'Vídeos. Pesquisa e abre o YouTube no navegador padrão.', featured: true },
+    { id: 'netflix', name: 'Netflix', brand: 'netflix', category: 'Vídeo', url: 'https://www.netflix.com/', search: 'https://www.netflix.com/search?q=', pkg: 'com.netflix.mediaclient', desc: 'Filmes e séries. Atalho para a Netflix no navegador.', featured: true },
     { id: 'twitch', name: 'Twitch', brand: 'twitch', category: 'Vídeo', url: 'https://www.twitch.tv/', search: 'https://www.twitch.tv/search?term=', pkg: 'tv.twitch.android.app', desc: 'Transmissões ao vivo. Pesquisa e abre a Twitch no navegador.' },
     { id: 'gmail', name: 'Gmail', brand: 'gmail', category: 'Produtividade', url: 'https://mail.google.com/', search: 'https://www.google.com/search?q=site%3Amail.google.com+', pkg: 'com.google.android.gm', desc: 'E-mail do Google. Atalho para o Gmail no navegador.' },
+    /* ---- v2.0.0: Loja Mamute 2.0 com mais apps e destaques ---- */
+    { id: 'x', name: 'X (Twitter)', brand: 'x', category: 'Comunicação', url: 'https://x.com/', search: 'https://x.com/search?q=', pkg: 'com.twitter.android', desc: 'Posts e notícias em tempo real. Atalho para o X no navegador.', featured: true },
+    { id: 'reddit', name: 'Reddit', brand: 'reddit', category: 'Comunidade', url: 'https://www.reddit.com/', search: 'https://www.reddit.com/search/?q=', pkg: 'com.reddit.frontpage', desc: 'Comunidades e discussões por assunto. Pesquisa e abre o Reddit no navegador.', featured: true },
+    { id: 'github', name: 'GitHub', brand: 'github', category: 'Desenvolvimento', url: 'https://github.com/', search: 'https://github.com/search?q=', pkg: 'com.github.android', desc: 'Código aberto e projetos. Atalho para o GitHub no navegador.' },
+    { id: 'wikipedia', name: 'Wikipédia', brand: 'wikipedia', category: 'Educação', url: 'https://pt.wikipedia.org/', search: 'https://pt.wikipedia.org/w/index.php?search=', pkg: 'org.wikipedia', desc: 'A enciclopédia livre em português. Pesquisa e abre no navegador.', featured: true },
+    { id: 'tiktok', name: 'TikTok', brand: 'tiktok', category: 'Vídeo', url: 'https://www.tiktok.com/', search: 'https://www.tiktok.com/search?q=', pkg: 'com.zhiliaoapp.musically', desc: 'Vídeos curtos. Atalho para o TikTok no navegador.', featured: true },
+    { id: 'maps', name: 'Google Maps', brand: 'maps', category: 'Utilidades', url: 'https://www.google.com/maps', search: 'https://www.google.com/maps/search/', pkg: 'com.google.android.apps.maps', desc: 'Mapas, rotas e lugares. Pesquisa e abre o Maps no navegador.' },
+    { id: 'linkedin', name: 'LinkedIn', brand: 'linkedin', category: 'Trabalho', url: 'https://www.linkedin.com/', search: 'https://www.linkedin.com/search/results/all/?keywords=', pkg: 'com.linkedin.android', desc: 'Rede profissional, vagas e contatos. Atalho no navegador.' },
+    { id: 'amazon', name: 'Amazon', brand: 'amazon', category: 'Compras', url: 'https://www.amazon.com.br/', search: 'https://www.amazon.com.br/s?k=', pkg: 'com.amazon.mShop.android.shopping', desc: 'Loja online. Pesquisa e abre a Amazon no navegador.' },
+    { id: 'mercadolivre', name: 'Mercado Livre', brand: 'mercadolivre', category: 'Compras', url: 'https://www.mercadolivre.com.br/', search: 'https://lista.mercadolivre.com.br/', pkg: 'com.mercadolibre', desc: 'Compras e vendas no Brasil. Pesquisa e abre o Mercado Livre no navegador.', featured: true },
+    { id: 'drive', name: 'Google Drive', brand: 'drive', category: 'Produtividade', url: 'https://drive.google.com/', search: 'https://drive.google.com/drive/search?q=', pkg: 'com.google.android.apps.docs', desc: 'Arquivos na nuvem do Google. Atalho para o Drive no navegador.' },
+    { id: 'duolingo', name: 'Duolingo', brand: 'duolingo', category: 'Educação', url: 'https://www.duolingo.com/', search: 'https://www.google.com/search?q=site%3Aduolingo.com+', pkg: 'com.duolingo', desc: 'Aprender idiomas jogando. Atalho para o Duolingo no navegador.' },
+    { id: 'pinterest', name: 'Pinterest', brand: 'pinterest', category: 'Fotos', url: 'https://www.pinterest.com/', search: 'https://www.pinterest.com/search/pins/?q=', pkg: 'com.pinterest', desc: 'Ideias e imagens para inspirar. Pesquisa e abre o Pinterest no navegador.' },
   ];
   const byId = (id) => CATALOG.find((a) => a.id === id) || null;
   const appId = (id) => 'storeapp:' + id;
@@ -192,10 +205,10 @@ const StoreApps = (() => {
       ] }];
     },
     mount(body, win) {
-      const st = { tab: 'explore', cat: 'Todos', q: '' };
+      const st = { tab: 'explore', cat: 'Todos', q: '', detail: null };
       body.innerHTML = `<section class="app-root store-app">
         <header class="st-head">
-          <div class="st-brand">${Icons.app('store')}<div><h2>Loja Mamute</h2><span>Apps para o Mamute OS · instalados na pasta Aplicativos</span></div></div>
+          <div class="st-brand">${Icons.app('store')}<div><h2>Loja Mamute <i class="st-v2">2.0</i></h2><span>${CATALOG.length} apps e atalhos para o Mamute OS · instalados na pasta Aplicativos</span></div></div>
           <div class="st-search">${Icons.sym('search')}<input type="search" placeholder="Pesquisar apps" aria-label="Pesquisar apps" autocomplete="off"></div>
         </header>
         <nav class="st-tabs">
@@ -210,12 +223,40 @@ const StoreApps = (() => {
       </section>`;
       const q = (s) => body.querySelector(s);
       const grid = q('.st-grid'), cats = q('.st-cats');
-      const catsList = ['Todos', ...Array.from(new Set(CATALOG.map((a) => a.category)))];
+      const catsList = ['Todos', 'Destaques', ...Array.from(new Set(CATALOG.map((a) => a.category)))];
       function renderCats() {
         cats.innerHTML = st.tab === 'explore' ? catsList.map((c) => `<button class="st-cat${c === st.cat ? ' on' : ''}" data-cat="${U.esc(c)}">${U.esc(c)}</button>`).join('') : '';
       }
+      function detailHtml(a) {
+        const inst = isInstalled(a.id);
+        const size = inst ? bytes(sizeOf(a.id)) : '';
+        return `<div class="st-detail" data-id="${U.esc(a.id)}">
+          <button class="btn sm st-back" data-act="back">${Icons.sym('chevronLeft')} Voltar para a Loja</button>
+          <div class="st-d-hero">
+            <div class="st-d-ico">${Icons.brand(a.brand || 'store')}</div>
+            <div class="st-d-tx">
+              <span class="st-d-cat">${U.esc(a.category || 'Aplicativos')} · Loja Mamute${a.featured ? ' · Destaque' : ''}</span>
+              <b>${U.esc(a.name)}</b>
+              <p>${U.esc(a.desc || '')}</p>
+              <div class="st-d-act">${inst
+                ? `<button class="btn sm st-open" data-act="open">Abrir</button><button class="btn sm danger st-del" data-act="uninstall">Desinstalar</button>`
+                : `<button class="btn sm primary st-inst" data-act="install">${Icons.sym('download')} Instalar na Loja</button>`}</div>
+            </div>
+          </div>
+          <div class="st-d-info">
+            <div><span>Como funciona</span><b>Atalho local que abre ${U.esc(a.name)} no navegador padrão do aparelho</b></div>
+            <div><span>Pasta após instalar</span><b>${U.esc(appDir(a.id))}</b></div>
+            <div><span>Espaço usado</span><b>${inst ? size : 'poucos KB (só o atalho e a configuração)'}</b></div>
+            <div><span>Site oficial</span><b>${U.esc(a.url)}</b></div>
+          </div>
+          <p class="sa-note">${Icons.sym('info')} A Loja Mamute não baixa nem executa apps de terceiros: instalar cria de verdade a pasta do app e os dados dele dentro da pasta Mamute OS, e o ícone aparece no Launchpad e no Dock. Desinstalar apaga tudo isso do aparelho.</p>
+        </div>`;
+      }
       function render() {
-        const list = st.tab === 'installed' ? installed().map((m) => byId(m.id) || m).filter(Boolean) : CATALOG.filter((a) => (st.cat === 'Todos' || a.category === st.cat) && (!st.q || (a.name + ' ' + a.category + ' ' + a.desc).toLowerCase().includes(st.q)));
+        const cur = st.detail ? (byId(st.detail) || installed().find((m) => m.id === st.detail)) : null;
+        if (st.detail && cur) { grid.innerHTML = detailHtml(cur); grid.classList.add('st-detail-wrap'); q('.st-foot-info').textContent = 'Detalhes de ' + (cur.name || cur.id); return; }
+        st.detail = null; grid.classList.remove('st-detail-wrap');
+        const list = st.tab === 'installed' ? installed().map((m) => byId(m.id) || m).filter(Boolean) : CATALOG.filter((a) => (st.cat === 'Todos' || (st.cat === 'Destaques' ? a.featured : a.category === st.cat)) && (!st.q || (a.name + ' ' + a.category + ' ' + a.desc).toLowerCase().includes(st.q)));
         q('.st-count').textContent = String(installed().length);
         q('.st-foot-info').textContent = st.tab === 'installed'
           ? 'Desinstalar apaga de verdade a pasta do app e os dados dentro do Mamute OS.'
@@ -229,7 +270,7 @@ const StoreApps = (() => {
           const size = inst ? bytes(sizeOf(a.id)) : '';
           return `<article class="st-card${inst ? ' inst' : ''}" data-id="${U.esc(a.id)}">
             <div class="st-card-ico">${Icons.brand(a.brand || 'store')}</div>
-            <div class="st-card-txt"><b>${U.esc(a.name)}</b><span class="st-card-cat">${U.esc(a.category || 'Aplicativos')}${inst ? ' · ' + size : ''}</span><p>${U.esc(a.desc || '')}</p></div>
+            <div class="st-card-txt"><b>${U.esc(a.name)}${a.featured ? '<i class="st-feat">Destaque</i>' : ''}</b><span class="st-card-cat">${U.esc(a.category || 'Aplicativos')}${inst ? ' · ' + size : ''}</span><p>${U.esc(a.desc || '')}</p></div>
             <div class="st-card-act">${inst
               ? `<button class="btn sm st-open" data-act="open">Abrir</button><button class="btn sm danger st-del" data-act="uninstall">Desinstalar</button>`
               : `<button class="btn sm primary st-inst" data-act="install">${Icons.sym('download')} Instalar</button>`}</div>
@@ -243,9 +284,14 @@ const StoreApps = (() => {
       cats.addEventListener('click', (e) => { const b = e.target.closest('.st-cat'); if (!b) return; st.cat = b.dataset.cat; refresh(); });
       grid.addEventListener('click', (e) => {
         const b = e.target.closest('button[data-act]');
-        if (!b) return;
-        const card = b.closest('.st-card'); const id = card.dataset.id;
+        if (!b) {
+          const card0 = e.target.closest('.st-card');
+          if (card0 && card0.dataset.id) { st.detail = card0.dataset.id; render(); U.haptic(5); }
+          return;
+        }
+        const card = b.closest('[data-id]'); const id = card.dataset.id;
         const act = b.dataset.act;
+        if (act === 'back') { st.detail = null; render(); return; }
         if (act === 'install') {
           b.disabled = true; b.textContent = 'Instalando…';
           setTimeout(() => {
@@ -261,6 +307,8 @@ const StoreApps = (() => {
         }
       });
       const onApps = () => { if (!WM.byApp('store').includes(win)) return; refresh(); };
+      /* v2.0.0: o botão voltar do cabeçalho da Loja também fecha os detalhes */
+      q('.st-brand').addEventListener('click', () => { if (st.detail) { st.detail = null; render(); } });
       Bus.on('apps', onApps);
       const onFs = (d) => { if (d && (d.path === DIR || String(d.path).startsWith(DIR))) refresh(); };
       Bus.on('fs', onFs);

@@ -57,6 +57,7 @@
                 <button data-theme="dark"><div class="tprev dark"><i></i></div><div class="tlab">Escuro</div></button>
                 <button data-theme="light"><div class="tprev light"><i></i></div><div class="tlab">Claro</div></button>
                 <button data-theme="mamute"><div class="tprev mamute"><i></i></div><div class="tlab">Mamute</div></button>
+                <button data-theme="futuro"><div class="tprev futuro"><i></i></div><div class="tlab">Futuro</div></button>
               </div></div>
               <div class="group-title">Ícones do Dock</div>
               <div class="group"><div class="segmented dockico-seg" style="margin:8px 10px">
@@ -90,7 +91,25 @@
                   <button class="switch" role="switch" data-sw="dockMag"></button>
                 </div>
               </div>
-              <div class="st-note">Dica: toque e segure um ícone do Dock para ver o nome do app. Toque duas vezes na barra de título de uma janela para ampliá-la.</div>
+              <div class="group-title">Widgets da Área de Trabalho</div>
+              <div class="group">
+                ${(window.WIDGET_META || []).map((w) => `<div class="row">
+                  <div class="row-ico" style="background:${w.id === 'clock' ? 'linear-gradient(180deg,#0a84ff,#0040dd)' : 'linear-gradient(180deg,#5e5ce6,#3634a3)'}">${Icons.sym(w.id === 'clock' ? 'clock' : w.id === 'pulse' ? 'cpu' : w.id === 'weather' ? 'sun' : w.id === 'agenda' ? 'calendar' : w.id === 'disk' ? 'harddrive' : 'display')}</div>
+                  <div class="row-main"><div class="row-title">${U.esc(w.name)}</div><div class="row-sub">${U.esc(w.desc)}</div></div>
+                  <button class="switch" role="switch" data-wgw="${w.id}" aria-label="Widget ${U.esc(w.name)}"></button>
+                </div>`).join('')}
+              </div>
+              <div class="group-title">Launchpad</div>
+              <div class="group">
+                <div class="row">
+                  <div class="row-ico" style="background:linear-gradient(180deg,#bf7bff,#7d3cff)">${Icons.sym('grid')}</div>
+                  <div class="row-main"><div class="row-title">Colunas do Launchpad</div><div class="row-sub">Quantos apps por linha na grade de todos os apps</div></div>
+                  <select class="field-input st-select" data-lpcols aria-label="Colunas do Launchpad">
+                    <option value="auto">Automático</option><option value="4">4 colunas</option><option value="5">5 colunas</option><option value="6">6 colunas</option><option value="7">7 colunas</option>
+                  </select>
+                </div>
+              </div>
+              <div class="st-note">Na v2.0 a tela inicial vem limpa: só o relógio aparece. Ligue aqui os outros widgets quando quiser. Toque duas vezes na barra de título de uma janela para ampliá-la.</div>
             </section>
 
             <section class="st-pane" data-pane="user">
@@ -470,8 +489,8 @@
     }
 
     function renderAppearance() {
-      const skin = Store.get('skin') === 'mamute' ? 'mamute' : 'classic';
-      root.querySelectorAll('.theme-preview button').forEach((b) => b.classList.toggle('on', skin === 'mamute' ? b.dataset.theme === 'mamute' : (b.dataset.theme === 'dark') === !!Store.get('dark')));
+      const skin = (Store.get('skin') === 'mamute' || Store.get('skin') === 'futuro') ? Store.get('skin') : 'classic';
+      root.querySelectorAll('.theme-preview button').forEach((b) => b.classList.toggle('on', skin === 'classic' ? ((b.dataset.theme === 'dark') === !!Store.get('dark')) : b.dataset.theme === skin));
       root.querySelectorAll('.dockico-seg button').forEach((b) => b.classList.toggle('on', (Store.get('dockIco') || 'color') === b.dataset.dockico));
       const sw = root.querySelector('.swatches');
       sw.innerHTML = Object.entries(ACCENTS).map(([k, a]) => `<button class="swatch${Store.get('accent') === k ? ' on' : ''}" data-accent="${k}" title="${U.esc(a.name)}" aria-label="${U.esc(a.name)}" style="background:linear-gradient(180deg,${a.hi},${a.hex})"></button>`).join('');
@@ -505,6 +524,15 @@
       sl.style.setProperty('--p', dockPct(v, mx));
       root.querySelector('.dock-size-val').textContent = v + ' px';
       root.querySelectorAll('[data-sw]').forEach((b) => b.setAttribute('aria-checked', Store.get(b.dataset.sw) ? 'true' : 'false'));
+      const hid = wgHidden();
+      root.querySelectorAll('[data-wgw]').forEach((b) => b.setAttribute('aria-checked', hid.indexOf(b.dataset.wgw) < 0 ? 'true' : 'false'));
+      const lps = root.querySelector('[data-lpcols]');
+      if (lps) lps.value = [4, 5, 6, 7].indexOf(Number(Store.get('lpCols'))) >= 0 ? String(Number(Store.get('lpCols'))) : 'auto';
+    }
+    /* v2.0.0 — widgets ocultos (lista de ids desligados na Área de Trabalho) */
+    function wgHidden() {
+      const h = Store.get('wgHidden');
+      return Array.isArray(h) ? h.slice() : (window.WG_HIDDEN_DEFAULT || ['pulse', 'weather', 'agenda', 'disk', 'dev']).slice();
     }
 
     function renderUserPane() {
@@ -677,7 +705,7 @@
         </div>`).join('');
     }
     function snapshotCurrent() {
-      return { username: Store.get('username') || 'usuario', fullName: Store.get('fullName') || 'Usuário', avatar: Store.get('avatar') || 0, wallpaper: Store.get('wallpaper') || 'mar', accent: Store.get('accent') || 'blue', dark: !!Store.get('dark') };
+      return { username: Store.get('username') || 'usuario', fullName: Store.get('fullName') || 'Usuário', avatar: Store.get('avatar') || 0, wallpaper: Store.get('wallpaper') || 'futuro', accent: Store.get('accent') || 'blue', dark: !!Store.get('dark') };
     }
     function profileCreate(slug) {
       const cur = snapshotCurrent();
@@ -700,7 +728,7 @@
         if (!p) return;
         const rest = list.filter((x) => x && x.username !== user && x.username !== cur.username);
         rest.push(cur);
-        Store.setMany({ profiles: rest, username: p.username, fullName: p.fullName || p.username, avatar: p.avatar || 0, wallpaper: p.wallpaper || 'mar', accent: p.accent || 'blue', dark: !!p.dark });
+        Store.setMany({ profiles: rest, username: p.username, fullName: p.fullName || p.username, avatar: p.avatar || 0, wallpaper: p.wallpaper || 'futuro', accent: p.accent || 'blue', dark: !!p.dark });
         try { FS.seed(); } catch (e) {}
         renderProfiles(); renderUserCard(); renderWallpaper(); renderAppearance();
         Bus.emit('fs', {});
@@ -732,6 +760,7 @@
       const th = e.target.closest('.theme-preview button');
       if (th) {
         if (th.dataset.theme === 'mamute') Store.setMany({ skin: 'mamute', dark: false, accent: Store.get('accent') === 'blue' ? 'orange' : Store.get('accent') });
+        else if (th.dataset.theme === 'futuro') Store.setMany({ skin: 'futuro', dark: true });
         else Store.setMany({ skin: 'classic', dark: th.dataset.theme === 'dark' });
         U.haptic(8);
         return;
@@ -744,6 +773,18 @@
       if (av) { Store.set('avatar', Number(av.dataset.avatar)); U.haptic(8); return; }
       const wp = e.target.closest('.wp-card');
       if (wp) { Store.set('wallpaper', wp.dataset.wp); U.haptic(8); UI.toast('Papel de parede alterado'); return; }
+      const wg = e.target.closest('[data-wgw]');
+      if (wg) {
+        const id = wg.dataset.wgw; const hid = wgHidden();
+        const i = hid.indexOf(id);
+        if (i >= 0) hid.splice(i, 1); else hid.push(id);
+        Store.set('wgHidden', hid);
+        wg.setAttribute('aria-checked', i >= 0 ? 'true' : 'false');
+        U.haptic(8);
+        const meta = (window.WIDGET_META || []).find((w) => w.id === id);
+        UI.toast((meta ? meta.name : 'Widget') + (i >= 0 ? ' ligado na Área de Trabalho' : ' escondido'), 1500);
+        return;
+      }
       const dens = e.target.closest('.dens-seg button');
       if (dens) { Store.set('uiDensity', dens.dataset.density); renderScale(); U.haptic(8); UI.toast('Modo ' + (dens.textContent || '').toLowerCase(), 1300); return; }
       const prof = e.target.closest('[data-prof]');
@@ -903,6 +944,8 @@
     panesEl.addEventListener('change', (e) => {
       const sel = e.target.closest('select.zoom-app');
       if (sel) { st.zoomApp = sel.value; renderScale(); U.haptic(6); }
+      const lpc = e.target.closest('[data-lpcols]');
+      if (lpc) { Store.set('lpCols', lpc.value === 'auto' ? 'auto' : Number(lpc.value)); U.haptic(6); UI.toast(lpc.value === 'auto' ? 'Launchpad com grade automática' : 'Launchpad com ' + lpc.value + ' colunas', 1500); }
     });
 
     /* ------------------------------------------------------------ pane hosts */
@@ -915,7 +958,7 @@
       if (!d) return;
       if (d.key === 'dark' || d.key === 'accent' || d.key === 'accentCustom') renderAppearance();
       if (d.key === 'wallpaper') renderWallpaper();
-      if (d.key === 'dockSize' || d.key === 'dockMag') renderDock();
+      if (d.key === 'dockSize' || d.key === 'dockMag' || d.key === 'wgHidden' || d.key === 'lpCols') renderDock();
       if (d.key === 'uiScale' || d.key === 'fontScale' || d.key === 'iconScale' || d.key === 'uiDensity' || d.key === 'appZoom' || d.key === 'dockGap' || d.key === 'dockAutoHide') renderScale();
       if (d.key === 'dockGap' || d.key === 'dockAutoHide') renderDock();
       if (d.key === 'cloudOn' || d.key === 'cloudLast') renderBackup();
