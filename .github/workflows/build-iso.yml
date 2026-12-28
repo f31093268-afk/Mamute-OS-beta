@@ -1,0 +1,120 @@
+name: ISO para notebooks (Mamute OS)
+
+# Toda versão nova publicada (Release) ganha automaticamente o ISO ao vivo para
+# notebooks/laptops, ao lado do APK. Também dá para gerar/refazer o ISO de uma
+# Release que já existe rodando o workflow à mão (Actions > Run workflow).
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Tag da Release que vai receber o ISO (ex.: v1.5.0)"
+        required: true
+        type: string
+
+permissions:
+  contents: write
+
+concurrency:
+  group: iso-${{ github.event.release.tag_name || inputs.tag }}
+  cancel-in-progress: false
+
+jobs:
+  iso:
+    name: Gerar e anexar o ISO
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    env:
+      TAG: ${{ github.event.release.tag_name || inputs.tag }}
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+    steps:
+      - name: Baixar o código da versão
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.release.tag_name || inputs.tag }}
+          fetch-depth: 0
+
+      - name: Instalar ferramentas do ISO
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq --no-install-recommends \
+            xorriso squashfs-tools mtools isolinux syslinux-common syslinux-utils \
+            grub-common grub-efi-amd64-bin cpio dosfstools python3-pil curl ca-certificates
+
+      - name: Descobrir a versão da tag
+        id: ver
+        run: |
+          V="${TAG#v}"
+          CODE="$(sed -n 's/^VERSION_CODE=.*:-\([^}]*\)}.*/\1/p' build.sh | head -1)"
+          echo "version=$V" >> "$GITHUB_OUTPUT"
+          echo "code=${CODE:-1}" >> "$GITHUB_OUTPUT"
+          echo "Versão do ISO: $V (build ${CODE:-1})"
+
+      - name: Gerar o ISO (iso/build-iso.sh)
+        env:
+          VERSION: ${{ steps.ver.outputs.version }}
+          CODE: ${{ steps.ver.outputs.code }}
+          ISO_WORK: /tmp/mamute-iso-build
+        run: bash iso/build-iso.sh
+
+      - name: Conferir o ISO gerado
+        id: iso
+        run: |
+          V="${{ steps.ver.outputs.version }}"
+          ISO="dist/Mamute-OS-v${V}-desktop.iso"
+          test -s "$ISO" || { echo "ISO não foi gerado"; exit 1; }
+          (cd dist && sha256sum "Mamute-OS-v${V}-desktop.iso" > "Mamute-OS-v${V}-desktop.iso.sha256")
+          SHA="$(cut -d' ' -f1 "dist/Mamute-OS-v${V}-desktop.iso.sha256")"
+          BYTES="$(stat -c %s "$ISO")"
+          MB="$((BYTES / 1024 / 1024))"
+          xorriso -indev "$ISO" -find / -type f -exec lsdl 2>/dev/null | grep -E "vmlinuz|initramfs|rootfs.squashfs|isolinux.bin|BOOTX64" || true
+          echo "size_mb=$MB" >> "$GITHUB_OUTPUT"
+          echo "sha256=$SHA" >> "$GITHUB_OUTPUT"
+          echo "### Mamute OS $V — ISO para notebooks" >> "$GITHUB_STEP_SUMMARY"
+          echo "- Arquivo: \`Mamute-OS-v${V}-desktop.iso\` (${MB} MB)" >> "$GITHUB_STEP_SUMMARY"
+          echo "- SHA-256: \`${SHA}\`" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Anexar o ISO à Release
+        run: |
+          V="${{ steps.ver.outputs.version }}"
+          gh release upload "$TAG" \
+            "dist/Mamute-OS-v${V}-desktop.iso" \
+            "dist/Mamute-OS-v${V}-desktop.iso.sha256" \
+            --clobber --repo "$GITHUB_REPOSITORY"
+
+      - name: Atualizar as notas da Release com tamanho e SHA-256
+        env:
+          VERSION: ${{ steps.ver.outputs.version }}
+          SIZE_MB: ${{ steps.iso.outputs.size_mb }}
+          SHA256: ${{ steps.iso.outputs.sha256 }}
+        run: |
+          python3 - <<'PY'
+          import os, re, subprocess
+          tag = os.environ['TAG']; v = os.environ['VERSION']
+          size = os.environ['SIZE_MB']; sha = os.environ['SHA256']
+          body = subprocess.run(['gh', 'release', 'view', tag, '--json', 'body', '-q', '.body'],
+                                capture_output=True, text=True, check=True).stdout
+          body = re.sub(r'\n*<!-- mamute-iso:inicio -->.*?<!-- mamute-iso:fim -->\n*', '\n', body, flags=re.S).rstrip()
+          name = f'Mamute-OS-v{v}-desktop.iso'
+          url = f'https://github.com/{os.environ["GITHUB_REPOSITORY"]}/releases/download/{tag}/{name}'
+          block = f"""
+          <!-- mamute-iso:inicio -->
+          ## 💿 Versão para notebooks (ISO ao vivo, x86_64)
+
+          **[Baixar {name}]({url})** · {size} MB · SHA-256: `{sha}`
+
+          - Inicia direto na interface do Mamute OS em tela cheia (Linux Alpine ao vivo, Chromium em quiosque), com abertura do mamute, papel de parede Mamute e funcionamento offline.
+          - Funciona em **BIOS** e **UEFI**, em CD/DVD ou pendrive.
+          - **Gravar num pendrive:** `sudo dd if={name} of=/dev/sdX bs=4M status=progress oflag=sync` (ou Rufus, balenaEtcher, Ventoy).
+          - **Testar sem gravar:** `qemu-system-x86_64 -m 2048 -cdrom {name}`
+          - **No Mamute OS (modo ISO):** Ajustes › Atualizar baixa o ISO da versão mais nova para a pasta Downloads.
+
+          Conferir o download: `sha256sum -c {name}.sha256`
+          <!-- mamute-iso:fim -->
+          """.strip('\n')
+          new = (body + '\n\n' + block + '\n').lstrip('\n')
+          with open('release-body.md', 'w', encoding='utf-8') as f: f.write(new)
+          PY
+          gh release edit "$TAG" --notes-file release-body.md --repo "$GITHUB_REPOSITORY"
+          echo "Notas da Release $TAG atualizadas."

@@ -1,0 +1,35 @@
+# Mamute OS — tema do menu do GRUB (UEFI)
+title-text: ""
+desktop-image: "background.png"
+desktop-color: "#0b1630"
+terminal-font: "Liberation Sans Regular 13"
+terminal-left: "5%"
+terminal-top: "5%"
+terminal-width: "90%"
+terminal-height: "90%"
+terminal-border: "0"
+
++ boot_menu {
+    left = 18%
+    top = 50%
+    width = 64%
+    height = 34%
+    item_font = "Liberation Sans Regular 18"
+    item_color = "#c9d6f5"
+    selected_item_color = "#ffffff"
+    item_height = 38
+    item_padding = 8
+    item_spacing = 4
+    selected_item_pixmap_style = "select_*.png"
+    scrollbar = false
+}
+
++ label {
+    left = 0
+    top = 89%
+    width = 100%
+    align = "center"
+    color = "#a9bbdf"
+    font = "Liberation Sans Regular 13"
+    text = "Use as setas e Enter · o Mamute OS inicia sozinho em @TIMEOUT@ segundos"
+}

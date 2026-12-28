@@ -291,6 +291,70 @@ Quem já tem uma versão anterior instalada pode tocar em **Atualizar** dentro d
 
 Requisitos: Android 7.0 (API 24) ou mais recente, com Android System WebView atualizado.
 
+## Versão para notebooks (ISO ao vivo)
+
+Toda versão do Mamute OS também sai como **imagem ISO inicializável para notebooks e laptops** (x86_64, BIOS ou UEFI), ao lado do APK. É um Linux ao vivo mínimo (Alpine) que liga direto no Mamute OS em tela cheia: sem instalar nada, sem área de trabalho do Linux, e **funcionando offline** — o sistema e o app vão inteiros dentro do ISO.
+
+| | |
+| --- | --- |
+| Download | [Mamute-OS-v2.0.0-desktop.iso](https://github.com/f31093268-afk/Mamute-OS-beta/releases/download/v2.0.0/Mamute-OS-v2.0.0-desktop.iso) — 712 MB |
+| Conferir | [Mamute-OS-v2.0.0-desktop.iso.sha256](https://github.com/f31093268-afk/Mamute-OS-beta/releases/download/v2.0.0/Mamute-OS-v2.0.0-desktop.iso.sha256) (`sha256sum -c Mamute-OS-v2.0.0-desktop.iso.sha256`) |
+| SHA-256 | `8b77204fd46cf001434a513713d187af3bd8f7c8286f5280d71c05813062ffc4` |
+| Precisa de | PC/notebook x86_64 com 2 GB de RAM; pendrive de 2 GB (ou DVD) |
+
+O que aparece na tela, na ordem:
+
+1. **Menu de boot do Mamute** (GRUB no UEFI, ISOLINUX no BIOS) com o fundo do Mamute: *Entrar no Mamute OS* ou *Modo de compatibilidade (nomodeset)*, para placas de vídeo antigas.
+2. **Abertura do Mamute OS**: logo do mamute, "Mamute OS", "Versão 2.0.0 · ao vivo", barra de progresso e "Iniciando o Mamute OS…".
+3. **A Área de Trabalho do Mamute OS** em tela cheia (Chromium em modo quiosque): papel de parede Futuro Mamute, relógio, dock, barra de menus e o botão **Atualizar**. Nada do sistema hospedeiro aparece — sem painel do Linux, sem terminal do hospedeiro, sem senha.
+
+Gravar num pendrive (apaga todo o conteúdo dele):
+
+```bash
+sudo dd if=Mamute-OS-v2.0.0-desktop.iso of=/dev/sdX bs=4M status=progress oflag=sync
+```
+
+No Windows, o **Rufus** (em "Imagem DD") ou o **balenaEtcher** gravam do mesmo jeito; no **Ventoy** basta copiar o ISO para o pendrive. No boot, abra o menu de dispositivos (F12/F9/Esc) e escolha o pendrive. O ISO é híbrido: funciona em **BIOS legada** e em **UEFI**; com **Secure Boot ligado**, desligue-o (a imagem não é assinada pela Microsoft).
+
+Testar sem pendrive:
+
+```bash
+qemu-system-x86_64 -m 2048 -smp 2 -cdrom Mamute-OS-v2.0.0-desktop.iso
+```
+
+**Atualizar no modo ISO:** dentro do ISO, o botão **Atualizar** consulta a Release mais recente do GitHub e, quando existe versão nova, baixa o `Mamute-OS-vX.Y.Z-desktop.iso` para a pasta **Downloads** (o arquivo novo é gravado por você num pendrive — não há instalação dentro do ISO, que roda da RAM).
+
+### O que tem dentro do ISO
+
+- **Alpine Linux 3.25 (x86_64)** + Xorg + Openbox (sem barra) + Chromium em quiosque (`--kiosk --app=file:///opt/mamute/index.html`) + `feh` (papel de parede e abertura) + `fbi` (abertura no framebuffer) + fontes Liberation/DejaVu.
+- O sistema roda de um `rootfs.squashfs` só-leitura (708 MB) carregado na RAM com um overlay em tmpfs: **nada é gravado no pendrive**. O initramfs é próprio: acha o ISO pelo rótulo `MAMUTEOS`, monta o squashfs e faz `switch_root`.
+- Usuário `mamute` com autologin e teclado ABNT2; o app é exatamente o mesmo `app/src/main/assets/mac` do APK, com um complemento só do ISO (`iso/overlay/usr/local/share/mamute/iso.js`) que pula a configuração inicial, informa "Notebook (Mamute OS ao vivo)" nos Ajustes e liga o **Atualizar** ao ISO da Release.
+- Drivers: vídeo Intel/AMD (com firmware) e básico de outros; rede por cabo (dhcpcd) e Wi-Fi; som; teclado, mouse e touchpad USB.
+- Tamanho: **712 MB** — cabe num pendrive de 2 GB.
+
+### Como toda versão nova ganha um ISO
+
+- **`iso/build-iso.sh`** monta o ISO do zero e lê a versão e o build do `build.sh` (não há número para editar): baixa o Alpine, instala os pacotes num chroot x86_64, copia o app do repositório, gera as artes de abertura da versão (`iso/make-art.py`), cria o `rootfs.squashfs`, o kernel com initramfs e empacota com `xorriso` (ISOLINUX para BIOS + GRUB para UEFI). Saída: `dist/Mamute-OS-v<versão>-desktop.iso` e o `.sha256`.
+- **`.github/workflows/build-iso.yml`**: a cada **Release publicada**, o GitHub Actions roda o `iso/build-iso.sh` na tag da Release, confere o arquivo, **anexa o ISO e o `.sha256` à Release** e acrescenta nas notas o bloco "Versão para notebooks" com link, tamanho e SHA-256. Também roda à mão em **Actions → "ISO para notebooks (Mamute OS)" → Run workflow**, informando a tag (ex.: `v2.0.0`) — foi assim que o ISO da 2.0.0 foi gerado, já que o workflow entrou depois da Release.
+- **Localmente:** `./iso/build-iso.sh` (precisa de `xorriso squashfs-tools mtools isolinux syslinux-common grub-common grub-efi-amd64-bin cpio dosfstools python3-pil curl`, root/sudo e ~3 GB livres).
+
+```
+iso/build-iso.sh                           gera dist/Mamute-OS-v<versão>-desktop.iso + .sha256
+iso/rootfs-setup.sh                        ajustes do sistema ao vivo (usuário mamute, autologin, Xorg, Chromium, fontes)
+iso/initramfs-init                         init do initramfs (acha o ISO, monta o squashfs, switch_root)
+iso/overlay/usr/local/bin/mamute-start     sobe a abertura e o servidor X
+iso/overlay/usr/local/bin/mamute-splash    abertura no framebuffer (fbi)
+iso/overlay/usr/local/bin/mamute-kiosk     abertura no X + Mamute OS em tela cheia (Chromium quiosque)
+iso/overlay/usr/local/share/mamute/iso.js  complemento do app só no ISO (Atualizar → ISO da Release)
+iso/make-art.py, iso/art/                  aberturas e fundos dos menus (gerados por versão)
+iso/boot/                                  menus do GRUB (UEFI) e do ISOLINUX (BIOS)
+.github/workflows/build-iso.yml            gera e anexa o ISO a cada Release publicada
+```
+
+**Testado:** ISO 2.0.0 inicializado no QEMU (BIOS, 1280×800, 2 GB de RAM) até a Área de Trabalho do Mamute OS em quiosque, com a abertura, o papel de parede, o dock e o botão Atualizar funcionando (inclusive a consulta ao GitHub de dentro do ISO). Conferidos a estrutura do ISO (BIOS + UEFI), o `rootfs.squashfs` e o SHA-256.
+
+**Não testado:** boot num notebook de verdade, boot em UEFI (a imagem e o `BOOTX64.EFI` estão lá, mas só o caminho BIOS foi iniciado), Wi-Fi, som, touchpad, suspensão e placas de vídeo além da emulada (Intel/AMD reais).
+
 ## Compilar
 
 O projeto não usa Gradle nem Android Studio: é um `build.sh` que chama as ferramentas de linha de comando do SDK do Android.
@@ -364,6 +428,8 @@ gh release create v2.0.0 dist/Mamute-v2.0.0.apk \
 ```
 
 Em até 6 horas (ou assim que o app abrir), o botão **Atualizar** no app já enxerga a versão nova.
+
+5. O **ISO para notebooks** é gerado e anexado sozinho à Release pelo workflow `.github/workflows/build-iso.yml`, que também põe o link e o SHA-256 nas notas. Se precisar refazê-lo (por exemplo, se o workflow entrou depois da Release), rode o workflow à mão em **Actions → "ISO para notebooks (Mamute OS)" → Run workflow** informando a tag.
 
 ## O que foi testado
 

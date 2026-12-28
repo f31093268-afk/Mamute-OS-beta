@@ -1,0 +1,50 @@
+#!/bin/sh
+# Mamute OS — modo ISO (ao vivo): sessão X11 em quiosque.
+# Mostra a abertura do Mamute (logo) enquanto o app carrega, abre o Mamute OS
+# em tela cheia e mantém o navegador sem barras, abas ou menus do sistema.
+pkill -x fbi 2>/dev/null
+xset s off -dpms s noblank 2>/dev/null
+# Fundo azul-marinho do Mamute já no primeiro instante do X (sem piscar preto).
+xsetroot -solid "#0b1630" 2>/dev/null
+openbox --sm-disable >/dev/null 2>&1 &
+sleep 0.2
+
+# Arte de abertura do mesmo tamanho da tela (fica à vista até o Chromium pintar).
+pick_splash() {
+  size=$(cat /sys/class/graphics/fb0/virtual_size 2>/dev/null)
+  W=${size%,*}; H=${size#*,}
+  DIR=/usr/local/share/mamute/splash
+  for cand in "$DIR/splash-${W}x${H}.png" "$DIR/splash-1920x1080.png" "$DIR/splash-1366x768.png" \
+              "$DIR/splash-1280x800.png" "$DIR/splash-1024x768.png" \
+              /usr/local/share/mamute/wallpaper.jpg; do
+    [ -f "$cand" ] && { echo "$cand"; return; }
+  done
+}
+SPLASH=$(pick_splash)
+[ -n "$SPLASH" ] && feh --no-fehbg --bg-fill "$SPLASH" >/dev/null 2>&1
+
+# Diagnóstico (opcional): se existir /etc/mamute-debug, abre o DevTools do Chromium na porta 9222.
+CDP=""
+[ -f /etc/mamute-debug ] && CDP="--remote-debugging-port=9222 --remote-debugging-address=0.0.0.0 --remote-allow-origins=*"
+
+# Desliga o protetor de tela do Chromium e abre o app local (file://) em quiosque
+exec chromium \
+  --kiosk \
+  --app=file:///opt/mamute/index.html \
+  --user-data-dir=/home/mamute/.config/mamute-os \
+  --no-first-run \
+  --no-default-browser-check \
+  --disable-infobars \
+  --disable-session-crashed-bubble \
+  --disable-features=Translate,TranslateUI,MediaRouter,InterestFeedContentSuggestions \
+  --password-store=basic \
+  --use-mock-keychain \
+  --autoplay-policy=no-user-gesture-required \
+  --no-sandbox \
+  --disable-pinch \
+  --overscroll-history-navigation=0 \
+  --lang=pt-BR \
+  --window-position=0,0 \
+  --check-for-update-interval=31536000 \
+  --disable-component-update \
+  $CDP

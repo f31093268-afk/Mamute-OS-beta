@@ -1,0 +1,15 @@
+#!/bin/sh
+# Mamute OS — modo ISO (ao vivo): abre a sessão gráfica na tela tty1.
+# Roda como root a partir do /etc/inittab e entrega o X ao usuário "mamute".
+export HOME=/home/mamute
+export XDG_RUNTIME_DIR=/run/user/1000
+export LANG=pt_BR.UTF-8
+mkdir -p "$HOME/Downloads" "$HOME/Documentos" "$HOME/Imagens" "$HOME/Música" "$HOME/Vídeos" "$HOME/.config" "$HOME/.cache" "$XDG_RUNTIME_DIR"
+chown -R mamute:mamute "$HOME" "$XDG_RUNTIME_DIR"
+chmod 700 "$XDG_RUNTIME_DIR"
+# Redesenha a abertura do Mamute agora que este terminal (tty1) é o da vez:
+# o console do boot pode ter apagado a primeira pintura. O mamute-kiosk encerra o fbi.
+/usr/local/bin/mamute-splash >/dev/null 2>&1 &
+# A saída do Xorg vai para /tmp/xorg.log (não para a tela): assim a abertura
+# do Mamute continua à vista até a interface gráfica assumir o vídeo.
+exec su mamute -s /bin/sh -c 'exec startx /usr/local/bin/mamute-kiosk -- :0 vt1 -keeptty -nolisten tcp -logfile /tmp/xorg.log >/dev/null 2>&1'

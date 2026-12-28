@@ -1,0 +1,19 @@
+#!/bin/sh
+# Mamute OS — abertura: desenha a tela de início (logo do mamute) no
+# framebuffer até a interface gráfica assumir. Sem framebuffer, sai em silêncio.
+FB=/dev/fb0
+[ -e "$FB" ] || exit 0
+DIR=/usr/local/share/mamute/splash
+size=$(cat /sys/class/graphics/fb0/virtual_size 2>/dev/null)
+W=${size%,*}
+H=${size#*,}
+IMG=""
+for cand in "$DIR/splash-${W}x${H}.png" "$DIR/splash-1920x1080.png" "$DIR/splash-1366x768.png" "$DIR/splash-1280x800.png" "$DIR/splash-1024x768.png"; do
+  [ -f "$cand" ] && IMG="$cand" && break
+done
+[ -n "$IMG" ] || exit 0
+if command -v fbi >/dev/null 2>&1; then
+  exec fbi -d "$FB" -a --noverbose "$IMG"
+elif [ -x /bin/busybox ] && /bin/busybox fbsplash --help >/dev/null 2>&1; then
+  exec /bin/busybox fbsplash -s "$IMG" -d "$FB"
+fi
