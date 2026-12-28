@@ -149,6 +149,7 @@ public class MainActivity extends Activity {
     public void onRequestPermissionsResult(int requestCode, String[] permissions, int[] grantResults) {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults);
         if (bridge != null) bridge.onAudioPermissionResult(requestCode, grantResults);
+        if (bridge != null) bridge.onBluetoothPermissionResult(requestCode, grantResults);
     }
 
     private void hideSystemBars() {

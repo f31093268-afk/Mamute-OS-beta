@@ -452,7 +452,7 @@ Use no máximo 6 ações por resposta e apenas ids da lista. Se o pedido já est
     }
     if (act.cmd === 'browser') {
       const q = String(act.q || '').trim();
-      if (q) { Native.openUrl('https://www.google.com/search?q=' + encodeURIComponent(q)); log('ok', `pesquisa "${short(q, 36)}" aberta no navegador`); }
+      if (q) { openWeb('https://www.google.com/search?q=' + encodeURIComponent(q)); log('ok', `pesquisa "${short(q, 36)}" aberta no navegador`); }
       return;
     }
     if (act.cmd === 'install') {
@@ -477,7 +477,7 @@ Use no máximo 6 ações por resposta e apenas ids da lista. Se o pedido já est
     menus(win) {
       return [{ title: 'Freefall', items: [
         { label: 'Parar tudo', shortcut: 'Esc Esc', icon: 'stop', action: () => { const w = WM.byApp('freefall')[0]; if (w && w.inst && w.inst.stop) w.inst.stop(); } },
-        { label: 'Sobre o Freefall', icon: 'info', action: () => Native.openUrl('https://github.com/walidboulanouar/freefall') },
+        { label: 'Sobre o Freefall', icon: 'info', action: () => openWeb('https://github.com/walidboulanouar/freefall', { external: true }) },
         { sep: true },
         { label: 'Fechar', shortcut: '⌘W', action: () => WM.close(win) },
       ] }];

@@ -1,0 +1,66 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 844 390" preserveAspectRatio="xMidYMid slice">
+  <!-- Estrelas: céu noturno do Mamute OS 2.1 com via-láctea, estrelas que cintilam e montanhas ao fundo.
+       Tudo desenhado em vetor (SVG + animação), sem internet e sem imagens externas. -->
+  <defs>
+    <linearGradient id="esky" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#03040f"/>
+      <stop offset=".5" stop-color="#0a1030"/>
+      <stop offset="1" stop-color="#04060f"/>
+    </linearGradient>
+    <radialGradient id="emilk" cx=".5" cy=".5" r=".5">
+      <stop offset="0" stop-color="#8ea8ff" stop-opacity=".28"/>
+      <stop offset=".55" stop-color="#5b6fd6" stop-opacity=".1"/>
+      <stop offset="1" stop-color="#000000" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="emoon" cx=".5" cy=".5" r=".5">
+      <stop offset="0" stop-color="#fff7d6" stop-opacity=".95"/>
+      <stop offset=".55" stop-color="#ffe9a8" stop-opacity=".22"/>
+      <stop offset="1" stop-color="#ffe9a8" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="emount" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#0c1330"/>
+      <stop offset="1" stop-color="#02030a"/>
+    </linearGradient>
+    <linearGradient id="emount2" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#070b20"/>
+      <stop offset="1" stop-color="#01020a"/>
+    </linearGradient>
+    <style>
+      .tw1 { animation: tw 3.4s ease-in-out infinite; }
+      .tw2 { animation: tw 4.6s ease-in-out infinite; animation-delay: 1.2s; }
+      .tw3 { animation: tw 5.8s ease-in-out infinite; animation-delay: 2.3s; }
+      .shoot { animation: shoot 9s linear infinite; }
+      .shoot2 { animation: shoot 13s linear infinite; animation-delay: 5s; }
+      @keyframes tw { 0%, 100% { opacity: .35; } 50% { opacity: 1; } }
+      @keyframes shoot { 0% { transform: translate(0, 0); opacity: 0; } 4% { opacity: .95; } 12% { transform: translate(150px, 70px); opacity: 0; } 100% { transform: translate(150px, 70px); opacity: 0; } }
+      @media (prefers-reduced-motion: reduce) { .tw1, .tw2, .tw3, .shoot, .shoot2 { animation: none; } }
+    </style>
+  </defs>
+  <rect width="844" height="390" fill="url(#esky)"/>
+  <ellipse cx="430" cy="130" rx="520" ry="95" fill="url(#emilk)" transform="rotate(-18 430 130)"/>
+  <ellipse cx="430" cy="130" rx="360" ry="46" fill="url(#emilk)" transform="rotate(-18 430 130)" opacity=".7"/>
+  <circle cx="676" cy="84" r="74" fill="url(#emoon)"/>
+  <circle cx="676" cy="84" r="20" fill="#fff4cf"/>
+  <circle cx="670" cy="79" r="4" fill="#f0e0ad" opacity=".7"/>
+  <circle cx="684" cy="90" r="2.6" fill="#f0e0ad" opacity=".6"/>
+  <g fill="#ffffff">
+    <circle class="tw1" cx="60" cy="50" r="1.5"/><circle class="tw2" cx="140" cy="90" r="1.1"/><circle class="tw3" cx="220" cy="36" r="1.7"/>
+    <circle class="tw1" cx="300" cy="80" r="1.2"/><circle class="tw2" cx="380" cy="40" r="1.6"/><circle class="tw3" cx="450" cy="96" r="1.1"/>
+    <circle class="tw1" cx="520" cy="34" r="1.4"/><circle class="tw2" cx="590" cy="120" r="1.2"/><circle class="tw3" cx="770" cy="44" r="1.5"/>
+    <circle class="tw1" cx="810" cy="120" r="1.1"/><circle class="tw2" cx="100" cy="140" r="1"/><circle class="tw3" cx="340" cy="128" r="1.3"/>
+    <circle class="tw1" cx="480" cy="150" r="1"/><circle class="tw2" cx="250" cy="170" r="1.2"/><circle class="tw3" cx="40" cy="110" r="1"/>
+    <circle class="tw1" cx="740" cy="170" r="1.3"/><circle class="tw2" cx="620" cy="60" r=".9"/><circle class="tw3" cx="420" cy="20" r="1.1"/>
+  </g>
+  <g fill="#dbe6ff" opacity=".7">
+    <circle cx="20" cy="30" r=".6"/><circle cx="95" cy="22" r=".5"/><circle cx="170" cy="60" r=".6"/><circle cx="240" cy="100" r=".5"/><circle cx="270" cy="18" r=".6"/>
+    <circle cx="330" cy="52" r=".5"/><circle cx="410" cy="70" r=".6"/><circle cx="470" cy="62" r=".5"/><circle cx="540" cy="84" r=".6"/><circle cx="570" cy="18" r=".5"/>
+    <circle cx="640" cy="30" r=".6"/><circle cx="720" cy="22" r=".5"/><circle cx="790" cy="80" r=".6"/><circle cx="830" cy="30" r=".5"/><circle cx="30" cy="180" r=".5"/>
+    <circle cx="120" cy="200" r=".5"/><circle cx="360" cy="180" r=".5"/><circle cx="500" cy="190" r=".5"/><circle cx="700" cy="200" r=".5"/><circle cx="820" cy="170" r=".5"/>
+  </g>
+  <g class="shoot"><line x1="120" y1="40" x2="150" y2="54" stroke="#ffffff" stroke-width="1.6" stroke-linecap="round" opacity=".9"/></g>
+  <g class="shoot2"><line x1="560" y1="70" x2="586" y2="82" stroke="#ffffff" stroke-width="1.3" stroke-linecap="round" opacity=".8"/></g>
+  <path d="M0 390 V300 L70 250 L128 286 L190 222 L250 280 L318 238 L392 296 L460 250 L530 300 L604 244 L668 286 L738 232 L800 276 L844 250 V390 Z" fill="url(#emount2)"/>
+  <path d="M0 390 V330 L90 292 L160 326 L236 276 L310 332 L390 300 L470 342 L556 296 L640 336 L716 288 L790 330 L844 306 V390 Z" fill="url(#emount)"/>
+  <path d="M190 222 L214 244 L202 248 L190 238 L176 250 L166 244 Z" fill="#9fb4e8" opacity=".28"/>
+  <path d="M604 244 L626 264 L616 268 L604 258 L592 270 L584 262 Z" fill="#9fb4e8" opacity=".22"/>
+</svg>

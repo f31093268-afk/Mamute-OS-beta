@@ -164,7 +164,7 @@ const Shell = (() => {
     const names = Object.keys(COMMANDS).sort();
     const w = Math.max(...names.map((n) => n.length)) + 2;
     for (const n of names) io.out(`  ${BYEL}${pad(n, w)}${R}${COMMANDS[n].desc}\n`);
-    io.out(`\n${D}Pipes (|), redirecionamento (> e >>), ; e && funcionam como no zsh.${R}\n`);
+    io.out(`\n${D}Pipes (|), redirecionamento (> e >>), ; e &&, variáveis ($NOME) e aliases funcionam como no zsh.${R}\n`);
     return 0;
   });
 
@@ -524,7 +524,7 @@ const Shell = (() => {
   def('uname', 'Informações do sistema', 'uname [-a] [-m] [-r]', (args, stdin, sess, io) => {
     const a = args.join(' ');
     const d = devInfo();
-    const real = `Mamute OS 1.4.0; Android ${d.android || '?'} (kernel ${d.kernel || '?'})`;
+    const real = `Mamute OS 2.1.0; Android ${d.android || '?'} (kernel ${d.kernel || '?'})`;
     if (a.includes('a')) io.out(`Darwin ${sess.host} 24.4.0 Darwin Kernel Version 24.4.0: ${real} ${arch()}\n`);
     else if (a.includes('m')) io.out(arch() + '\n');
     else if (a.includes('r')) io.out('24.4.0\n');
@@ -669,7 +669,7 @@ const Shell = (() => {
       ['WebView', String(d.webview || '—').slice(0, 64)],
       ['Pasta Mamute OS', d.mamutePath || FS.home()],
       ['Tamanho da pasta', humanSize(Number(d.mamuteSize) || 0)],
-      ['Versão do app', 'Mamute OS 1.4.0 (6)'],
+      ['Versão do app', 'Mamute OS 2.1.0 (9)'],
     ];
     io.out(`${B}Sistema Mamute OS — dados reais do aparelho${R}\n`);
     rows.forEach(([k, v]) => io.out(`${BYEL}${pad(k, 22)}${R}${v}\n`));
@@ -684,7 +684,7 @@ const Shell = (() => {
       'ro.build.version.release': d.android || '', 'ro.build.version.sdk': String(d.sdk || ''),
       'ro.build.version.security_patch': d.patch || '', 'ro.product.cpu.abi': d.abi || '',
       'persist.sys.locale': d.locale || '', 'ro.kernel.version': d.kernel || '',
-      'mamute.version': '1.4.0', 'mamute.path': d.mamutePath || FS.home(),
+      'mamute.version': '2.1.0', 'mamute.path': d.mamutePath || FS.home(),
     };
     if (args[0]) {
       const v = props[args[0]];
@@ -991,7 +991,7 @@ const Shell = (() => {
     const info = [
       `${BGRN}${B}${sess.user}${R}@${BGRN}${B}${sess.host}${R}`,
       `${GRY}-----------------------${R}`,
-      `${BYEL}SO${R}: Mamute OS 1.4.0 · Android ${dev.android || '?'}`,
+      `${BYEL}SO${R}: Mamute OS 2.1.0 · Android ${dev.android || '?'}`,
       `${BYEL}Host${R}: ${host}`,
       `${BYEL}Kernel${R}: ${dev.kernel || '?'} ${arch()}`,
       `${BYEL}Uptime${R}: ${upStr(bootMs(sess))}`,
@@ -1016,6 +1016,137 @@ const Shell = (() => {
     return 0;
   });
 
+  /* ------------------------------------------------------------ v2.1.0: mais comandos */
+  def('alias', 'Cria um atalho para outro comando', "alias [nome='comando']", (args, stdin, sess, io) => {
+    if (!sess.aliases) sess.aliases = {};
+    if (!args.length) {
+      const keys = Object.keys(sess.aliases).sort();
+      if (!keys.length) { io.out('Nenhum alias definido.\n' + D + "Exemplo: alias ll='ls -l'" + R + '\n'); return 0; }
+      keys.forEach((k) => io.out(`${k}='${sess.aliases[k]}'\n`));
+      return 0;
+    }
+    const raw = args.join(' ');
+    const m = raw.match(/^([A-Za-z0-9_]+)=(.+)$/);
+    if (!m) { io.err("alias: use alias nome='comando'\n"); return 1; }
+    sess.aliases[m[1]] = m[2].replace(/^['"]|['"]$/g, '');
+    io.out(`alias ${m[1]}='${sess.aliases[m[1]]}'\n`);
+    return 0;
+  });
+  def('unalias', 'Remove um alias', 'unalias nome | unalias -a', (args, stdin, sess, io) => {
+    if (!sess.aliases) sess.aliases = {};
+    if (args[0] === '-a') { sess.aliases = {}; return 0; }
+    if (!args[0]) { io.err('unalias: informe o nome do alias\n'); return 1; }
+    if (!(args[0] in sess.aliases)) { io.err(`unalias: ${args[0]}: não encontrado\n`); return 1; }
+    delete sess.aliases[args[0]];
+    return 0;
+  });
+  def('export', 'Define uma variável da sessão (use $NOME depois)', 'export [NOME=valor]', (args, stdin, sess, io) => {
+    if (!sess.vars) sess.vars = {};
+    if (!args.length) {
+      const all = Object.assign({ USER: sess.user || 'usuario', HOME: FS.home(), PWD: sess.cwd, SHELL: '/bin/zsh' }, sess.vars);
+      Object.keys(all).sort().forEach((k) => io.out(`${k}=${all[k]}\n`));
+      return 0;
+    }
+    args.forEach((a) => {
+      const i = a.indexOf('=');
+      if (i > 0) sess.vars[a.slice(0, i)] = a.slice(i + 1);
+      else if (sess.vars[a] == null) sess.vars[a] = '';
+    });
+    return 0;
+  });
+  def('unset', 'Remove uma variável da sessão', 'unset NOME', (args, stdin, sess, io) => {
+    if (!sess.vars) sess.vars = {};
+    if (!args[0]) { io.err('unset: informe o nome da variável\n'); return 1; }
+    delete sess.vars[args[0]];
+    return 0;
+  });
+  def('base64', 'Codifica ou decodifica texto em Base64', 'base64 [-d] [texto]  (ou use um pipe)', (args, stdin, sess, io) => {
+    const dec = args[0] === '-d' || args[0] === '--decode' || args[0] === '-D';
+    const rest = dec ? args.slice(1).join(' ') : args.join(' ');
+    const src = rest || stdin || '';
+    try {
+      if (dec) {
+        const bin = atob(String(src).replace(/\s+/g, ''));
+        const bytes = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+        io.out(new TextDecoder().decode(bytes) + '\n');
+      } else {
+        const bytes = new TextEncoder().encode(src);
+        let bin = ''; bytes.forEach((b) => { bin += String.fromCharCode(b); });
+        io.out(btoa(bin) + '\n');
+      }
+      return 0;
+    } catch (e) { io.err('base64: entrada inválida\n'); return 1; }
+  });
+  def('factor', 'Mostra os fatores primos de um número', 'factor número [número…]', (args, stdin, sess, io) => {
+    if (!args.length) { io.err('factor: informe um número inteiro\n'); return 1; }
+    let bad = false;
+    args.forEach((a) => {
+      let n = Math.floor(Number(a));
+      if (!isFinite(n) || n < 2 || Math.abs(n) > 1e12) { io.err(`factor: ${a}: inválido\n`); bad = true; return; }
+      const out = []; let d = 2;
+      while (d * d <= n && d < 100000) { while (n % d === 0) { out.push(d); n /= d; } d += d === 2 ? 1 : 2; }
+      if (n > 1) out.push(n);
+      io.out(`${a}: ${out.join(' ')}\n`);
+    });
+    return bad ? 1 : 0;
+  });
+  def('cal', 'Calendário do mês', 'cal [mês] [ano]', (args, stdin, sess, io) => {
+    const now = new Date();
+    const MES = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro'];
+    let m = now.getMonth(), y = now.getFullYear();
+    if (args.length === 1) { m = Math.floor(Number(args[0])) - 1; }
+    if (args.length >= 2) { m = Math.floor(Number(args[0])) - 1; y = Math.floor(Number(args[1])); }
+    if (!(m >= 0 && m <= 11) || !(y >= 1900 && y <= 2200)) { io.err('cal: uso: cal [1-12] [1900-2200]\n'); return 1; }
+    const first = new Date(y, m, 1).getDay();
+    const days = new Date(y, m + 1, 0).getDate();
+    const head = `${MES[m]} ${y}`;
+    io.out(B + head.padStart(Math.floor((20 + head.length) / 2)).padEnd(20) + R + '\n');
+    io.out(D + 'do se te qu qu se sá' + R + '\n');
+    let line = '   '.repeat(first);
+    for (let d = 1; d <= days; d++) {
+      const isToday = (d === now.getDate() && m === now.getMonth() && y === now.getFullYear());
+      line += (isToday ? '\x1b[7m' + B + String(d).padStart(2) + R : String(d).padStart(2)) + ' ';
+      if ((first + d) % 7 === 0) { io.out(line.replace(/\s+$/, '') + '\n'); line = ''; }
+    }
+    if (line.trim()) io.out(line.replace(/\s+$/, '') + '\n');
+    return 0;
+  });
+  def('diff', 'Compara dois arquivos linha a linha', 'diff arquivo1 arquivo2', (args, stdin, sess, io) => {
+    if (args.length < 2) { io.err('diff: uso: diff arquivo1 arquivo2\n'); return 1; }
+    const a = FS.read(FS.resolve(sess.cwd, args[0])), b = FS.read(FS.resolve(sess.cwd, args[1]));
+    if (!a.ok) { io.err(`diff: ${args[0]}: ${a.error || 'não foi possível ler'}\n`); return 2; }
+    if (!b.ok) { io.err(`diff: ${args[1]}: ${b.error || 'não foi possível ler'}\n`); return 2; }
+    const la = String(a.data || '').split('\n'), lb = String(b.data || '').split('\n');
+    let changes = 0;
+    io.out(`--- ${args[0]}\n+++ ${args[1]}\n`);
+    const n = Math.max(la.length, lb.length);
+    for (let i = 0; i < n; i++) {
+      if (la[i] === lb[i]) continue;
+      changes++;
+      io.out(`\x1b[36m@@ linha ${i + 1} @@\x1b[0m\n`);
+      if (la[i] != null) io.out(`\x1b[31m- ${la[i]}\x1b[0m\n`);
+      if (lb[i] != null) io.out(`\x1b[32m+ ${lb[i]}\x1b[0m\n`);
+    }
+    if (!changes) io.out('Os arquivos são iguais.\n');
+    return changes ? 1 : 0;
+  });
+  def('fortune', 'Uma frase curta para alegrar o terminal', 'fortune', (args, stdin, sess, io) => {
+    const list = [
+      'O mamute não tem pressa: ele tem memória.',
+      'Se o código funciona, não mexa. Se não funciona, leia o erro.',
+      'Feito no Brasil, rodando no seu aparelho, sem mandar nada para ninguém.',
+      'Um backup por dia mantém a tristeza de lado.',
+      'O terminal é só uma conversa entre você e a pasta.',
+      'Dados seus ficam seus. Simples assim.',
+      'Quem salva com Ctrl+S vive mais tranquilo.',
+      'Hoje é um ótimo dia para apagar a lixeira.',
+      'Não existe nuvem: existe o seu aparelho.',
+      'O melhor app é o que funciona sem internet.',
+    ];
+    io.out(`${BYEL}${list[Math.floor(Math.random() * list.length)]}${R}\n`);
+    return 0;
+  });
+
   /* ------------------------------------------------------------ runner */
 
   function runPipeline(job, sess, res, emit) {
@@ -1032,7 +1163,19 @@ const Shell = (() => {
         else if (tokens[i] === '<') { tokens.splice(i, 2); i--; }
       }
       if (!tokens.length) continue;
-      const name = tokens[0], args = tokens.slice(1);
+      /* v2.1.0: atribuição no início da linha (FOO=bar) e aliases */
+      while (tokens.length && /^[A-Za-z_][A-Za-z0-9_]*=/.test(tokens[0])) {
+        const eq = tokens[0].indexOf('=');
+        if (!sess.vars) sess.vars = {};
+        sess.vars[tokens[0].slice(0, eq)] = tokens[0].slice(eq + 1);
+        tokens.shift();
+      }
+      if (!tokens.length) continue;
+      if (sess.aliases && sess.aliases[tokens[0]]) {
+        const exp = tokenize(sess.aliases[tokens[0]]);
+        if (exp.length) tokens = exp.concat(tokens.slice(1));
+      }
+      let name = tokens[0], args = tokens.slice(1);
       let outBuf = '';
       const stageIO = {
         out: (t) => { outBuf += t; },
@@ -1069,6 +1212,27 @@ const Shell = (() => {
     return code;
   }
 
+  /** v2.1.0: expande $VAR e ${VAR} (fora de aspas simples) usando sess.vars + padrões. */
+  function expandVars(line, sess) {
+    const vars = Object.assign({
+      HOME: FS.home(), USER: (sess.user || (Store.get('username') || 'usuario')), PWD: sess.cwd,
+      SHELL: '/bin/zsh', HOSTNAME: sess.host || 'mamute', TERM: 'xterm-256color', LANG: 'pt_BR.UTF-8',
+    }, sess.env || {}, sess.vars || {});
+    let out = '', inS = false, inD = false;
+    for (let i = 0; i < line.length; i++) {
+      const ch = line[i];
+      if (ch === "'" && !inD) { inS = !inS; out += ch; continue; }
+      if (ch === '"' && !inS) { inD = !inD; out += ch; continue; }
+      if (ch === '\\' && !inS && i + 1 < line.length) { out += ch + line[i + 1]; i++; continue; }
+      if (ch === '$' && !inS) {
+        const m = /^\$(?:\{([A-Za-z_][A-Za-z0-9_]*)\}|([A-Za-z_][A-Za-z0-9_]*))/.exec(line.slice(i));
+        if (m) { const name = m[1] || m[2]; out += (vars[name] != null ? String(vars[name]) : ''); i += m[0].length - 1; continue; }
+      }
+      out += ch;
+    }
+    return out;
+  }
+
   /** Runs one command line. Returns { output, clear, exit, code, open:[{path, app}] } */
   function run(line, sess) {
     const res = { output: '', clear: false, exit: false, code: 0, open: [] };
@@ -1077,7 +1241,7 @@ const Shell = (() => {
     let prevCode = 0;
     for (let j = 0; j < jobs.length; j++) {
       if (j > 0 && jobs[j - 1].sep === '&&' && prevCode !== 0) continue;
-      const job = jobs[j].text.trim();
+      const job = expandVars(jobs[j].text.trim(), sess);
       if (!job) continue;
       if (job.startsWith('#')) continue;
       prevCode = runPipeline(job, sess, res, emit);

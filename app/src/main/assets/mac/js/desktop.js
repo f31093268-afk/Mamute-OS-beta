@@ -13,6 +13,8 @@ const WALLPAPERS = {
   sonoma: { name: 'Sonoma', src: 'img/wall-sonoma.jpg' },
   ventura: { name: 'Ventura', src: 'img/wall-ventura.jpg' },
   aurora: { name: 'Aurora animada', src: 'img/wall-aurora.svg', live: true },
+  pulso: { name: 'Pulso', src: 'img/wall-pulso.svg', live: true },
+  estrelas: { name: 'Estrelas', src: 'img/wall-estrelas.svg', live: true },
 };
 window.WALLPAPERS = WALLPAPERS;
 /* v2.0.0 — widgets da Área de Trabalho. O relógio fica visível; os demais vêm
@@ -25,8 +27,11 @@ const WIDGET_META = [
   { id: 'agenda', name: 'Agenda', desc: 'Próximo evento do Calendário Mamute.' },
   { id: 'disk', name: 'Armazenamento', desc: 'Espaço usado e livre no aparelho.' },
   { id: 'dev', name: 'Aparelho', desc: 'Modelo, Android, núcleos e bateria.' },
+  { id: 'financas', name: 'Finanças', desc: 'Saldo do mês e últimas movimentações do Finanças Mamute.' },
+  { id: 'habitos', name: 'Hábitos', desc: 'Quantos hábitos você já marcou hoje.' },
+  { id: 'adesivos', name: 'Adesivos', desc: 'O adesivo mais recente, direto na tela.' },
 ];
-const WG_HIDDEN_DEFAULT = ['pulse', 'weather', 'agenda', 'disk', 'dev'];
+const WG_HIDDEN_DEFAULT = ['pulse', 'weather', 'agenda', 'disk', 'dev', 'financas', 'habitos', 'adesivos'];
 window.WIDGET_META = WIDGET_META;
 window.WG_HIDDEN_DEFAULT = WG_HIDDEN_DEFAULT;
 
@@ -246,8 +251,74 @@ const UI = (() => {
     return dismiss;
   }
 
+  /* ---------------------------------------------------------------- share (v2.1.0)
+     Folha "Compartilhar": manda texto ou link para outro app do Mamute OS. */
+  function pushToApp(appId, rel, item) {
+    const path = FS.join(FS.home(), ...rel);
+    const write = () => {
+      let arr = [];
+      try { const r = FS.read(path); if (r && r.ok) arr = JSON.parse(r.data || '[]') || []; } catch (e) {}
+      if (!Array.isArray(arr)) arr = [];
+      arr.unshift(item);
+      try { FS.write(path, JSON.stringify(arr)); } catch (e) { console.error('share write', e); }
+    };
+    const ex = window.WM ? WM.list().find((w) => w.appId === appId) : null;
+    if (ex) { try { WM.close(ex); } catch (e) {} }
+    write();
+    try { WM.open(appId); } catch (e) {}
+  }
+  function share(opts = {}) {
+    const text = String(opts.text || '');
+    const url = String(opts.url || '');
+    const body = [text, url].filter(Boolean).join('\n') || String(opts.title || '');
+    const dests = [
+      { id: 'navegador', label: 'Navegador', app: 'navegador' },
+      { id: 'notas', label: 'Notas', app: 'notes' },
+      { id: 'rascunho', label: 'Rascunho', app: 'rascunho' },
+      { id: 'tarefas', label: 'Tarefas', app: 'tarefas' },
+      { id: 'adesivos', label: 'Adesivos', app: 'adesivos' },
+      { id: 'copiar', label: 'Copiar', sym: 'copy' },
+    ];
+    const html = `<div class="sh-prev" data-el="shprev">${U.esc(body) || 'Nada para compartilhar'}</div>
+      <div class="sh-grid">${dests.map((d) => `<button class="sh-dest" data-sh="${d.id}">${d.app ? Icons.app(d.app) : Icons.sym(d.sym, 'sym')}<span>${U.esc(d.label)}</span></button>`).join('')}</div>`;
+    const layer = document.getElementById('sheet-layer');
+    if (!layer) return Promise.resolve(null);
+    const p = sheet({ title: opts.title && !text && !url ? 'Compartilhar' : 'Compartilhar', html, confirmLabel: 'Fechar', cancelLabel: 'Cancelar' });
+    layer.querySelectorAll('.sh-dest').forEach((b) => b.addEventListener('click', () => {
+      const id = b.dataset.sh;
+      const now = Date.now();
+      U.haptic(8);
+      if (id === 'copiar') {
+        try { if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(body); } catch (e) {}
+        try {
+          const ta = document.createElement('textarea'); ta.value = body; ta.style.position = 'fixed'; ta.style.opacity = '0';
+          document.body.appendChild(ta); ta.select(); document.execCommand('copy'); ta.remove();
+        } catch (e) {}
+        closeSheet(true); toast('Texto copiado', 1400);
+        return;
+      }
+      closeSheet(true);
+      if (id === 'navegador') {
+        setTimeout(() => {
+          if (url) WM.open('navegador', { url });
+          else WM.open('navegador', { url: 'https://www.google.com/search?q=' + encodeURIComponent(body) });
+        }, 90);
+        return;
+      }
+      if (id === 'rascunho') { pushToApp('rascunho', ['Library', 'Rascunhos', 'notes.json'], { id: U.uid(), text: body, at: now }); toast('Salvo no Rascunho Mamute', 1400); return; }
+      if (id === 'tarefas') { pushToApp('tarefas', ['Library', 'Tarefas', 'tasks.json'], { id: U.uid(), text: (body.split('\n')[0] || 'Tarefa').slice(0, 140), done: false, at: now }); toast('Virou tarefa no Tarefas Mamute', 1400); return; }
+      if (id === 'adesivos') { pushToApp('adesivos', ['Library', 'Adesivos', 'notes.json'], { id: U.uid(), text: body.slice(0, 300), color: 'amarelo', at: new Date().toLocaleString('pt-BR', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' }) }); toast('Adesivo criado no Adesivos Mamute', 1400); return; }
+      if (id === 'notas') {
+        const first = (body.split('\n').find((l) => l.trim()) || 'Compartilhado').trim().slice(0, 48);
+        pushToApp('notes', ['Library', 'Notes', 'notes.json'], { id: U.uid(), title: opts.title || first || 'Compartilhado', body, created: now, updated: now });
+        toast('Nota criada no Notas Mamute', 1400);
+      }
+    }));
+    return p;
+  }
+
   return {
-    toast, sheet, closeSheet, menu, closeMenu, notify,
+    toast, sheet, closeSheet, menu, closeMenu, notify, share,
     haptic: U.haptic,
     lock: () => { if (window.Desktop) Desktop.lock(); },
     menubarH: () => (window.WM ? WM.menubarH() : 30),
@@ -282,7 +353,9 @@ const Desktop = (() => {
 
   /* v2.0.0 — Dock enxuto (o essencial) e Launchpad com TODOS os apps. */
   const DOCK_APPS = ['finder', 'launchpad', 'store', 'terminal', 'notes', 'calculator', 'settings'];
-  const LP_ORDER = ['finder', 'launchpad', 'store', 'security', 'freefall', 'terminal', 'notes', 'textedit', 'calculator', 'calendar', 'clock', 'system-monitor', 'disk-utility', 'video-player', 'music', 'photos', 'tempo', 'conversor', 'qr', 'camera', 'gravador', 'cofre', 'clima', 'dicionario', 'tradutor', 'rascunho', 'tarefas', 'contatos', 'desenho', 'dados', 'metronomo', 'bussola', 'nivel', 'viewer', 'settings', 'about', 'update'];
+  const LP_ORDER = ['finder', 'launchpad', 'navegador', 'store', 'security', 'freefall', 'terminal', 'notes', 'textedit', 'calculator', 'calendar', 'clock', 'system-monitor', 'disk-utility', 'video-player', 'music', 'photos', 'tempo', 'conversor', 'qr', 'camera', 'gravador', 'cofre', 'clima', 'dicionario', 'tradutor', 'rascunho', 'tarefas', 'contatos', 'desenho', 'dados', 'metronomo', 'bussola', 'nivel', 'viewer', 'settings', 'about', 'update',
+    /* v2.1.0 */
+    'adesivos', 'compras', 'habitos', 'pomodoro', 'diario', 'financas', 'desconto', 'senhas', 'cores', 'paleta', 'relogio-mundial', 'feriados', 'teclado', 'ruido', 'atalhos', 'barras', 'editor', 'scanner', 'livros', 'downloads', 'lixeira', 'velha', 'campo', 'sudoku', 'jogo2048', 'cobra', 'bluetooth'];
   /* Apps do sistema + apps instalados pela Loja Mamute (storeapp:<id>) */
   function lpApps() {
     const rest = Object.keys(AppRegistry).filter((id) => LP_ORDER.indexOf(id) < 0);
@@ -736,6 +809,17 @@ const Desktop = (() => {
     const model = info.model || 'Android';
     const hello = name ? 'Olá, ' + name.split(' ')[0] : 'Bem-vindo';
     const pulseLine = [ramPct != null ? 'RAM ' + ramPct + '%' : null, battPct != null ? 'Bateria ' + battPct + '%' : null].filter(Boolean).join(' · ');
+    /* v2.1.0 — dados dos widgets novos (ocultos por padrão) */
+    const wj = (rel) => { try { const r = FS.read(FS.join(FS.home(), 'Library', ...rel)); if (r && r.ok) { const v = JSON.parse(r.data || '[]'); return Array.isArray(v) ? v : []; } } catch (e) {} return []; };
+    const moKey = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0');
+    const finMo = wj(['Financas', 'moves.json']).filter((m) => String(m.date || '').slice(0, 7) === moKey);
+    const finBal = finMo.reduce((s, m) => s + (m.type === 'in' ? 1 : -1) * (Number(m.amount) || 0), 0);
+    const finFmt = (n) => (n < 0 ? '-' : '') + 'R$ ' + Math.abs(n).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    const hbList = wj(['Habitos', 'habits.json']);
+    const todayKey = moKey + '-' + String(d.getDate()).padStart(2, '0');
+    const hbDone = hbList.filter((h) => h && h.days && h.days[todayKey]).length;
+    const adList = wj(['Adesivos', 'notes.json']);
+    const adLast = adList.find((n) => n && String(n.text || '').trim());
     host.innerHTML = `
       <button class="wg wg-clock" data-wg="clock" data-open="clock" aria-label="Abrir Relógio">
         <span class="wg-time">${U.fmtClock(d)}</span>
@@ -776,6 +860,21 @@ const Desktop = (() => {
         <span class="wg-k">${Icons.sym('cpu')} Aparelho</span>
         <b>${U.esc(String(model))}</b>
         <small>${info.android ? 'Android ' + U.esc(String(info.android)) : 'Android'}${info.cores ? ' · ' + info.cores + ' núcleos' : ''}${hasBatt ? ' · ' + Math.round(batt) + '%' : ''}</small>
+      </button>
+      <button class="wg wg-fin" data-wg="financas" data-open="financas" aria-label="Abrir o Finanças Mamute">
+        <span class="wg-k">${Icons.sym('wallet')} Finanças</span>
+        <b>${finFmt(finBal)}</b>
+        <small>${finMo.length ? 'Saldo deste mês · ' + finMo.length + (finMo.length === 1 ? ' movimento' : ' movimentos') : 'Toque para lançar gastos e entradas'}</small>
+      </button>
+      <button class="wg wg-hab" data-wg="habitos" data-open="habitos" aria-label="Abrir o Hábitos Mamute">
+        <span class="wg-k">${Icons.sym('flame')} Hábitos</span>
+        <b>${hbList.length ? hbDone + ' de ' + hbList.length + ' hoje' : 'Nenhum hábito'}</b>
+        <small>${hbList.length ? (hbDone === hbList.length ? 'Todos cumpridos. Muito bem!' : 'Marque os que você cumpriu') : 'Toque para criar um hábito'}</small>
+      </button>
+      <button class="wg wg-ad" data-wg="adesivos" data-open="adesivos" aria-label="Abrir os Adesivos Mamute">
+        <span class="wg-k">${Icons.sym('note')} Adesivo</span>
+        <b>${adLast ? U.esc(String(adLast.text).split('\n')[0].slice(0, 40)) : 'Sem adesivos'}</b>
+        <small>${adList.length ? adList.length + (adList.length === 1 ? ' adesivo' : ' adesivos') + ' · toque para abrir' : 'Toque para criar um adesivo'}</small>
       </button>`;
     const hiddenWg = Store.get('wgHidden');
     const hideList = Array.isArray(hiddenWg) ? hiddenWg : WG_HIDDEN_DEFAULT;
@@ -951,7 +1050,7 @@ const Desktop = (() => {
     if (da && Store.get('dockAutoHide')) { clearTimeout(dockPeekTimer); da.classList.remove('peek'); }
     if (id === 'launchpad') { bounce(it); openLaunchpad(); return; }
     bounce(it);
-    if (id === 'trash') { WM.open('finder', { path: FS.join(FS.home(), '.Trash') }); return; }
+    if (id === 'trash') { WM.open('lixeira'); return; }
     const ws = WM.byApp(id);
     if (!ws.length) { WM.open(id); return; }
     const min = ws.filter((w) => w.minimized);
@@ -1141,6 +1240,130 @@ const Desktop = (() => {
     if (state.overlay === 'mission') renderMission();
   }
 
+  /* ---- v2.1.0: links (Navegador Mamute), Modo Foco, Modo Criança e protetor de tela ---- */
+  function linkMode() { return Store.get('linkMode') === 'externo' ? 'externo' : 'integrado'; }
+  function normalizeUrl(raw) {
+    let u = String(raw == null ? '' : raw).trim();
+    if (!u) return '';
+    if (/^(https?|mamute):\/\//i.test(u)) return u;
+    if (/^[\w-]+(\.[\w-]+)+(\/\S*)?$/.test(u)) return 'https://' + u;
+    return 'https://www.google.com/search?q=' + encodeURIComponent(u);
+  }
+  /* Abre um link do jeito que o usuário escolheu: dentro do Mamute OS (padrão) ou no navegador externo. */
+  function openLink(raw, opts = {}) {
+    const u = normalizeUrl(raw);
+    if (!u) return '';
+    if (u.indexOf('mamute://') === 0) { WM.open('navegador', { url: u }); return u; }
+    const external = opts.external || (!opts.window && linkMode() === 'externo');
+    if (external) { try { Native.openUrl(u); } catch (e) {} return u; }
+    let and = false; try { and = !!(Native.isAndroid && Native.isAndroid()); } catch (e) {}
+    if (and && !opts.window && Native.openInAppBrowser) { try { Native.openInAppBrowser(u); return u; } catch (e) {} }
+    WM.open('navegador', { url: u });
+    return u;
+  }
+  function applyFocus() {
+    const on = !!Store.get('focusMode');
+    document.documentElement.classList.toggle('focus-on', on);
+    let pill = qs('focus-pill');
+    if (on && !pill) {
+      pill = document.createElement('button');
+      pill.id = 'focus-pill';
+      pill.innerHTML = Icons.sym('moon') + '<span>Modo Foco</span><small>· toque para sair</small>';
+      pill.addEventListener('click', () => { Store.set('focusMode', false); UI.toast('Modo Foco desligado', 1300); });
+      document.body.appendChild(pill);
+    } else if (!on && pill) pill.remove();
+  }
+  const KID_APPS = ['desenho', 'velha', 'campo', 'sudoku', 'jogo2048', 'cobra', 'adesivos', 'photos', 'camera', 'music', 'calculator', 'clock'];
+  function renderKid() {
+    const el = qs('kidmode');
+    if (!el) return;
+    const apps = KID_APPS.map((id) => AppRegistry[id]).filter(Boolean);
+    el.innerHTML = `<div class="kid-head"><b>${Icons.mammoth()}<span>Modo Criança</span></b><small>Apps escolhidos a dedo para brincar sem sustos</small></div>
+      <div class="kid-grid">${apps.map((a) => `<button class="kid-app" data-kid="${a.id}">${Icons.app(a.id)}<span>${U.esc(a.name)}</span></button>`).join('')}</div>
+      <button class="kid-exit" data-kid-exit>${Icons.sym('lock')}Sair do Modo Criança</button>`;
+  }
+  function kidShow() {
+    const el = qs('kidmode');
+    if (!el) return;
+    state.kidHidden = false;
+    renderKid();
+    el.classList.remove('hidden');
+  }
+  function applyKid() {
+    const on = !!Store.get('kidMode');
+    let el = qs('kidmode');
+    if (!on) { if (el) el.remove(); state.kidHidden = false; return; }
+    if (!el) {
+      el = document.createElement('div');
+      el.id = 'kidmode';
+      el.addEventListener('click', (e) => {
+        const b = e.target.closest('[data-kid]');
+        if (b) {
+          U.haptic(8);
+          state.kidHidden = true;
+          el.classList.add('hidden');
+          WM.open(b.dataset.kid);
+          return;
+        }
+        if (e.target.closest('[data-kid-exit]')) { U.haptic(8); kidStop(); }
+      });
+      document.body.appendChild(el);
+    }
+    kidShow();
+  }
+  function kidStop() {
+    const pin = String(Store.get('kidPin') || '');
+    if (pin) {
+      UI.sheet({ title: 'Sair do Modo Criança', message: 'Digite o PIN de saída para voltar ao Mamute OS.', input: true, type: 'password', placeholder: 'PIN de saída', confirmLabel: 'Sair' }).then((v) => {
+        if (v == null) return;
+        if (String(v) === pin) { Store.set('kidMode', false); UI.toast('Modo Criança desligado', 1400); }
+        else UI.toast('PIN incorreto', 1600);
+      });
+    } else {
+      UI.sheet({ title: 'Sair do Modo Criança?', message: 'Dica: defina um PIN de saída em Ajustes Mamute › Modos.', confirmLabel: 'Sair', cancelLabel: 'Continuar brincando' }).then((ok) => { if (ok) Store.set('kidMode', false); });
+    }
+  }
+  let lastAct = Date.now();
+  function ssShow() {
+    if (state.locked || state.overlay || state.booting) return;
+    let el = qs('screensaver');
+    if (!el) {
+      el = document.createElement('div');
+      el.id = 'screensaver';
+      el.innerHTML = `<div class="ss-logo">${Icons.mammoth()}</div><div class="ss-time"></div><div class="ss-date"></div><div class="ss-hint">Toque para voltar</div>`;
+      document.body.appendChild(el);
+      const upd = () => { const d = new Date(); const t = el.querySelector('.ss-time'); if (t) t.textContent = U.fmtClock(d); const dd = el.querySelector('.ss-date'); if (dd) dd.textContent = U.fmtLockDate(d); };
+      upd();
+      el._tick = setInterval(upd, 1000);
+      const wake = (e) => { e.preventDefault(); e.stopPropagation(); ssHide(); };
+      el.addEventListener('pointerdown', wake, true);
+      el.addEventListener('keydown', wake, true);
+    }
+    lastAct = Date.now();
+    el.classList.remove('hidden');
+  }
+  function ssHide() {
+    const el = qs('screensaver');
+    if (!el) return;
+    if (el._tick) { clearInterval(el._tick); el._tick = null; }
+    el.remove();
+    lastAct = Date.now();
+  }
+  function ssTick() {
+    const m = Number(Store.get('screensaver')) || 0;
+    if (!m || state.locked || state.booting || qs('screensaver')) return;
+    if (Date.now() - lastAct >= m * 60000) ssShow();
+  }
+  function cycleWindows(dir) {
+    const vis = WM.visible();
+    if (vis.length < 2) return;
+    vis.sort((a, b) => (+a.el.style.zIndex) - (+b.el.style.zIndex));
+    const cur = WM.focused();
+    let i = vis.indexOf(cur);
+    i = (i + (dir || 1) + vis.length) % vis.length;
+    WM.focus(vis[i]);
+  }
+
   /* ---- Launchpad ---- */
   function openLaunchpad() {
     const el = qs('launchpad');
@@ -1243,8 +1466,12 @@ const Desktop = (() => {
         });
       }
     } catch (e) {}
-    // Sem buscador próprio: o texto livre vira pesquisa no Chrome/Firefox padrão do aparelho.
-    out.push({ kind: 'web', title: `Pesquisar “${q}” no navegador`, sub: `Abre no ${(Native.defaultBrowser && Native.defaultBrowser()) || 'Chrome ou Firefox'}`, ico: Icons.sym('globe', 'sys'), run: () => Native.openUrl('https://www.google.com/search?q=' + encodeURIComponent(q)) });
+    // v2.1.0 — o texto livre abre no Navegador Mamute (ou no navegador externo, se você escolher nos Ajustes).
+    const lmode = linkMode();
+    out.push({ kind: 'web', title: `Pesquisar “${q}” no Navegador Mamute`, sub: lmode === 'externo' ? 'Abre no navegador externo (Ajustes › Navegador)' : 'Abre dentro do Mamute OS', ico: Icons.sym('globe', 'sys'), run: () => openLink('https://www.google.com/search?q=' + encodeURIComponent(q)) });
+    if (/^(https?:\/\/|www\.)/i.test(q) || /^[\w-]+(\.[\w-]+)+(\/\S*)?$/.test(q)) {
+      out.push({ kind: 'web', title: `Abrir ${q} no Navegador Mamute`, sub: 'Endereço', ico: Icons.app('navegador'), run: () => openLink(q) });
+    }
     return out.slice(0, 15);
   }
 
@@ -1308,10 +1535,18 @@ const Desktop = (() => {
     const upd = s.hasUpdate ? `Nova versão ${s.latestVersion} disponível` : (s.checking ? 'Verificando…' : (s.lastCheck ? 'Atualizado ' + U.timeAgo(s.lastCheck) : 'Toque para verificar'));
     const br = Number(Store.get('brightness')) || 85;
     const vo = Number(Store.get('volume')) || 65;
+    /* v2.1.0 — estado real de Wi-Fi e Bluetooth quando o Android informa (Native.wifiInfo / bluetoothStatus). */
+    let wi = null, bs = null;
+    try { wi = Native.wifiInfo ? Native.wifiInfo() : null; } catch (e) {}
+    try { bs = Native.bluetoothStatus ? Native.bluetoothStatus() : null; } catch (e) {}
+    const wifiOn = wi && typeof wi.enabled === 'boolean' ? wi.enabled : !!Store.get('wifi');
+    const wifiSub = wi ? (wi.enabled ? (wi.connected && wi.ssid ? wi.ssid : 'Ligado, sem rede') : 'Desligado') : (Store.get('wifi') ? 'Mamute-Net (simulado)' : 'Desligado');
+    const btOn = bs && typeof bs.enabled === 'boolean' ? bs.enabled : !!Store.get('bluetooth');
+    const btSub = bs ? (bs.supported === false ? 'Sem Bluetooth neste aparelho' : (bs.enabled ? (bs.name ? bs.name : 'Ligado') : 'Desligado')) : (Store.get('bluetooth') ? 'Ligado' : 'Desligado');
     el.innerHTML = `
       <div class="cc-card cc-connect">
-        <div class="cc-row"><button class="cc-toggle${Store.get('wifi') ? ' on' : ''}" data-t="wifi" aria-label="Wi-Fi">${Icons.sym('wifi')}</button><div><div class="cc-label">Wi-Fi</div><div class="cc-sub">${Store.get('wifi') ? 'Mamute-Net (simulado)' : 'Desligado'}</div></div></div>
-        <div class="cc-row"><button class="cc-toggle${Store.get('bluetooth') ? ' on' : ''}" data-t="bluetooth" aria-label="Bluetooth">${Icons.sym('bluetooth')}</button><div><div class="cc-label">Bluetooth</div><div class="cc-sub">${Store.get('bluetooth') ? 'Ligado' : 'Desligado'}</div></div></div>
+        <div class="cc-row"><button class="cc-toggle${wifiOn ? ' on' : ''}" data-t="wifi" aria-label="Wi-Fi">${Icons.sym('wifi')}</button><div><div class="cc-label">Wi-Fi</div><div class="cc-sub">${U.esc(wifiSub)}</div></div></div>
+        <div class="cc-row"><button class="cc-toggle${btOn ? ' on' : ''}" data-t="bluetooth" aria-label="Bluetooth">${Icons.sym('bluetooth')}</button><div><div class="cc-label">Bluetooth</div><div class="cc-sub">${U.esc(btSub)}</div></div></div>
         <div class="cc-row"><button class="cc-toggle${Store.get('airdrop') ? ' on' : ''}" data-t="airdrop" aria-label="AirDrop">${Icons.sym('airdrop')}</button><div><div class="cc-label">AirDrop</div><div class="cc-sub">${Store.get('airdrop') ? 'Só contatos' : 'Desligado'}</div></div></div>
       </div>
       <div class="cc-card cc-tela">
@@ -1323,6 +1558,9 @@ const Desktop = (() => {
           <button data-a="dnd" class="${Store.get('dnd') ? 'on' : ''}" aria-pressed="${Store.get('dnd') ? 'true' : 'false'}" aria-label="Não Perturbe" title="Não Perturbe">${Icons.sym('moon')}Silêncio</button>
           <button data-a="eco" class="${Store.get('eco') ? 'on' : ''}" aria-pressed="${Store.get('eco') ? 'true' : 'false'}" aria-label="Economia de energia" title="Economia de energia">${Icons.sym('cpu')}Eco</button>
           <button data-a="notif" aria-label="Central de Notificações" title="Central de Notificações">${Icons.sym('bell')}Avisos${(Store.data.notifHistory || []).length ? `<b class="cc-nbadge">${Math.min(99, (Store.data.notifHistory || []).length)}</b>` : ''}</button>
+          <button data-a="focus" class="${Store.get('focusMode') ? 'on' : ''}" aria-pressed="${Store.get('focusMode') ? 'true' : 'false'}" aria-label="Modo Foco" title="Modo Foco">${Icons.sym('moon')}Foco</button>
+          <button data-a="kid" class="${Store.get('kidMode') ? 'on' : ''}" aria-pressed="${Store.get('kidMode') ? 'true' : 'false'}" aria-label="Modo Criança" title="Modo Criança">${Icons.sym('sparkles')}Criança</button>
+          <button data-a="screensaver" class="${Number(Store.get('screensaver')) ? 'on' : ''}" aria-pressed="${Number(Store.get('screensaver')) ? 'true' : 'false'}" aria-label="Protetor de tela" title="Protetor de tela">${Icons.sym('image')}Protetor</button>
         </div>
         ${Object.keys(Store.get('wgSize') || {}).length ? `<button class="cc-wgreset" data-a="wgreset" aria-label="Redefinir o tamanho dos widgets">${Icons.sym('restore')}Redefinir widgets</button>` : ''}
       </div>
@@ -1552,6 +1790,21 @@ const Desktop = (() => {
       const t = e.target.closest('[data-t]');
       if (t) {
         const k = t.dataset.t;
+        /* v2.1.0 — no Android, Wi-Fi e Bluetooth usam os controles de verdade do aparelho. */
+        if (k === 'wifi') {
+          let wi2 = null; try { wi2 = Native.wifiInfo ? Native.wifiInfo() : null; } catch (err) {}
+          if (wi2 && Native.openWifiSettings) { U.haptic(8); Native.openWifiSettings(); return; }
+        }
+        if (k === 'bluetooth') {
+          let bs2 = null; try { bs2 = Native.bluetoothStatus ? Native.bluetoothStatus() : null; } catch (err) {}
+          if (bs2) {
+            U.haptic(8);
+            if (bs2.supported === false) { UI.toast('Este aparelho não tem Bluetooth', 1700); return; }
+            if (!bs2.enabled && Native.bluetoothEnable) { Native.bluetoothEnable(); return; }
+            if (Native.openBluetoothSettings) { Native.openBluetoothSettings(); return; }
+            return;
+          }
+        }
         const v = !Store.get(k);
         Store.set(k, v);
         U.haptic(8);
@@ -1570,6 +1823,16 @@ const Desktop = (() => {
         else if (k === 'notif') { closeCC(); openNotifCenter(); }
         else if (k === 'lock') { closeCC(); lock(); }
         else if (k === 'update') { closeCC(); WM.open('update'); maybeCheck(); }
+        else if (k === 'focus') { Store.set('focusMode', !Store.get('focusMode')); renderCC(); UI.toast(Store.get('focusMode') ? 'Modo Foco ligado: só o que importa na tela' : 'Modo Foco desligado', 1500); }
+        else if (k === 'kid') { closeCC(); if (Store.get('kidMode')) kidStop(); else Store.set('kidMode', true); }
+        else if (k === 'screensaver') {
+          const seq = [0, 1, 5, 10, 30];
+          const cur = Number(Store.get('screensaver')) || 0;
+          const nv = seq[(seq.indexOf(cur) + 1) % seq.length];
+          Store.set('screensaver', nv);
+          renderCC();
+          UI.toast(nv ? 'Protetor de tela depois de ' + nv + ' min sem tocar' : 'Protetor de tela desligado', 1600);
+        }
       }
     });
     qs('control-center').addEventListener('input', (e) => {
@@ -1639,16 +1902,44 @@ const Desktop = (() => {
       ]);
     }, { delay: 560 });
 
-    // Escape closes topmost overlay/menu
+    // v2.1.0 — atividade do usuário (para o protetor de tela)
+    ['pointerdown', 'keydown', 'wheel', 'touchstart'].forEach((ev) => document.addEventListener(ev, () => { lastAct = Date.now(); }, true));
+
+    // Escape closes topmost overlay/menu; atalhos globais (teclado físico)
     document.addEventListener('keydown', (e) => {
-      if (e.key !== 'Escape') return;
-      if (UI.closeMenu()) { e.preventDefault(); return; }
-      if (closeTopOverlay()) { e.preventDefault(); }
+      if (e.key === 'Escape') {
+        if (UI.closeMenu()) { e.preventDefault(); return; }
+        if (closeTopOverlay()) { e.preventDefault(); }
+        return;
+      }
+      if (state.locked || state.booting) return;
+      if (e.altKey && e.key === 'Tab') { e.preventDefault(); cycleWindows(e.shiftKey ? -1 : 1); return; }
+      if (e.key === 'F3') { e.preventDefault(); openMission(); return; }
+      const mod = e.ctrlKey || e.metaKey;
+      if (!mod || e.altKey) return;
+      const k = String(e.key || '').toLowerCase();
+      const isSpace = e.code === 'Space' || k === ' ';
+      if (isSpace || k === 'k') { e.preventDefault(); openSpotlight(); }
+      else if (k === 'l' && e.shiftKey) { e.preventDefault(); lock(); }
+      else if (k === 'l') { e.preventDefault(); openLaunchpad(); }
+      else if (k === 'w') { const w = WM.focused(); if (w) { e.preventDefault(); WM.close(w); } }
+      else if (k === 'd') { e.preventDefault(); Store.set('dark', !Store.get('dark')); UI.toast(Store.get('dark') ? 'Tema escuro' : 'Tema claro', 1200); }
+      else if (k === 'f' && e.shiftKey) { e.preventDefault(); Store.set('focusMode', !Store.get('focusMode')); UI.toast(Store.get('focusMode') ? 'Modo Foco ligado' : 'Modo Foco desligado', 1300); }
+      else if (k === ',') { e.preventDefault(); WM.open('settings'); }
+      else if (k === 'm' && e.shiftKey) { e.preventDefault(); Store.set('dnd', !Store.get('dnd')); UI.toast(Store.get('dnd') ? 'Não Perturbe ligado' : 'Não Perturbe desligado', 1300); }
+      else if (k === 't' && e.shiftKey) { e.preventDefault(); WM.open('terminal'); }
+      else if (k === 'n' && e.shiftKey) { e.preventDefault(); WM.open('notes'); }
     });
 
     // Bus wiring
     Bus.on('wm:focus', () => { renderMenubar(); syncDock(); syncWindowsBadge(); });
-    Bus.on('wm:change', () => { syncDock(); syncWindowsBadge(); });
+    Bus.on('wm:change', () => {
+      syncDock(); syncWindowsBadge();
+      if (Store.get('kidMode') && state.kidHidden && WM.visible().length === 0) kidShow();
+    });
+    Bus.on('financas', () => renderWidgets());
+    Bus.on('habitos', () => renderWidgets());
+    Bus.on('adesivos', () => renderWidgets());
     Bus.on('update', (st) => { syncUpdate(st || UpdateManager.snapshot()); });
     Bus.on('store', (d) => {
       if (!d) return;
@@ -1668,6 +1959,9 @@ const Desktop = (() => {
       else if (k === 'widgets') { renderWidgets(); if (state.overlay === 'cc') renderCC(); }
       else if (k === 'wgHidden') { renderWidgets(); }
       else if (k === 'lpCols') { const lp = qs('launchpad'); if (lp && !lp.classList.contains('hidden')) applyLpCols(lp); }
+      else if (k === 'focusMode') { applyFocus(); if (state.overlay === 'cc') renderCC(); }
+      else if (k === 'kidMode') applyKid();
+      else if (k === 'screensaver') { lastAct = Date.now(); if (state.overlay === 'cc') renderCC(); }
     });
     Bus.on('apps', () => {
       rebuildDock();
@@ -1687,6 +1981,9 @@ const Desktop = (() => {
     applyLook();
     applyWallpaper();
     applyBrightness();
+    applyFocus();
+    if (Store.get('kidMode')) applyKid();
+    setInterval(ssTick, 15000);
 
     qs('mb-apple').innerHTML = Icons.mammoth();
     qs('mb-search').innerHTML = Icons.sym('search');
@@ -1721,6 +2018,7 @@ const Desktop = (() => {
     init, lock, unlock, showDesktop, renderMenubar, renderDesktopIcons, renderWidgets, layoutDock, dockMaxSize,
     openLaunchpad, openSpotlight, openCC, openNotifCenter, closeNotifCenter, openMission, closeMission, closeOverlays, closeTopOverlay, state,
     applyTheme, applyLook, applyOrientation, chooseCity, refreshWeather, nextEvent,
+    openLink, linkMode, normalizeUrl, applyFocus, applyKid, kidShow, kidStop, ssShow, ssHide, cycleWindows,
   };
 })();
 window.Desktop = Desktop;

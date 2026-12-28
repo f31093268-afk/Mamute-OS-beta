@@ -88,6 +88,7 @@
       else if (open === 'terminal' && params.get('run')) WM.open('terminal', { run: params.get('run').split(';') });
       else if (open === 'finder' && params.get('path')) WM.open('finder', { path: params.get('path') });
       else if (open === 'viewer' && params.get('file')) WM.open('viewer', { path: params.get('file') });
+      else if (open === 'navegador' && params.get('url')) WM.open('navegador', { url: params.get('url') });
       else WM.open(open);
       if (has('max')) { const w = WM.focused(); if (w) WM.toggleZoom(w); }
       const snap = params.get('snap');

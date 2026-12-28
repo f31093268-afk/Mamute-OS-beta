@@ -8,6 +8,18 @@
     <uses-permission android:name="android.permission.RECORD_AUDIO" />
     <!-- Allows handing the downloaded APK to Android's package installer (the user still taps "Instalar"). -->
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
+    <!-- v2.1.0: Bluetooth de verdade (listar pareados, escanear BLE) e estado real do Wi‑Fi. -->
+    <uses-permission android:name="android.permission.BLUETOOTH" android:maxSdkVersion="30" />
+    <uses-permission android:name="android.permission.BLUETOOTH_ADMIN" android:maxSdkVersion="30" />
+    <uses-permission android:name="android.permission.BLUETOOTH_CONNECT" />
+    <uses-permission android:name="android.permission.BLUETOOTH_SCAN" android:usesPermissionFlags="neverForLocation" />
+    <uses-permission android:name="android.permission.ACCESS_WIFI_STATE" />
+    <!-- Só em Android 10 e anteriores: o sistema exige localização para procurar BLE. -->
+    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" android:maxSdkVersion="30" />
+    <uses-feature android:name="android.hardware.bluetooth_le" android:required="false" />
+    <uses-feature android:name="android.hardware.bluetooth" android:required="false" />
+    <uses-feature android:name="android.hardware.location" android:required="false" />
+    <uses-feature android:name="android.hardware.wifi" android:required="false" />
 
     <!-- Permite encontrar o serviço de reconhecimento de voz, os navegadores (Chrome/Firefox)
          e a Play Store no Android 11+. Nenhuma permissão de armazenamento é pedida: a pasta
@@ -58,6 +70,15 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
+        <!-- Navegador Mamute (2.1.0): WebView de verdade, aberto por cima do Mamute OS. -->
+        <activity
+            android:name=".BrowserActivity"
+            android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboard|keyboardHidden|uiMode|density|fontScale"
+            android:exported="false"
+            android:label="Navegador Mamute"
+            android:launchMode="singleTop"
+            android:screenOrientation="sensorLandscape"
+            android:windowSoftInputMode="adjustResize" />
 
         <provider
             android:name=".ApkProvider"

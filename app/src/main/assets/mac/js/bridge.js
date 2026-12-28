@@ -52,12 +52,12 @@ function makeMockNative() {
     deviceInfo() {
       return JSON.stringify({ model: 'Pixel 8 (pré-visualização)', manufacturer: 'Google', brand: 'google', device: 'shiba', product: 'shiba', hardware: 'shiba', board: 'shiba', android: '15', sdk: 35, patch: '2025-01-05', kernel: '6.1.0', uptime: Date.now() % 86400000, locale: 'pt_BR', ramTotal: 8 * 1024 ** 3, ramAvail: 4 * 1024 ** 3, cores: 8, abi: 'arm64-v8a', abis: ['arm64-v8a', 'armeabi-v7a'], screenW: 1080, screenH: 2400, density: 2.75, densityDpi: 440, batteryLevel: 86, batteryCharging: false, batteryTemp: 31.5, webview: 'Chrome/130', deviceTotal: 128 * 1024 ** 3, deviceFree: 64 * 1024 ** 3, appData: 148 * 1024 ** 2, sandbox: 24 * 1024 ** 2, mamutePath: '/Android/data/br.com.abc.macsim/files/Mamute OS', mamuteSize: 24 * 1024 ** 2, external: true });
     },
-    appInfo() { return JSON.stringify({ versionName: '2.0.0', versionCode: 8, package: 'br.com.abc.macsim', repo: 'f31093268-afk/Mamute-OS-beta', canInstall: true, installed: Date.now() - 86400000 }); },
+    appInfo() { return JSON.stringify({ versionName: '2.1.0', versionCode: 9, package: 'br.com.abc.macsim', repo: 'f31093268-afk/Mamute-OS-beta', canInstall: true, installed: Date.now() - 86400000 }); },
     canInstallPackages() { return true; },
     updateCheck() {
       setTimeout(() => {
         const has = localStorage.getItem('abcmock:hasUpdate') === '1';
-        M._emit({ event: 'check', ok: true, hasUpdate: has, latestVersion: has ? '2.1.0' : '2.0.0', latestTag: has ? 'v2.1.0' : 'v2.0.0', currentVersion: '2.0.0', notes: has ? 'Novidades desta versão:\n• Tela inicial limpa e futurista: só o relógio, papel de parede Futuro Mamute e vidro suave\n• Launchpad com todos os apps, PIN por app no Security Mamute e contatos no Spotlight\n• Mais apps Mamute: Tempo, Conversor, QR, Câmera, Gravador, Cofre, Clima, Dicionário, Tradutor, Rascunho, Tarefas, Contatos, Desenho, Dados, Metrônomo, Bússola e Nível' : '', apkUrl: 'mock://update.apk', apkName: has ? 'Mamute-v2.1.0.apk' : 'Mamute-v2.0.0.apk', apkSize: 19000000, htmlUrl: 'https://github.com/f31093268-afk/Mamute-OS-beta/releases' });
+        M._emit({ event: 'check', ok: true, hasUpdate: has, latestVersion: has ? '2.2.0' : '2.1.0', latestTag: has ? 'v2.2.0' : 'v2.1.0', currentVersion: '2.1.0', notes: has ? 'Novidades desta versão:\n• Navegador Mamute integrado, com abas, favoritos e histórico\n• Terminal Mamute repaginado, com muito mais comandos\n• Mais apps: Adesivos, Compras, Hábitos, Pomodoro, Diário, Finanças, Senhas, Livros, Jogos e mais' : '', apkUrl: 'mock://update.apk', apkName: has ? 'Mamute-v2.2.0.apk' : 'Mamute-v2.1.0.apk', apkSize: 19000000, htmlUrl: 'https://github.com/f31093268-afk/Mamute-OS-beta/releases' });
       }, 700);
     },
     updateDownload(url, name, digest) {
@@ -117,6 +117,17 @@ function makeMockNative() {
     androidNotifs() { return JSON.stringify({ ok: true, enabled: !!M._notifAccess, list: M._notifAccess ? [{ pkg: 'com.whatsapp', app: 'WhatsApp', title: 'Prévia', text: 'Notificação de exemplo na prévia do navegador', at: Date.now() }] : [], preview: true }); },
     androidNotifsClear() {},
     openNotifAccess() { M._notifAccess = true; setTimeout(() => M._emit({ event: 'androidNotifAccess', enabled: true }), 80); },
+    /* v2.1.0 — prévia no navegador: o navegador integrado, o Bluetooth e o Wi-Fi de verdade rodam no app Android. */
+    isAndroid() { return false; },
+    openInAppBrowser(u) { window.open(u, '_blank'); },
+    downloadUrl(id, url, name) { setTimeout(() => M._emit({ event: 'download', id: id, state: 'error', error: 'No app Android o download é real e salva em Downloads; na prévia do navegador abra o link no computador.' }), 80); },
+    wifiInfo() { return null; },
+    bluetoothStatus() { return null; },
+    bluetoothPaired() { return '[]'; },
+    bluetoothScan() { setTimeout(() => M._emit({ event: 'bluetooth', type: 'scan', ok: false, error: 'O Bluetooth de verdade funciona no app Android.', devices: [] }), 120); },
+    bluetoothEnable() {},
+    openWifiSettings() {},
+    openBluetoothSettings() {},
     _emit(o) { if (window.__nativeEvent) window.__nativeEvent(JSON.stringify(o)); },
   };
   return M;
@@ -151,7 +162,7 @@ const Native = {
   fsUsage(path) { return this._json(window.Native.fsUsage(path), { ok: false, error: 'ponte indisponível' }); },
 
   deviceInfo() { return this._json(window.Native.deviceInfo(), {}); },
-  appInfo() { return this._json(window.Native.appInfo(), { versionName: '2.0.0', versionCode: 8, repo: 'f31093268-afk/Mamute-OS-beta' }); },
+  appInfo() { return this._json(window.Native.appInfo(), { versionName: '2.1.0', versionCode: 9, repo: 'f31093268-afk/Mamute-OS-beta' }); },
   canInstallPackages() { try { return !!window.Native.canInstallPackages(); } catch (e) { return true; } },
 
   updateCheck() { try { window.Native.updateCheck(); } catch (e) { Bus.emit('native', { event: 'check', ok: false, error: 'Não foi possível iniciar a verificação.' }); } },
@@ -176,6 +187,17 @@ const Native = {
   firewallStart(csv) { try { if (window.Native.firewallStart) window.Native.firewallStart(String(csv || '')); } catch (e) {} },
   firewallStop() { try { if (window.Native.firewallStop) window.Native.firewallStop(); } catch (e) {} },
   firewallStatus() { try { return this._json(window.Native.firewallStatus(), { running: false, blocked: [] }); } catch (e) { return { running: false, blocked: [] }; } },
+  /* v2.1.0 — Navegador integrado (BrowserActivity no Android), downloads reais e rádios do aparelho */
+  isAndroid() { try { return !!(window.Native.isAndroid && window.Native.isAndroid()); } catch (e) { return false; } },
+  openInAppBrowser(u) { try { if (window.Native.openInAppBrowser) { window.Native.openInAppBrowser(String(u || '')); return true; } } catch (e) {} try { this.openUrl(u); return true; } catch (e2) {} return false; },
+  downloadUrl(id, url, name) { try { if (window.Native.downloadUrl) { window.Native.downloadUrl(String(id || ''), String(url || ''), String(name || '')); return true; } } catch (e) {} return false; },
+  wifiInfo() { try { return window.Native.wifiInfo ? this._json(window.Native.wifiInfo(), null) : null; } catch (e) { return null; } },
+  bluetoothStatus() { try { return window.Native.bluetoothStatus ? this._json(window.Native.bluetoothStatus(), null) : null; } catch (e) { return null; } },
+  bluetoothPaired() { try { return window.Native.bluetoothPaired ? this._json(window.Native.bluetoothPaired(), []) : []; } catch (e) { return []; } },
+  bluetoothScan() { try { if (window.Native.bluetoothScan) window.Native.bluetoothScan(); } catch (e) { Bus.emit('native', { event: 'bluetooth', type: 'scan', ok: false, error: 'Bluetooth indisponível', devices: [] }); } },
+  bluetoothEnable() { try { if (window.Native.bluetoothEnable) window.Native.bluetoothEnable(); } catch (e) {} },
+  openWifiSettings() { try { if (window.Native.openWifiSettings) window.Native.openWifiSettings(); } catch (e) {} },
+  openBluetoothSettings() { try { if (window.Native.openBluetoothSettings) window.Native.openBluetoothSettings(); } catch (e) {} },
   setOrientation(mode) {
     try { this._orientation = mode; window.Native.setOrientation(mode); }
     catch (e) { try { window.__orientation = mode; } catch (e2) {} }
@@ -262,6 +284,12 @@ const Store = {
     weatherCity: null,
     weather: null,
     vault: null,
+    // --- 2.1.0: navegador integrado, modos e protetor de tela ---
+    linkMode: 'integrado',
+    focusMode: false,
+    kidMode: false,
+    kidPin: '',
+    screensaver: 0,
   },
   data: {},
   _saveTimer: null,
@@ -324,4 +352,10 @@ const Store = {
     try { localStorage.removeItem('abcmock:pref:store'); } catch (e) {}
     this.data = Object.assign({}, this.defaults);
   },
+};
+
+/* v2.1.0: abre links no Navegador Mamute (ou no navegador externo, conforme Ajustes → Navegador). */
+window.openWeb = function (url, opts) {
+  try { if (window.Desktop && typeof window.Desktop.openLink === 'function') return window.Desktop.openLink(url, opts || {}); } catch (e) {}
+  try { Native.openUrl(url); } catch (e) {}
 };

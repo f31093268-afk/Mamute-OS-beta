@@ -243,7 +243,7 @@ window.UpdatePane = {
         else if (kind === 'check') UpdateManager.check(false);
       });
       const gh = container.querySelector('[data-act="github"]');
-      if (gh) gh.addEventListener('click', () => Native.openUrl(UpdateManager.state.htmlUrl || UpdateManager.repoUrl));
+      if (gh) gh.addEventListener('click', () => openWeb(UpdateManager.state.htmlUrl || UpdateManager.repoUrl, { external: true }));
       const sw = container.querySelector('[data-act="auto"]');
       if (sw) sw.addEventListener('click', () => {
         const v = !Store.get('updateAuto');

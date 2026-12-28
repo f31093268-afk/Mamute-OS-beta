@@ -12,6 +12,8 @@
       { id: 'dock', label: 'Dock e Área de Trabalho', icon: 'desktop', bg: 'linear-gradient(180deg,#8e8e93,#5a5a60)' },
     ] },
     { group: 'Mamute OS', items: [
+      { id: 'browser', label: 'Navegador', icon: 'globe', bg: 'linear-gradient(180deg,#4da3ff,#0a6aef)' },
+      { id: 'modes', label: 'Modos e Protetor', icon: 'moon', bg: 'linear-gradient(180deg,#5e5ce6,#3634a3)' },
       { id: 'free', label: 'Consumo Zero', icon: 'heart', bg: 'linear-gradient(180deg,#5ee07a,#1f9d3f)' },
       { id: 'access', label: 'Acessibilidade', icon: 'eye', bg: 'linear-gradient(180deg,#bf7bff,#7d3cff)' },
     ] },
@@ -301,6 +303,54 @@
               </div>
               <div class="st-note">O botão Atualizar continua sempre disponível na barra de menus, mesmo com as atualizações automáticas desligadas. A economia de energia é só visual: nenhum recurso do sistema deixa de funcionar.</div>
             </section>
+            <section class="st-pane" data-pane="modes">
+              <div class="st-h">Modos e Protetor de Tela</div>
+              <div class="group">
+                <div class="row">
+                  <div class="row-ico" style="background:linear-gradient(180deg,#5e5ce6,#3634a3)">${Icons.sym('moon')}</div>
+                  <div class="row-main"><div class="row-title">Modo Foco</div><div class="row-sub">Esconde widgets e avisos: fica só o papel de parede, o relógio e o Dock</div></div>
+                  <button class="switch" role="switch" data-sw="focusMode" aria-label="Modo Foco"></button>
+                </div>
+                <div class="row">
+                  <div class="row-ico" style="background:linear-gradient(180deg,#ff9f0a,#e07b00)">${Icons.sym('heart')}</div>
+                  <div class="row-main"><div class="row-title">Modo Criança</div><div class="row-sub">Tela inicial só com apps seguros (desenhos, jogos leves, câmera); sair pede o PIN</div></div>
+                  <button class="switch" role="switch" data-sw="kidMode" aria-label="Modo Criança"></button>
+                </div>
+                <div class="row click" data-act="kidpin">
+                  <div class="row-ico" style="background:linear-gradient(180deg,#8e8e93,#5a5a60)">${Icons.sym('key')}</div>
+                  <div class="row-main"><div class="row-title">PIN do Modo Criança</div><div class="row-sub kid-pin-val">Nenhum PIN definido — sair pede só confirmação</div></div>
+                  <span class="chev">${Icons.sym('chevronRight')}</span>
+                </div>
+                <div class="row">
+                  <div class="row-ico" style="background:linear-gradient(180deg,#64d2ff,#0a84ff)">${Icons.sym('display')}</div>
+                  <div class="row-main"><div class="row-title">Protetor de tela</div><div class="row-sub">Depois de um tempo sem tocar na tela, mostra o relógio grande do Mamute</div></div>
+                  <select class="field-input st-select" data-ssel aria-label="Protetor de tela">
+                    <option value="0">Desligado</option>
+                    <option value="1">1 minuto</option>
+                    <option value="5">5 minutos</option>
+                    <option value="10">10 minutos</option>
+                    <option value="30">30 minutos</option>
+                  </select>
+                </div>
+              </div>
+              <div class="st-note">O Modo Foco, o Modo Criança e o Protetor também podem ser ligados direto na Central de Controle (ícone de controles na barra de menus). Toque em qualquer lugar para sair do protetor de tela.</div>
+            </section>
+            <section class="st-pane" data-pane="browser">
+              <div class="st-h">Navegador Mamute</div>
+              <div class="group">
+                <div class="row">
+                  <div class="row-ico" style="background:linear-gradient(180deg,#4da3ff,#0a6aef)">${Icons.sym('browser')}</div>
+                  <div class="row-main"><div class="row-title">Onde abrir links e pesquisas</div><div class="row-sub">Vale para o Spotlight, Freefall, Loja Mamute e demais apps</div></div>
+                  <div class="segmented link-seg"><button data-linkmode="integrado">Integrado</button><button data-linkmode="externo">Externo</button></div>
+                </div>
+                <div class="row click" data-act="open-browser">
+                  <div class="row-ico" style="background:linear-gradient(180deg,#5ee07a,#1f9d3f)">${Icons.sym('globe')}</div>
+                  <div class="row-main"><div class="row-title">Abrir o Navegador Mamute</div><div class="row-sub link-note">Agora: links abrem no Navegador Mamute, dentro do Mamute OS</div></div>
+                  <span class="chev">${Icons.sym('chevronRight')}</span>
+                </div>
+              </div>
+              <div class="st-note">No modo Integrado, as páginas abrem dentro do Mamute OS: no Android, num visualizador integrado com JavaScript, cookies, abas, favoritos e histórico; no computador, em um quadro dentro do próprio app. No modo Externo, o Android abre o navegador padrão do aparelho. Os downloads do Navegador vão para ~/Downloads, dentro da pasta Mamute OS.</div>
+            </section>
 
             <section class="st-pane" data-pane="backup">
               <div class="st-h">Backup e Mamute Cloud</div>
@@ -419,7 +469,7 @@
                 <div class="pv-item"><div class="pv-ico" style="background:linear-gradient(180deg,#5ee07a,#1f9d3f)">${Icons.sym('shield')}</div><div><div class="pv-t">Tudo fica na pasta Mamute OS</div><div class="pv-d">Arquivos, notas, calendário, fotos, apps instalados, senha e ajustes ficam dentro da pasta Mamute OS, no armazenamento privado do app. Ao desinstalar o Mamute OS, essa pasta é apagada junto.</div></div></div>
                 <div class="pv-item"><div class="pv-ico" style="background:linear-gradient(180deg,#bf7bff,#7d3cff)">${Icons.sym('user')}</div><div><div class="pv-t">Sem contas</div><div class="pv-d">O Mamute não tem login, cadastro, nuvem nem sincronização. Você é o único dono dos seus dados.</div></div></div>
                 <div class="pv-item"><div class="pv-ico" style="background:linear-gradient(180deg,#4da3ff,#0a6aef)">${Icons.sym('eye')}</div><div><div class="pv-t">Sem anúncios nem rastreamento</div><div class="pv-d">Nenhuma análise de uso, identificador de publicidade ou SDK de terceiros.</div></div></div>
-                <div class="pv-item"><div class="pv-ico" style="background:linear-gradient(180deg,#ffb340,#f07c00)">${Icons.sym('globe')}</div><div><div class="pv-t">Internet só para atualizar e para a IA</div><div class="pv-d">O Mamute se conecta para verificar versões no GitHub e baixar o APK oficial, e — só quando você pede algo no Freefall — envia o pedido e a captura da tela ao provedor de IA que você escolheu, usando a sua chave. Links e pesquisas abrem no Chrome ou Firefox. Os comandos de rede do Terminal (curl, ping, ssh…) continuam bloqueados.</div></div></div>
+                <div class="pv-item"><div class="pv-ico" style="background:linear-gradient(180deg,#ffb340,#f07c00)">${Icons.sym('globe')}</div><div><div class="pv-t">Internet só quando você pede</div><div class="pv-d">O Mamute se conecta para verificar versões no GitHub e baixar o APK oficial; para atualizar o Clima (open-meteo); quando você navega ou baixa algo no Navegador Mamute; e — só quando você pede algo no Freefall — envia o pedido e a captura da tela ao provedor de IA que você escolheu, usando a sua chave. Nada disso roda em segundo plano e nenhum dado sai do aparelho fora dessas ações. Os comandos de rede do Terminal (curl, ping, ssh…) continuam bloqueados.</div></div></div>
                 <div class="pv-item"><div class="pv-ico" style="background:linear-gradient(180deg,#ff6961,#d63028)">${Icons.sym('mic')}</div><div><div class="pv-t">Microfone só no ditado</div><div class="pv-d">O microfone só é pedido quando você toca em Ditar no Terminal ou no Freefall e confirma o aviso. O reconhecimento usa o serviço de voz do Android e, conforme o aparelho, esse serviço pode enviar o áudio para processamento remoto. O Mamute não grava nem guarda o áudio.</div></div></div>
               </div>
               <div class="group-title">Notificações do Android (opcional)</div>
@@ -615,6 +665,17 @@
       root.querySelectorAll('[data-sw]').forEach((b) => b.setAttribute('aria-checked', Store.get(b.dataset.sw) ? 'true' : 'false'));
     }
 
+    function renderBrowser() {
+      const m = Store.get('linkMode') === 'externo' ? 'externo' : 'integrado';
+      root.querySelectorAll('.link-seg button').forEach((b) => b.classList.toggle('on', b.dataset.linkmode === m));
+      const n = root.querySelector('.link-note');
+      if (n) n.textContent = m === 'integrado' ? 'Agora: links abrem no Navegador Mamute, dentro do Mamute OS' : 'Agora: links abrem no navegador padrão do aparelho';
+      const kv = root.querySelector('.kid-pin-val');
+      if (kv) kv.textContent = Store.get('kidPin') ? 'PIN definido · toque para trocar ou remover' : 'Nenhum PIN definido — sair pede só confirmação';
+      const ss = root.querySelector('[data-ssel]');
+      if (ss) ss.value = String(Number(Store.get('screensaver')) || 0);
+      const sw = root.querySelector('[data-sw="screensaver"]'); if (sw) sw.setAttribute('aria-checked', Number(Store.get('screensaver')) > 0 ? 'true' : 'false');
+    }
     function selectPane(id) {
       if (!navLabel(id)) id = 'appearance';
       st.pane = id;
@@ -626,6 +687,7 @@
       if (id === 'storage') renderStorage();
       if (id === 'device') renderDevice();
       if (id === 'ai') renderAI();
+      if (id === 'browser' || id === 'modes') renderBrowser();
       if (id === 'scale' || id === 'access') renderScale();
       if (id === 'backup') renderBackup();
       if (id === 'profiles') renderProfiles();
@@ -789,6 +851,13 @@
       if (dens) { Store.set('uiDensity', dens.dataset.density); renderScale(); U.haptic(8); UI.toast('Modo ' + (dens.textContent || '').toLowerCase(), 1300); return; }
       const prof = e.target.closest('[data-prof]');
       if (prof) { U.haptic(8); profileAction(prof.dataset.prof, prof.dataset.user); return; }
+      const lm = e.target.closest('.link-seg button');
+      if (lm) {
+        Store.set('linkMode', lm.dataset.linkmode === 'externo' ? 'externo' : 'integrado');
+        renderBrowser(); U.haptic(8);
+        UI.toast(Store.get('linkMode') === 'externo' ? 'Links abrem no navegador externo do aparelho' : 'Links abrem no Navegador Mamute', 1600);
+        return;
+      }
       const sw = e.target.closest('[data-sw]');
       if (sw) {
         const k = sw.dataset.sw;
@@ -807,6 +876,21 @@
       const act = e.target.closest('[data-act]');
       if (act) {
         const a = act.dataset.act;
+        if (a === 'open-browser') {
+          if (window.Desktop && typeof Desktop.openLink === 'function') Desktop.openLink('mamute://inicio');
+          else if (window.WM) WM.open('navegador', {});
+          return;
+        } else if (a === 'kidpin') {
+          UI.sheet({ title: 'PIN do Modo Criança', message: 'Digite um PIN de 4 números para sair do Modo Criança. Deixe em branco para remover o PIN.', input: true, value: Store.get('kidPin') ? '' : '', placeholder: 'Ex.: 1234 (vazio = sem PIN)', confirmLabel: 'Salvar PIN', type: 'password', maxlength: 8 }).then((v) => {
+            if (v == null) return;
+            const p = String(v).trim();
+            if (p && !/^[0-9]{4,8}$/.test(p)) { UI.toast('O PIN deve ter de 4 a 8 números'); return; }
+            Store.set('kidPin', p);
+            renderBrowser();
+            UI.toast(p ? 'PIN do Modo Criança definido' : 'PIN removido', 1600);
+          });
+          return;
+        }
         if (a === 'edit-name') {
           UI.sheet({ title: 'Editar nome', message: 'Esse nome aparece na tela de bloqueio e nos Ajustes.', input: true, value: Store.get('fullName') || '', placeholder: 'Seu nome', confirmLabel: 'Salvar', maxlength: 32 }).then((v) => {
             if (v == null) return;
@@ -946,6 +1030,8 @@
       if (sel) { st.zoomApp = sel.value; renderScale(); U.haptic(6); }
       const lpc = e.target.closest('[data-lpcols]');
       if (lpc) { Store.set('lpCols', lpc.value === 'auto' ? 'auto' : Number(lpc.value)); U.haptic(6); UI.toast(lpc.value === 'auto' ? 'Launchpad com grade automática' : 'Launchpad com ' + lpc.value + ' colunas', 1500); }
+      const ssel = e.target.closest('[data-ssel]');
+      if (ssel) { Store.set('screensaver', Number(ssel.value) || 0); U.haptic(6); UI.toast(Number(ssel.value) ? 'Protetor de tela em ' + ssel.value + ' min' : 'Protetor de tela desligado', 1500); }
     });
 
     /* ------------------------------------------------------------ pane hosts */
@@ -966,6 +1052,7 @@
       if (d.key === 'fullName' || d.key === 'username' || d.key === 'avatar') { renderUserCard(); renderUserPane(); }
       if (d.key === 'password' || d.key === 'passwordEnabled') renderUserPane();
       if (d.key === 'aiProvider' || d.key === 'aiModel' || d.key === 'aiKey' || d.key === 'aiMode' || d.key === 'driveAllowed') { if (st.pane === 'ai') renderAI(); }
+      if (d.key === 'linkMode' || d.key === 'kidPin' || d.key === 'screensaver' || d.key === 'focusMode' || d.key === 'kidMode') renderBrowser();
       if (d.key === 'fullName' || d.key === 'username' || d.key === 'avatar') { if (st.pane === 'device') renderDevice(); }
       root.querySelectorAll('[data-sw]').forEach((b) => b.setAttribute('aria-checked', Store.get(b.dataset.sw) ? 'true' : 'false'));
     });

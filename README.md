@@ -2,7 +2,7 @@
   <img src="docs/icon.png" width="128" alt="Ícone do Mamute">
 </p>
 <h1 align="center">Mamute OS</h1>
-<p align="center">Um sistema "de bolso" para Android, em português e travado na horizontal, agora na <b>versão 2.0</b>: tela inicial limpa e futurista, <b>36 apps</b> (17 novos — câmera, gravador, QR, conversor, calculadora científica, contatos, tarefas, dicionário, tradutor, desenho, dados, metrônomo e mais), <b>Loja Mamute 2.0</b>, PIN por app no <b>Security Mamute</b>, Launchpad com busca e grade ajustável, configuração inicial, terminal funcional, pasta própria <b>Mamute OS</b>, a IA Freefall (com modo Offline), arquivos de Windows, macOS e Linux, várias janelas ao mesmo tempo, efeito gênio e escala automática para qualquer tela. <b>Consumo zero</b>: grátis, sem anúncios, sem contas e sem rede em segundo plano. Seus dados ficam só no seu aparelho.</p>
+<p align="center">Um sistema "de bolso" para Android, em português e travado na horizontal, agora na <b>versão 2.1</b>: <b>Navegador Mamute integrado</b> (abas, favoritos, histórico e internet de verdade no app Android), <b>Bluetooth e Wi‑Fi reais</b>, <b>Terminal Mamute repaginado</b> com muito mais comandos, <b>28 apps novos</b> (64 no total — Adesivos, Compras, Hábitos, Pomodoro, Diário, Finanças, Senhas, Paleta, Relógio Mundial, Feriados, Livros, Scanner, Editor, Lixeira, 5 jogos e mais), <b>Loja Mamute com 45 apps</b> (ChatGPT, Gemini, Claude, Copilot, Perplexity, Canva, TikTok, Roblox…), <b>Modo Foco</b>, <b>Modo Criança</b>, <b>protetor de tela</b> e <b>compartilhar entre apps</b>. Visual Futuro, tela inicial limpa, várias janelas ao mesmo tempo, pasta própria <b>Mamute OS</b> e a IA Freefall. <b>Consumo zero</b>: grátis, sem anúncios, sem contas e sem rede em segundo plano. Seus dados ficam só no seu aparelho.</p>
 <p align="center">
   <a href="../../releases/latest"><b>⬇ Baixar o APK mais recente</b></a>
 </p>
@@ -14,21 +14,36 @@ O **Mamute OS** transforma o seu celular Android num "computador" portátil: tel
 
 O visual nasce do **Cutefish OS** ([cutefish.org](https://cutefish.org/)) — Dock translúcido e arredondado, barra de menus fina, janelas com cantos suaves e sombras leves — e, na 2.0, o padrão é o **tema Futuro**: pele escura com vidro fosco, brilho ciano e o mamute em linha de luz no papel de parede. O visual claro e azulado do Cutefish continua a um toque (Ajustes → Aparência → **Claro**), e o tema **Mamute** (marfim e âmbar) segue disponível. A marca é própria: no lugar da maçã aparece um **mamute**, e **todos os apps levam "Mamute" no nome** — Arquivos Mamute, Terminal Mamute, Loja Mamute, Freefall Mamute — com um selo do mamute no canto de cada ícone.
 
-Nada é enviado para lugar nenhum sem você pedir. Arquivos, notas, compromissos, senha e ajustes ficam dentro da pasta **Mamute OS** no aparelho. O app só acessa a internet para: perguntar ao GitHub se existe uma versão nova dele mesmo; abrir links e pesquisas no **Chrome/Firefox** que você escolher; buscar a previsão do tempo no **Clima Mamute** quando você toca em atualizar (open-meteo.com, com a cidade que você digitou); e, se você configurar uma chave de IA no Freefall, falar com o provedor que você escolheu.
+Nada é enviado para lugar nenhum sem você pedir. Arquivos, notas, favoritos do Navegador, histórico, senhas e ajustes ficam dentro da pasta **Mamute OS** no aparelho. O app só acessa a internet quando **você** pede: ao **navegar no Navegador Mamute** ou **baixar um arquivo** no Downloads; ao perguntar ao GitHub se existe uma versão nova; ao tocar em atualizar no **Clima Mamute** (open-meteo.com); e, se você configurar uma chave de IA no Freefall, ao falar com o provedor que você escolheu. Links e pesquisas abrem no **Navegador Mamute** por padrão — o navegador externo é opção em Ajustes → Navegador.
 
-| Área de Trabalho 2.0 — limpa e futurista | Launchpad 2.0 — busca e 36 apps | Loja Mamute 2.0 — destaques e detalhes |
+| Navegador Mamute — página inicial | Navegador Mamute — site aberto | Terminal Mamute repaginado |
 | --- | --- | --- |
-| ![Área de Trabalho 2.0](docs/screenshots/110-desktop-2.0.jpg) | ![Launchpad 2.0](docs/screenshots/111-launchpad-2.0.jpg) | ![Loja 2.0](docs/screenshots/130-loja-detalhe.jpg) |
-| **Calculadora científica** | **PIN nos apps (Security)** | **Tema Futuro em 640×360** |
-| ![Calculadora científica](docs/screenshots/131-calc-cientifica.jpg) | ![PIN nos apps](docs/screenshots/129-security-pin.jpg) | ![Futuro 640×360](docs/screenshots/133-desktop-640-2.0.jpg) |
-| **Configuração inicial** | **Ajustes → Aparelho** | **Terminal com dados reais** |
-| ![Configuração inicial](docs/screenshots/configuracao.jpg) | ![Ajustes Aparelho](docs/screenshots/ajustes-aparelho.jpg) | ![Terminal](docs/screenshots/terminal.jpg) |
-| **Efeito gênio** | **Monitor Mamute** | **Cinema Mamute** |
-| ![Efeito gênio](docs/screenshots/efeito-genio.jpg) | ![Monitor](docs/screenshots/monitor.jpg) | ![Cinema](docs/screenshots/cinema.jpg) |
-| **Arquivos Mamute** | **Freefall Mamute** | **Tema claro (Cutefish)** |
-| ![Arquivos](docs/screenshots/arquivos.jpg) | ![Freefall Mamute](docs/screenshots/freefall.jpg) | ![Tema claro](docs/screenshots/138-desktop-claro.jpg) |
-| **Em tablet (1024×640)** | **Ajustes → Aparência** | **Ajustes → Dock e widgets** |
-| ![Tablet](docs/screenshots/134-desktop-tablet-2.0.jpg) | ![Aparência](docs/screenshots/135-ajustes-aparencia.jpg) | ![Dock e widgets](docs/screenshots/132-ajustes-dock.jpg) |
+| ![Navegador início](docs/screenshots/139-navegador-inicio.jpg) | ![Navegador site](docs/screenshots/140-navegador-example.jpg) | ![Terminal 2.1](docs/screenshots/142-terminal-2.1.jpg) |
+| **Bluetooth Mamute (BT e Wi‑Fi reais)** | **Ajustes → Navegador** | **Ajustes → Modos** |
+| ![Bluetooth](docs/screenshots/146-bluetooth.jpg) | ![Ajustes Navegador](docs/screenshots/144-ajustes-navegador.jpg) | ![Ajustes Modos](docs/screenshots/145-ajustes-modos.jpg) |
+| **Launchpad 2.1 — 64 apps** | **Loja Mamute — 45 apps** | **Loja — ChatGPT** |
+| ![Launchpad 2.1](docs/screenshots/151-launchpad-2.1.jpg) | ![Loja Do Mamute](docs/screenshots/172-loja-do-mamute.jpg) | ![Loja ChatGPT](docs/screenshots/173-loja-chatgpt.jpg) |
+| **Finanças Mamute** | **Compras Mamute** | **Hábitos Mamute** |
+| ![Finanças](docs/screenshots/156-financas.jpg) | ![Compras](docs/screenshots/153-compras.jpg) | ![Hábitos](docs/screenshots/154-habitos.jpg) |
+| **Relógio Mundial Mamute** | **Livros Mamute** | **2048 Mamute** |
+| ![Relógio Mundial](docs/screenshots/160-relogio-mundial.jpg) | ![Livros](docs/screenshots/162-livros.jpg) | ![2048](docs/screenshots/168-jogo-2048.jpg) |
+| **Compartilhar entre apps** | **Modo Criança** | **Protetor de tela** |
+| ![Compartilhar](docs/screenshots/174-compartilhar.jpg) | ![Modo Criança](docs/screenshots/148-modo-crianca.jpg) | ![Protetor](docs/screenshots/149-protetor.jpg) |
+
+**Novidades da 2.1.0 — 28 apps novos, Loja com 45 e jogos**
+| Adesivos Mamute | Pomodoro Mamute | Paleta Mamute |
+| --- | --- | --- |
+| ![Adesivos](docs/screenshots/152-adesivos.jpg) | ![Pomodoro](docs/screenshots/155-pomodoro.jpg) | ![Paleta](docs/screenshots/159-paleta.jpg) |
+| **Desconto Mamute** | **Senhas Mamute** | **Feriados Mamute** |
+| ![Desconto](docs/screenshots/157-desconto.jpg) | ![Senhas](docs/screenshots/158-senhas.jpg) | ![Feriados](docs/screenshots/161-feriados.jpg) |
+| **Barras Mamute** | **Editor Mamute** | **Downloads Mamute** |
+| ![Barras](docs/screenshots/163-barras.jpg) | ![Editor](docs/screenshots/164-editor.jpg) | ![Downloads](docs/screenshots/165-downloads.jpg) |
+| **Lixeira Mamute** | **Jogo da Velha Mamute** | **Sudoku Mamute** |
+| ![Lixeira](docs/screenshots/166-lixeira.jpg) | ![Jogo da Velha](docs/screenshots/167-jogo-velha.jpg) | ![Sudoku](docs/screenshots/169-sudoku.jpg) |
+| **Campo Minado Mamute** | **Cobra Mamute** | **Navegador em 640×360** |
+| ![Campo Minado](docs/screenshots/170-campo-minado.jpg) | ![Cobra](docs/screenshots/171-cobra.jpg) | ![Navegador 640](docs/screenshots/177-navegador-640.jpg) |
+| **Terminal com abas** | **Modo Foco** | **Widgets novos** |
+| ![Terminal abas](docs/screenshots/143-terminal-abas.jpg) | ![Modo Foco](docs/screenshots/147-modo-foco.jpg) | ![Widgets novos](docs/screenshots/150-widgets-novos.jpg) |
 
 **Novidades da 2.0.0 — os 17 apps novos**
 | Tempo Mamute | Conversor Mamute | QR Mamute |
@@ -66,6 +81,66 @@ Nada é enviado para lugar nenhum sem você pedir. Arquivos, notas, compromissos
 | ![Firewall 640](docs/screenshots/102-security-firewall-640.jpg) | ![Tema 640](docs/screenshots/103-tema-mamute-640.jpg) | ![Tromba 640](docs/screenshots/104-tromba-640.jpg) |
 
 Mais capturas em [`docs/screenshots/`](docs/screenshots/).
+
+## Novidades da versão 2.1.0
+
+A 2.1 é a leva de "mais coisas" que você pediu — e a que trouxe a **internet de verdade** para dentro do Mamute OS: **Navegador Mamute** com abas, favoritos e histórico, **Bluetooth e Wi‑Fi reais** no app Android, **Terminal Mamute repaginado**, **28 apps novos** (64 no total), **Loja Mamute com 45 apps** e mais integração entre os apps. Tudo continua local, gratuito e sem rede em segundo plano.
+
+### Navegador Mamute (integrado)
+- **Abas**, barra de **endereço e pesquisa** (digite `exemplo.com` ou uma frase para pesquisar), **voltar, avançar, recarregar, início**, **favoritos** (estrela) e **histórico** — salvos em `~/Library/Navegador/favoritos.json` e `historico.json`.
+- Páginas internas: `mamute://inicio` (atalhos), `mamute://favoritos` e `mamute://historico`.
+- **Links e pesquisas abrem nele por padrão** — Spotlight, Freefall, Loja, Notas, Adesivos, qualquer app. Em **Ajustes → Navegador** você escolhe **Integrado** (padrão) ou **Externo** (Chrome/Firefox do aparelho).
+- **No app Android**, o Navegador abre uma tela própria (`BrowserActivity`) com um **WebView de verdade**: JavaScript, cookies, armazenamento local, zoom, tela cheia em paisagem, barra com ‹ › ⟳ endereço ⌂ ✕, barra de progresso, título da página e **download de arquivos** para `~/Downloads`. Botão voltar do aparelho volta na página.
+- **Na prévia web e no ISO** a página abre num quadro (iframe). Sites que proíbem iframe (Google, bancos, muitos logins) mostram um painel com **Abrir no visualizador integrado** (Android) ou **Abrir em nova aba**.
+- **Downloads Mamute**: baixa arquivos de verdade no Android (progresso, tamanho, cancelar), salva em `~/Downloads` e lista os downloads.
+
+### Bluetooth Mamute e Wi‑Fi de verdade (Android)
+- App **Bluetooth Mamute**: estado real do **Bluetooth** e do **Wi‑Fi** (ligado/desligado, nome da rede, sinal), **aparelhos pareados**, **busca por BLE** de 8 segundos com nome, endereço e sinal (RSSI), botões **Ligar Bluetooth** (pede permissão e abre o pedido do sistema), **Procurar**, **Ajustes do Bluetooth** e **Ajustes do Wi‑Fi**.
+- Permissões: `BLUETOOTH_CONNECT` e `BLUETOOTH_SCAN` no Android 12+; `BLUETOOTH`/`BLUETOOTH_ADMIN` e localização só no Android 10 ou anterior. Sem Bluetooth no aparelho, o app diz isso em vez de quebrar.
+- A **Central de Controle** e **Ajustes** mostram o estado real de Wi‑Fi e Bluetooth.
+
+### Terminal Mamute repaginado
+- Visual **Futuro** minimalista: monoespaçado, cursor, seleção, **abas de sessão** (cada uma com sua pasta), barra de ferramentas **Copiar / Colar / Limpar**, botão **+** para nova aba e atalhos **Ctrl+Shift+C / V / T**, **Ctrl+L**, **Tab** (autocompletar) e **↑ / ↓** (histórico).
+- **Mais comandos**: `ls, cd, pwd, cat, echo, mkdir, touch, cp, mv, rm, head, tail, grep, wc, sort, uniq, find, tree, du, df, free, uname, sysinfo, neofetch, cal, date, whoami, hostname, env, export, unset, alias, unalias, base64, factor, diff, fortune, seq, pkg install/remove/list, open, clear, exit`.
+- **Pipes (`|`), redirecionamento (`>`, `>>`), variáveis por comando** (`export FOO=mamute; echo $FOO-$HOME`), aliases e histórico.
+
+### 28 apps novos (todos "X Mamute", com ícone próprio e selo do mamute)
+| App | O que faz |
+| --- | --- |
+| **Adesivos Mamute** | Notas adesivas coloridas na Área de Trabalho. |
+| **Compras Mamute** | Lista de compras com quantidade, preço, total e o que falta. |
+| **Hábitos Mamute** | Hábitos com marcação por dia da semana e sequência. |
+| **Pomodoro Mamute** | Foco 25/5 minutos com contagem, pausa e ciclos. |
+| **Diário Mamute** | Entradas com humor, salvas em `Library/Diario/entries.json`. |
+| **Finanças Mamute** | Receitas e despesas com categorias, saldo e resumo do mês. |
+| **Desconto Mamute** | Desconto, acréscimo e parcelamento (200 com 10% = 180). |
+| **Senhas Mamute** | Gerador de senhas fortes com tamanho e tipos de caractere. |
+| **Cores Mamute** | Conversor HEX ↔ RGB ↔ HSL com amostra. |
+| **Paleta Mamute** | Paletas prontas com cópia do código de cada cor. |
+| **Relógio Mundial Mamute** | Relógio de várias cidades com busca (Tóquio, Lisboa…). |
+| **Feriados Mamute** | Feriados de 3 anos, por ano. |
+| **Teclado Mamute** | Teclado de teste: digite e veja as teclas. |
+| **Ruído Mamute** | Medidor de ruído com o microfone (quando o WebView permite). |
+| **Atalhos Mamute** | Guia dos atalhos de teclado do sistema. |
+| **Bluetooth Mamute** | Bluetooth e Wi‑Fi reais (acima). |
+| **Barras Mamute** | Código de barras Code 128 em SVG. |
+| **Editor Mamute** | Editor de imagens simples com filtros. |
+| **Scanner Mamute** | Foto → PDF A4 em `~/Documentos`. |
+| **Livros Mamute** | Leitor de `.txt` e `.md` com progresso salvo em `Library/Livros/progress.json`. |
+| **Downloads Mamute** | Downloads reais no Android, com progresso. |
+| **Lixeira Mamute** | Arquivos apagados: restaurar, apagar de vez ou esvaziar. |
+| **Navegador Mamute** | O navegador integrado (acima). |
+| **Jogo da Velha, Campo Minado, Sudoku, 2048 e Cobra Mamute** | 5 jogos leves e offline, com recordes em `Library/Jogos/`. |
+
+### Loja Mamute com 45 apps
+- **45 apps no catálogo** em 18 categorias, com **ChatGPT, Gemini, Claude, Copilot, Perplexity, Canva e Roblox** nos destaques (e DeepSeek, Grok, Figma, CapCut, Minecraft, Threads, Snapchat, Kwai, iFood, Uber, Shopee, Booking, Notion, Globoplay…), cada um com **ícone próprio desenhado** em SVG.
+- Instalar cria a pasta em `Mamute OS/Aplicativos` e abre a janela do app com **Abrir no Navegador Mamute**, abrir no navegador externo e abrir a pasta; desinstalar apaga a pasta de verdade.
+- Nova aba **Do Mamute** na Loja: todos os 64 apps nativos, com abrir e desinstalar.
+
+### Integração, modos e polimento
+- **Compartilhar** (`UI.share`): nota, arquivo ou link vão para **Navegador, Notas, Rascunho, Tarefas, Adesivos** ou **Copiar**.
+- **Modo Foco**: esconde o que distrai e deixa uma pílula discreta para sair. **Modo Criança**: tela com poucos apps, saída por PIN (Store `kidPin`). **Protetor de tela**: logo do mamute e relógio, tempo em Ajustes → Modos (1, 5, 10, 30 min).
+- **Widgets novos** (ocultos por padrão): Finanças, Hábitos e Adesivos. **Papéis de parede novos**: Pulso e Estrelas.
 
 ## Novidades da versão 2.0.0
 
@@ -238,8 +313,8 @@ A interface agora calcula uma escala (`--ui`) a partir do tamanho da tela, usand
 - **Arquivos Mamute 2.0** — navegação por pastas com barra lateral (Área de Trabalho, Documentos, Downloads, Imagens, Música, Filmes, Aplicativos, Lixeira, Recentes), voltar/avançar, nova pasta, **copiar, mover, renomear, colar**, mover para a **Lixeira com restaurar**, esvaziar Lixeira, **tamanho das pastas**, grades e listas, compactar/extrair ZIP, **Inspecionar** e abrir no **Visualizador Mamute**.
 - **Visualizador Mamute** — abre textos/códigos, imagens, áudio, vídeo, PDF (leitura) e compactados (ZIP/TAR/TAR.GZ/GZ: listar, extrair, criar) e **inspeciona** executáveis e pacotes de Windows, macOS e Linux com assinatura, arquitetura e hash, sem executar nada.
 - **Security Mamute** — 7 abas: visão geral, firewall real via `VpnService` (bloqueia a rede dos apps marcados), apps e permissões, scanner de arquivos de risco, **cofre de senhas cifrado** (PBKDF2 + AES-GCM), **PIN nos apps** (trava apps escolhidos com PIN em hash SHA-256 + sal) e privacidade (limpar caches, lixeira, recentes, área de transferência) e verificação de atualizações.
-- **Terminal Mamute** — shell em JavaScript sobre o disco do Mamute OS com **mais de 50 comandos**: `ls`, `cd`, `pwd`, `cat`, `echo`, `mkdir`, `touch`, `rm`, `mv`, `cp`, `grep`, `find`, `head`, `tail`, `wc`, `sort`, `uniq`, `tree`, `open`, `date`, `whoami`, `hostname`, `uname`, `sw_vers`, `uptime`, `df`, `du`, `free`, `sysinfo`, `getprop`, `lscpu`, `lsblk`, `stat`, `file`, `pkg`, `history`, `which`, `env`, `ps`, `man`, `sudo`, `pbcopy`, `pbpaste`, `seq`, `neofetch`, `clear`, `exit`… com pipes (`|`), redirecionamento (`>`, `>>`), variáveis (`$HOME`, `~`), curingas (`*`), histórico (↑/↓), autocompletar com Tab, cores ANSI, barra de teclas e **ditado por voz**. `curl`, `wget`, `ping`, `ssh` etc. respondem que não há rede — de propósito.
-- **Loja Mamute 2.0** — catálogo com 24 apps, busca, categorias, **Destaques**, **tela de detalhes**, selo 2.0, instalar/desinstalar com pastas reais, atalhos para navegador/Play Store.
+- **Terminal Mamute** — shell em JavaScript sobre o disco do Mamute OS, repaginado na 2.1: visual Futuro minimalista, **abas de sessão**, copiar/colar/limpar, autocompletar, histórico, **mais de 60 comandos** (`ls`, `cd`, `pwd`, `cat`, `echo`, `mkdir`, `touch`, `cp`, `mv`, `rm`, `grep`, `wc`, `sort`, `uniq`, `head`, `tail`, `find`, `tree`, `du`, `df`, `free`, `uname`, `sysinfo`, `neofetch`, `cal`, `date`, `whoami`, `export`, `alias`, `base64`, `factor`, `diff`, `fortune`, `seq`, `pkg install/remove/list`, `open`, `clear`, `exit`), **pipes**, **redirecionamento** e variáveis por comando.
+- **Loja Mamute** — **45 apps** no catálogo (ChatGPT, Gemini, Claude, Copilot, Perplexity, Canva, TikTok, Roblox, Figma, CapCut, Notion…), 18 categorias, **Destaques**, **tela de detalhes**, **ícones próprios**, aba **Do Mamute** com os 64 apps nativos, instalar/desinstalar com pastas reais em `Mamute OS/Aplicativos`.
 - **Freefall Mamute** — IA que vê a tela e age, nos modos Demo, Dry-run, Background, Drive e Guide, com provedores **Offline** (regras locais, sem chave e sem internet), OpenAI, Gemini, OpenRouter, Anthropic e servidor local. Crédito: "Ajudado por (o_o)".
 - **TextEdit Mamute** — abre e edita qualquer arquivo de texto do disco; o lápis liga o modo de edição, salva sozinho, conta palavras e ajusta a letra.
 - **Notas Mamute** — notas com título, busca, lápis para renomear, lixeira e data de modificação.
@@ -250,6 +325,9 @@ A interface agora calcula uma escala (`--ui`) a partir do tamanho da tela, usand
 - **Câmera Mamute**, **Gravador Mamute**, **QR Mamute**, **Desenho Mamute** — foto, voz, QR Code (texto, Wi-Fi, contato) e desenho, tudo salvo em `~/Imagens` ou na pasta Mamute OS.
 - **Conversor Mamute**, **Dados Mamute**, **Dicionário Mamute**, **Tradutor Mamute**, **Bússola Mamute**, **Nível Mamute**, **Clima Mamute**, **Cofre Mamute** — conversões (incluindo moedas offline), dados e sorteio, dicionário e tradutor offline, bússola e nível pelos sensores, clima sob demanda e cofre cifrado.
 - **Rascunho Mamute**, **Tarefas Mamute** e **Contatos Mamute** — notas rápidas, lista de tarefas e contatos locais (os contatos aparecem no Spotlight).
+- **Navegador Mamute** (2.1) — navegador integrado com abas, endereço/pesquisa, voltar/avançar/recarregar, favoritos e histórico (`~/Library/Navegador`); no Android usa um **WebView de verdade** (`BrowserActivity`) com downloads para `~/Downloads`; links e pesquisas abrem nele por padrão.
+- **Bluetooth Mamute** (2.1) — Bluetooth e Wi‑Fi **reais** no Android: estado, aparelhos pareados, busca BLE, pedir para ligar e abrir os ajustes do sistema.
+- **2.1 — 28 apps novos**: Adesivos, Compras, Hábitos, Pomodoro, Diário, Finanças, Desconto, Senhas, Cores, Paleta, Relógio Mundial, Feriados, Teclado, Ruído, Atalhos, Bluetooth, Barras, Editor, Scanner, Livros, Downloads, Lixeira, Navegador e os jogos **Jogo da Velha, Campo Minado, Sudoku, 2048 e Cobra** — todos com "Mamute" no nome e ícone próprio.
 - **Monitor Mamute** (CPU, memória, armazenamento, bateria e **gerenciador de tarefas**: apps abertos agora, Encerrar e Encerrar todas), **Disco Mamute**, **Fotos Mamute**, **Cinema Mamute**, **Música Mamute**, **Sobre o Mamute** (Desenvolvedores: **Cauê**) e **Ajustes Mamute** (Escala e Interface com 50%–150%, modos, zoom por app e *Permitir retrato*; Aparência e temas; Papel de Parede; Dock; Notificações Android; Usuário e Senha; Perfis; Backup e Restauração; Aparelho; IA Freefall; Sobre; Atualizações; Armazenamento e Privacidade).
 - **Widgets da Área de Trabalho** — Relógio (o único visível de fábrica), Pulso do Mamute (RAM, armazenamento, bateria), Clima (atualizado só quando você toca), Agenda (eventos reais), Disco e Aparelho — os cinco últimos ocultos por padrão e ligáveis em Ajustes.
 - **Atualizações Mamute** — veja abaixo.
@@ -287,7 +365,7 @@ Cada versão nova precisa ser publicada como uma **Release** do GitHub com o APK
 2. Toque no arquivo e permita "instalar apps desconhecidos" para o navegador/gerenciador de arquivos, se o Android pedir.
 3. Abra o **Mamute OS** (segure o celular na horizontal). Na primeira vez aparece a **configuração inicial** em 5 passos.
 
-Quem já tem uma versão anterior instalada pode tocar em **Atualizar** dentro do app: ele encontra a 2.0.0, baixa e abre o instalador. Quem já usava senha continua com a senha antiga e todos os arquivos da pasta Mamute OS (a configuração inicial não volta numa atualização). Quem atualiza da 1.5.0 ou anterior recebe o tema Futuro uma vez; o que você escolher depois fica salvo.
+Quem já tem uma versão anterior instalada pode tocar em **Atualizar** dentro do app: ele encontra a 2.1.0, baixa e abre o instalador. Quem já usava senha continua com a senha antiga e todos os arquivos da pasta Mamute OS (a configuração inicial não volta numa atualização). Quem atualiza da 1.5.0 ou anterior recebe o tema Futuro uma vez; o que você escolher depois fica salvo.
 
 Requisitos: Android 7.0 (API 24) ou mais recente, com Android System WebView atualizado.
 
@@ -301,6 +379,8 @@ Toda versão do Mamute OS também sai como **imagem ISO inicializável para note
 | Conferir | [Mamute-OS-v2.0.0-desktop.iso.sha256](https://github.com/f31093268-afk/Mamute-OS-beta/releases/download/v2.0.0/Mamute-OS-v2.0.0-desktop.iso.sha256) (`sha256sum -c Mamute-OS-v2.0.0-desktop.iso.sha256`) |
 | SHA-256 | `f67bea9c1bf16234fd302c1e695019a2ef510cfde1a48cea0f3e762e2a16bca3` |
 | Precisa de | PC/notebook x86_64 com 2 GB de RAM; pendrive de 2 GB (ou DVD) |
+
+> O ISO da **2.1.0** é montado e anexado à Release v2.1.0 pelo workflow a cada Release publicada (leva alguns minutos depois de a Release sair). O ISO da 2.0.0 continua disponível na [Release v2.0.0](https://github.com/f31093268-afk/Mamute-OS-beta/releases/tag/v2.0.0) e é o descrito abaixo.
 
 O que aparece na tela, na ordem:
 
@@ -367,17 +447,17 @@ O projeto não usa Gradle nem Android Studio: é um `build.sh` que chama as ferr
 ```bash
 # Requisitos: JDK 17+ (javac), Android SDK com platforms/android-36 e build-tools/36.0.0
 ANDROID_SDK=/caminho/do/android-sdk ./build.sh
-# gera dist/Mamute-v2.0.0.apk (assinado)
+# gera dist/Mamute-v2.1.0.apk (assinado)
 ```
 
 O script: gera `BuildConfig.java` → `aapt2 compile` + `aapt2 link` (recursos, ícones e assets) → `javac` (Java 8, contra `android.jar`) → `d8` → `zipalign` → `apksigner`.
 
-Os ícones do app são gerados por `python3 tools/make_icons.py`; as capturas deste README saem de `python3 tools/shoot.py` (138 cenários, incluindo 640×360, 740×360, 915×412, tablet 1024×640, retrato 390×844 e o Cinema com um WebM de teste em `tools/fixtures/`), e os testes funcionais de `python3 tools/functest.py` (286 verificações).
+Os ícones do app são gerados por `python3 tools/make_icons.py`; as capturas deste README saem de `python3 tools/shoot.py` (177 cenários, incluindo 640×360, 740×360, 915×412, tablet 1024×640, retrato 390×844 e o Cinema com um WebM de teste em `tools/fixtures/`), e os testes funcionais de `python3 tools/functest.py` (351 verificações).
 
 Estrutura:
 
 ```
-app/src/main/java/br/com/abc/macsim/   camada Android (MainActivity, Bridge, Fs, Updater, ApkProvider, FirewallService, MamuteNotifyService)
+app/src/main/java/br/com/abc/macsim/   camada Android (MainActivity, BrowserActivity, Bridge, Fs, Updater, ApkProvider, FirewallService, MamuteNotifyService)
 app/src/main/assets/mac/               interface do "computador" (HTML/CSS/JS, fontes, imagens, áudio)
 app/src/main/res/                      ícone adaptativo + ícones legados + tema
 keystore/abc-release.jks               chave de assinatura (veja abaixo)
@@ -403,6 +483,8 @@ O [REA](https://github.com/morluto/rea) (licença MIT) foi usado no modo CLI (`r
 | `cutefish-video-player` (`video.deb`) | `1.0~git20261221114139.6d8b46a-1+ci20261227174230` | `82df3adbd9a60fe0ff599aab9a2328952fca2900f069cb11cfd9af3d9c16fe9b` | **Cinema Mamute**: player em tela cheia, controles que somem, barra de progresso, ±10 s |
 | `cutefish-preview` (`preview.deb`) | `1.0~git20261221114139.80fbd68-1+ci20261227174230` | `6d79550b640819e79d263eeb2a81f33605b01b66a5642197a3182146d4a87535` | Ideia de um visualizador rápido (não implementado) |
 
+**2.1.0 — terminal e ideias de apps:** com o REA (MIT) e leitura somente-leitura do código aberto do **Termux** ([termux/termux-app](https://github.com/termux/termux-app), **GPLv3 only**; o emulador original de Jack Palevich é Apache 2.0) pelo GitHub, foram anotadas ideias de **abas de sessão**, **teclas extras/barra de ferramentas**, **atalhos de teclado** e **gerenciamento de pacotes** para o Terminal Mamute e para a Loja. **Nada do Termux foi baixado, executado ou copiado** — licença GPLv3 não é compatível com o código do Mamute, então tudo (terminal, abas, comandos, Loja, ícones e apps) foi escrito do zero em JavaScript. Outras ideias da leva (lista de compras, hábitos, pomodoro, diário, finanças, senhas, paleta, código de barras, livros, lixeira, jogos leves, protetor de tela, modo criança, modo foco) vêm de apps de código aberto conhecidos (F-Droid, Termux, KDE, GNOME), só como referência de comportamento.
+
 **Licenças e decisão:** os apps do Cutefish são em sua maioria **BSD-3-Clause**, o terminal é **MIT** e o pacote de ícones é **GPL-3.0**. Para não misturar licenças nem arrastar código C++/Qt para dentro de um app WebView, **nada foi copiado**: o visual, os ícones e os apps do Mamute foram escritos do zero em HTML/CSS/JS, inspirados apenas nas ideias e no comportamento dos apps originais.
 
 ## Assinatura e keystore
@@ -421,14 +503,14 @@ Para que uma versão nova possa ser instalada **por cima** da anterior, todas pr
 
 ## Publicando uma nova versão
 
-1. Edite `build.sh` e aumente `VERSION_NAME` e `VERSION_CODE` (ex.: `2.0.0` e `8`).
-2. Rode `bash build.sh` → sai `dist/Mamute-v2.0.0.apk`.
+1. Edite `build.sh` e aumente `VERSION_NAME` e `VERSION_CODE` (ex.: `2.1.0` e `9`).
+2. Rode `bash build.sh` → sai `dist/Mamute-v2.1.0.apk`.
 3. Faça commit e push.
 4. Publique a Release com a tag igual à versão e o APK anexado:
 
 ```bash
-gh release create v2.0.0 dist/Mamute-v2.0.0.apk \
-  --title "Mamute OS v2.0.0" \
+gh release create v2.1.0 dist/Mamute-v2.1.0.apk \
+  --title "Mamute OS v2.1.0" \
   --notes "O que mudou nesta versão…"
 ```
 
@@ -438,7 +520,14 @@ Em até 6 horas (ou assim que o app abrir), o botão **Atualizar** no app já en
 
 ## O que foi testado
 
-- **Testes funcionais automatizados** (`tools/functest.py`) em Chromium headless 844×390: **286 verificações, todas passando** (base da 1.3.0 + bloco da 1.4.0 + bloco da 1.5.0 + bloco novo da 2.0.0). O bloco 2.0.0 (34 verificações) cobre:
+- **Testes funcionais automatizados** (`tools/functest.py`) em Chromium headless 844×390: **351 verificações, todas passando** (base da 1.3.0 + bloco da 1.4.0 + bloco da 1.5.0 + bloco da 2.0.0 + bloco novo da 2.1.0). O bloco 2.1.0 (65 verificações) cobre:
+  - **Versão e catálogo**: app na 2.1.0/build 9, 64 apps no total, os 28 novos com nome "Mamute" e ícone SVG próprio; Launchpad com busca e 64 apps; Loja com 45 apps e a aba "Do Mamute".
+  - **Navegador Mamute**: links abrem nele por padrão (`openLink` com modo "navegador"), opção de navegador externo em Ajustes → Navegador, abas (nova aba, fechar), digitar `example.org` carrega o site de verdade dentro do iframe, estrela guarda o favorito em `Mamute OS/Library/Navegador/favoritos.json`, o histórico vai para `historico.json`, `mamute://favoritos` abre a página interna e um site que se recusa a abrir em iframe (Google) cai no modo de bloqueio com o botão de abrir fora.
+  - **Terminal Mamute 2.1**: abas de sessão com `pwd` próprio por aba, `export`, `alias`, `cal`, `factor`, `base64`, `diff`, `fortune`, pipe com `wc` e `clear`; barra de teclas e botão de ditar presentes.
+  - **Sistema**: Ajustes → Navegador e Ajustes → Modos (2 chaves + espera do Modo Criança), Modo Foco, Modo Criança com PIN, protetor de tela, `UI.share` com os 6 destinos (Navegador, Notas, Rascunho, Tarefas, Adesivos, copiar), Bluetooth Mamute, widgets novos, 21 utilitários abrindo com janela e conteúdo, 5 jogos (Velha, 2048, Sudoku, Campo Minado, Cobra) e a Loja instalando, abrindo e desinstalando o ChatGPT (pasta em `Mamute OS/Aplicativos` criada e removida).
+  - Valores conferidos: Desconto 200 − 10% = 180, Relógio Mundial em Tóquio, Feriados, Barras, Livros, Editor, Scanner, Adesivos, Compras, Hábitos, Pomodoro, Diário e Finanças.
+  - Nenhum erro de página durante o bloco.
+- **Bloco 2.0.0 (continua passando)** — 34 verificações:
   - **Tela inicial 2.0**: pele Futuro com tema escuro, papel de parede Futuro Mamute, só o Relógio visível e 5 widgets ocultos (`.wg-off`), Dock com 7 apps.
   - **Launchpad 2.0**: 36 apps, busca funcionando, botão de colunas que muda `lpCols`; **Ajustes → Dock** com os 6 botões de widget e o seletor de colunas; ligar o Clima e escolher 6 colunas funciona; o cartão do tema Futuro aplica a pele.
   - **Os 17 apps novos** abrem, têm janela com nome "Mamute" e conteúdo: QR gera um código de verdade (mais de 3000 pixels escuros na tela), Conversor converte 1000 m em km, Calculadora científica dá sin 30° = 0,5.
@@ -459,12 +548,18 @@ Em até 6 horas (ou assim que o app abrir), o botão **Atualizar** no app já en
   - **Pausa de animações** (`?paused=1` → `html.paused`) e **retrato** (390×844 com `Permitir retrato`: orientação vira `sensor`, interface se adapta e widgets de topo somem para não cobrir a tela).
   - **Bloco 1.5.0**: `css/mamute15.css` é o último CSS carregado e tem regras aplicadas; os widgets têm alça de redimensionar; arrastar o canto do Relógio aumenta o widget, o tamanho vai para `Store.wgSize`, não abre o app do widget, continua igual depois de recarregar a página e o toque duplo na alça devolve o tamanho original.
   - Nenhum erro de página e nenhuma requisição externa durante os testes.
-- **Capturas em paisagem e retrato** (`tools/shoot.py`, **138 cenários**): 844×390, 640×360, 740×360, 915×412, tablet 1024×640 e retrato 390×844 — inclui as 29 capturas novas da 2.0.0 (desktop limpo, Launchpad, os 17 apps novos, PIN nos apps, Loja com detalhe, calculadora científica, Ajustes → Dock e Aparência, QR e Dados em 640×360, desktop em tablet e no tema claro). As capturas finais foram revisadas à mão.
-- **APK 2.0.0 (versionCode 8)**: compilado, alinhado e assinado com a mesma keystore; `apksigner` confirmou o certificado SHA-256 `a8bf698d769177508fe2893475a496e3faf4103f15a365cafd9927006871f1aa`; `aapt2 dump badging` confirmou pacote `br.com.abc.macsim`, rótulo **Mamute OS**, versão 2.0.0/8, `sensorLandscape`, permissões `INTERNET`, `ACCESS_NETWORK_STATE`, `RECORD_AUDIO`, `REQUEST_INSTALL_PACKAGES` e os serviços `FirewallService` e `MamuteNotifyService`. Tamanho e SHA-256 do APK estão na Release v2.0.0.
-- **Release v2.0.0 publicada** no GitHub (`f31093268-afk/Mamute-OS-beta`) com o APK anexado; o APK público foi baixado de volta e o SHA-256 comparado com o local.
+- **Capturas em paisagem e retrato** (`tools/shoot.py`, **177 cenários**): 844×390, 640×360, 740×360, 915×412, tablet 1024×640 e retrato 390×844 — inclui as **39 capturas novas da 2.1.0** (Navegador no início, com o example.com aberto, bloqueado e em 640×360; Terminal 2.1 e com abas; Ajustes → Navegador e Modos; Bluetooth; Modo Foco; Modo Criança; protetor de tela; widgets novos; Launchpad 2.1; os apps novos; os 5 jogos; Loja "Do Mamute" e ChatGPT; compartilhar; desktop e Launchpad em 640×360). São **317 capturas JPG** em `docs/screenshots/`. As capturas finais foram revisadas à mão.
+- **APK 2.1.0 (versionCode 9)**: recompilado depois das últimas correções, alinhado e assinado com a mesma keystore; `apksigner` confirmou o certificado SHA-256 `a8bf698d769177508fe2893475a496e3faf4103f15a365cafd9927006871f1aa`; `aapt2 dump badging` confirmou pacote `br.com.abc.macsim`, rótulo **Mamute OS**, versão 2.1.0/9, `sensorLandscape`, as permissões `INTERNET`, `ACCESS_NETWORK_STATE`, `RECORD_AUDIO`, `REQUEST_INSTALL_PACKAGES`, `ACCESS_WIFI_STATE`, `BLUETOOTH`/`BLUETOOTH_ADMIN` (até Android 11), `BLUETOOTH_CONNECT`, `BLUETOOTH_SCAN` (sem localização) e `ACCESS_FINE_LOCATION` (até Android 11, exigida pelo scan), além da activity `BrowserActivity` ("Navegador Mamute") e dos serviços `FirewallService` e `MamuteNotifyService`. Tamanho e SHA-256 do APK estão na Release v2.1.0.
+- **Release v2.1.0 publicada** no GitHub (`f31093268-afk/Mamute-OS-beta`) com o APK anexado; o APK público foi baixado de volta e o SHA-256 comparado com o local.
 
 ## O que não foi testado
 
+- **Navegador Mamute no aparelho Android (2.1)**: a `BrowserActivity` (WebView de verdade com abas, barra de endereço, voltar/avançar/recarregar, favoritos, histórico, botão de abrir no navegador externo e a ponte de Bluetooth/Wi‑Fi para as páginas) foi compilada e revisada no código, mas não executada num celular. No computador de teste e no ISO, o Navegador funciona dentro de um **iframe**: ele carrega páginas reais (o example.com abriu), mas não consegue ler a navegação interna da página — o histórico registra o endereço que você digitou ou tocou — e sites que proíbem abrir dentro de outro site (Google, por exemplo) mostram o painel "abrir fora" com o botão para o navegador externo.
+- **Bluetooth de verdade (2.1)**: ligar/desligar, listar pareados, escanear dispositivos BLE (8 s, sem filtro por nome) e as permissões novas foram compilados e testados só com a ponte Android simulada. Não há Bluetooth no computador de teste; o pareamento e o scan reais dependem do aparelho.
+- **Wi‑Fi real (2.1)**: o nome da rede (SSID) e o estado real do Wi‑Fi vêm do `WifiManager` no Android e o botão "Abrir Wi‑Fi do Android" chama os Ajustes do sistema — compilados, testados com a ponte simulada.
+- **Downloads do Navegador no Android (2.1)**: o registro do download e a abertura pelo sistema foram revisados no código; o download de um arquivo real pelo WebView não foi exercitado.
+- **Apps da Loja "Do Mamute" (2.1)**: ChatGPT, Gemini, Claude, Copilot, Perplexity, Canva, TikTok, Roblox e os outros são **atalhos locais** — a Loja cria o ícone e a pasta em `Mamute OS/Aplicativos` e abre o site oficial (ou a Play Store) no Navegador; eles não são instalados como apps nativos do Android. Instalar e desinstalar o atalho (criar e apagar a pasta) foi testado.
+- **ISO da 2.1.0**: gerado pelo workflow a partir da mesma pasta do app; não foi bootado em QEMU nesta rodada como o da 2.0.0 foi.
 - **Execução num aparelho Android real**: o ambiente de desenvolvimento não tem emulador nem aparelho, então a camada Android (WebView, bridge `Native`, `ActivityManager`/`StatFs`/bateria, importação SAF, download do APK e instalador do sistema) foi revisada no código e compilada, mas não executada. O primeiro uso real deve ser observado com atenção.
 - **Firewall de verdade (`FirewallService`/VpnService)**: o código Java foi compilado e a interface foi testada com a ponte simulada (o teste registra quais apps seriam bloqueados). Criar o túnel, pedir a permissão de VPN e descartar o tráfego de verdade só dá para conferir num aparelho Android — inclusive o comportamento quando outro app de VPN está ativo.
 - **Notificações do Android de verdade (`MamuteNotifyService`)**: compilado; a leitura real de notificações de WhatsApp/Gmail depende de o usuário habilitar o Acesso às notificações no aparelho.

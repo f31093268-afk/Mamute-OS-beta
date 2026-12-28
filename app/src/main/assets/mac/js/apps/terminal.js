@@ -98,8 +98,8 @@
     let savedHist = [];
     try { savedHist = JSON.parse(Store.get('terminalHistory', '[]')) || []; } catch (e) { savedHist = []; }
 
-    const sess = {
-      cwd: FS.normalize((opts && opts.cwd) || FS.home()),
+    const makeSess = (cwd) => ({
+      cwd: FS.normalize(cwd || FS.home()),
       user: Store.get('username') || 'usuario',
       host: hostFromStore(),
       home: FS.home(),
@@ -108,10 +108,25 @@
       startedAt: Date.now(),
       cols: 80,
       clipboard: '',
-    };
+      vars: {},
+      aliases: {},
+    });
+    const firstSess = makeSess(opts && opts.cwd);
+    /* v2.1.0: abas — cada uma tem a própria sessão (pasta, histórico, variáveis, aliases) e a própria saída */
+    const tabs = [{ sess: firstSess, out: '', draft: '', histIdx: firstSess.history.length, title: 'zsh' }];
+    let cur = 0;
+    let sess = firstSess;
 
     body.innerHTML = `
       <div class="term app-root focused">
+        <div class="term-tabs">
+          <div class="term-tablist" role="tablist" aria-label="Abas do terminal"></div>
+          <button class="term-tabadd" type="button" title="Nova aba" aria-label="Nova aba">${Icons.sym('plus')}</button>
+          <span class="term-tabspace"></span>
+          <button class="term-tool" type="button" data-t="copy" title="Copiar saída" aria-label="Copiar saída">${Icons.sym('copy')}</button>
+          <button class="term-tool" type="button" data-t="paste" title="Colar na linha" aria-label="Colar">${Icons.sym('doc')}</button>
+          <button class="term-tool" type="button" data-t="clear" title="Limpar tela" aria-label="Limpar tela">${Icons.sym('trash')}</button>
+        </div>
         <div class="term-scroll" id="term-scroll-${win.id}">
           <div class="term-out"></div>
           <div class="term-input-line"><span class="term-prompt"></span><span class="term-typed"></span><span class="term-caret"></span></div>
@@ -136,6 +151,7 @@
     const promptEl = root.querySelector('.term-prompt');
     const typedEl = root.querySelector('.term-typed');
     const ta = root.querySelector('.term-hidden-input');
+    const tablist = root.querySelector('.term-tablist');
 
     let histIdx = sess.history.length;
     let draft = '';
@@ -161,9 +177,88 @@
       div.innerHTML = html;
       outEl.appendChild(div);
       scrollDown();
+      syncTab();
     }
 
     function printLine(html) { write(html); }
+
+    /* ------------------------------------------------------------ abas (v2.1.0) */
+    function syncTab() { tabs[cur].out = outEl.innerHTML; tabs[cur].draft = ta.value; tabs[cur].histIdx = histIdx; }
+    function renderTabs() {
+      if (!tablist) return;
+      tablist.innerHTML = tabs.map((t, i) => `<div class="term-tab${i === cur ? ' on' : ''}" role="tab" aria-selected="${i === cur ? 'true' : 'false'}" data-tab="${i}"><span class="tt-ico">${Icons.sym('terminal')}</span><span class="tt-name">${U.esc(t.title)}</span>${tabs.length > 1 ? `<button class="tt-x" type="button" data-tabx="${i}" aria-label="Fechar aba">${Icons.sym('xmark')}</button>` : ''}</div>`).join('');
+    }
+    function updateTitle() {
+      try { WM.setTitle(win, tabs.length > 1 ? 'Terminal Mamute — ' + tabs[cur].title : 'Terminal Mamute'); } catch (e) {}
+    }
+    function switchTab(i) {
+      if (i === cur || i < 0 || i >= tabs.length) return;
+      syncTab();
+      cur = i; sess = tabs[cur].sess; histIdx = tabs[cur].histIdx;
+      outEl.innerHTML = tabs[cur].out || '';
+      ta.value = tabs[cur].draft || ''; typedEl.textContent = ta.value;
+      refreshPrompt(); renderTabs(); updateTitle(); scrollDown();
+      try { ta.focus({ preventScroll: true }); } catch (e) {}
+    }
+    function newTab() {
+      syncTab();
+      const ns = makeSess(sess.cwd);
+      ns.history = sess.history.slice(); ns.vars = Object.assign({}, sess.vars); ns.aliases = Object.assign({}, sess.aliases);
+      tabs.push({ sess: ns, out: '', draft: '', histIdx: ns.history.length, title: 'zsh' });
+      cur = tabs.length - 1; sess = ns; histIdx = ns.history.length; draft = '';
+      outEl.innerHTML = ''; ta.value = ''; typedEl.textContent = '';
+      refreshPrompt(); renderTabs(); updateTitle();
+      printAnsi('\x1b[2mNova aba — mesma pasta, mesmo histórico, sessão própria.\x1b[0m\n');
+      try { ta.focus({ preventScroll: true }); } catch (e) {}
+    }
+    function closeTab(i) {
+      if (tabs.length <= 1) { WM.close(win); return; }
+      const wasCur = i === cur;
+      if (wasCur) syncTab();
+      tabs.splice(i, 1);
+      if (i < cur) cur--;
+      if (cur >= tabs.length) cur = tabs.length - 1;
+      if (wasCur) {
+        sess = tabs[cur].sess; histIdx = tabs[cur].histIdx;
+        outEl.innerHTML = tabs[cur].out || '';
+        ta.value = tabs[cur].draft || ''; typedEl.textContent = ta.value;
+      }
+      refreshPrompt(); renderTabs(); updateTitle(); scrollDown();
+    }
+    function copyOut() {
+      const text = (outEl.innerText || '').replace(/\u00a0/g, ' ').trimEnd();
+      if (!text) { UI.toast('Nada para copiar ainda', 1300); return; }
+      try {
+        if (window.PlusKit && PlusKit.copy) { PlusKit.copy(text, 'Saída copiada (' + text.length + ' caracteres)'); return; }
+        if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text);
+      } catch (e) {}
+      UI.toast('Saída copiada', 1300);
+    }
+    function pasteLine() {
+      const insert = (t) => { if (t == null) return; setLine(ta.value + String(t).replace(/\r?\n/g, ' ')); try { ta.focus({ preventScroll: true }); } catch (e) {} };
+      const fallback = () => UI.sheet({ title: 'Colar no terminal', message: 'Cole aqui o texto para inserir na linha de comando.', input: true, value: ta.value, confirmLabel: 'Inserir', maxlength: 2000 }).then((v) => { if (v != null) insert(String(v).slice(ta.value.length)); });
+      try {
+        if (navigator.clipboard && navigator.clipboard.readText) {
+          navigator.clipboard.readText().then((t) => { if (t) insert(t); else fallback(); }).catch(fallback);
+        } else fallback();
+      } catch (e) { fallback(); }
+    }
+    if (tablist) {
+      tablist.addEventListener('click', (e) => {
+        const x = e.target.closest('[data-tabx]');
+        if (x) { e.stopPropagation(); closeTab(Number(x.dataset.tabx)); U.haptic(6); return; }
+        const t = e.target.closest('[data-tab]');
+        if (t) { switchTab(Number(t.dataset.tab)); U.haptic(5); }
+      });
+      tablist.addEventListener('dblclick', (e) => { if (e.target.closest('[data-tab]')) newTab(); });
+      root.querySelector('.term-tabadd').addEventListener('click', () => { newTab(); U.haptic(8); });
+      root.querySelectorAll('.term-tool').forEach((b) => b.addEventListener('click', () => {
+        U.haptic(6);
+        if (b.dataset.t === 'copy') copyOut();
+        else if (b.dataset.t === 'paste') pasteLine();
+        else if (b.dataset.t === 'clear') { outEl.innerHTML = ''; syncTab(); scrollDown(); }
+      }));
+    }
 
     function refreshPrompt() {
       sess.user = Store.get('username') || sess.user;
@@ -221,6 +316,9 @@
         });
       }
       if (res.exit) { setTimeout(() => WM.close(win), 220); }
+      const base = sess.cwd === sess.home ? '~' : (sess.cwd.split('/').filter(Boolean).pop() || '/');
+      if (tabs[cur].title !== base) { tabs[cur].title = base; renderTabs(); updateTitle(); }
+      syncTab();
       scrollDown();
     }
 
@@ -230,7 +328,7 @@
       echo.innerHTML = `<span class="term-prompt">${promptHtml(sess)}</span>${U.esc(ta.value)}<span class="a-dim">^C</span>`;
       outEl.appendChild(echo);
       ta.value = ''; typedEl.textContent = ''; histIdx = sess.history.length; draft = '';
-      scrollDown();
+      scrollDown(); syncTab();
     }
 
     function setLine(v) {
@@ -269,7 +367,10 @@
       if (e.key === 'ArrowUp') { e.preventDefault(); historyUp(); return; }
       if (e.key === 'ArrowDown') { e.preventDefault(); historyDown(); return; }
       if (e.key === 'c' && e.ctrlKey) { e.preventDefault(); cancelLine(); return; }
-      if (e.key === 'l' && e.ctrlKey) { e.preventDefault(); outEl.innerHTML = ''; scrollDown(); return; }
+      if (e.key === 'l' && e.ctrlKey) { e.preventDefault(); outEl.innerHTML = ''; syncTab(); scrollDown(); return; }
+      if (e.key === 'C' && e.ctrlKey && e.shiftKey) { e.preventDefault(); copyOut(); return; }
+      if (e.key === 'V' && e.ctrlKey && e.shiftKey) { e.preventDefault(); pasteLine(); return; }
+      if (e.key === 't' && e.ctrlKey && e.shiftKey) { e.preventDefault(); newTab(); return; }
     });
 
     ta.addEventListener('input', () => {
@@ -373,9 +474,11 @@
     const mon = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez'];
     printAnsi(`\x1b[2mLast login: ${days[dl.getDay()]} ${dl.getDate()} ${mon[dl.getMonth()]} ${U.pad2(dl.getHours())}:${U.pad2(dl.getMinutes())}:${U.pad2(dl.getSeconds())} on ttys000\x1b[0m\n`);
     printAnsi(`\x1b[1;36mMamute Terminal\x1b[0m \x1b[2m— shell zsh simulado, rodando só neste aparelho.\x1b[0m\n`);
-    printAnsi(`\x1b[2mDigite \x1b[0m\x1b[1mhelp\x1b[0m\x1b[2m para ver os comandos, ou \x1b[0m\x1b[1mneofetch\x1b[0m\x1b[2m para o cartão do sistema.\x1b[0m\n\n`);
+    printAnsi(`\x1b[2mDigite \x1b[0m\x1b[1mhelp\x1b[0m\x1b[2m para ver os comandos, ou \x1b[0m\x1b[1mneofetch\x1b[0m\x1b[2m para o cartão do sistema.\x1b[0m\n`);
+    printAnsi(`\x1b[2mUse o + no topo para abrir abas e os botões à direita para copiar, colar e limpar.\x1b[0m\n\n`);
 
     refreshPrompt();
+    renderTabs(); updateTitle();
     requestAnimationFrame(() => { measureCols(); scrollDown(); });
     if (opts && opts.run) setTimeout(() => { (Array.isArray(opts.run) ? opts.run : [opts.run]).forEach((l) => runLine(l)); }, 60);
 
@@ -386,6 +489,7 @@
       onClose() { if (voiceSession && window.Native && Native.voiceStop) window.Native.voiceStop(voiceSession); voiceSession = null; offVoice(); offFocus(); offStore(); return true; },
       onBack() { return false; },
       run: runLine,
+      newTab, closeTab, copyOut, pasteLine,
       focusInput() { ta.focus(); },
     };
   }
@@ -395,6 +499,7 @@
     menus(win) {
       return [
         { title: 'Shell', items: [
+          { label: 'Nova Aba', icon: 'plus', action: () => { const i = win.inst; if (i && i.newTab) i.newTab(); } },
           { label: 'Nova Janela', icon: 'plus', action: () => WM.open('terminal') },
           { label: 'Limpar Tela', icon: 'refresh', shortcut: '⌃L', action: () => { const i = win.inst; if (i && i.run) i.run('clear'); } },
           { sep: true },

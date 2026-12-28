@@ -12,6 +12,17 @@ import android.database.Cursor;
 import android.graphics.Bitmap;
 import android.graphics.Canvas;
 import android.Manifest;
+import android.bluetooth.BluetoothAdapter;
+import android.bluetooth.BluetoothDevice;
+import android.bluetooth.BluetoothManager;
+import android.bluetooth.le.BluetoothLeScanner;
+import android.bluetooth.le.ScanCallback;
+import android.bluetooth.le.ScanResult;
+import android.bluetooth.le.ScanSettings;
+import android.net.ConnectivityManager;
+import android.net.NetworkCapabilities;
+import android.net.wifi.WifiInfo;
+import android.net.wifi.WifiManager;
 import android.os.Handler;
 import android.os.Looper;
 import android.os.BatteryManager;
@@ -698,6 +709,358 @@ public class Bridge {
                 else if ("portrait".equals(mode)) want = android.content.pm.ActivityInfo.SCREEN_ORIENTATION_PORTRAIT;
                 if (act.getRequestedOrientation() != want) act.setRequestedOrientation(want);
             } catch (Exception e) { /* mantém a orientação atual */ }
+        });
+    }
+
+    // ---------------------------------------------------------------- v2.1.0: Navegador Mamute, downloads, Wi‑Fi e Bluetooth
+    @JavascriptInterface
+    public boolean isAndroid() { return true; }
+
+    /** Abre o Navegador Mamute (WebView de verdade, com barra própria) dentro do app. */
+    @JavascriptInterface
+    public void openInAppBrowser(final String url) {
+        act.runOnUiThread(() -> {
+            try {
+                String u = url == null ? "" : url.trim();
+                if (!(u.startsWith("https://") || u.startsWith("http://"))) u = "https://www.google.com/";
+                Intent i = new Intent(act, BrowserActivity.class);
+                i.putExtra("url", u);
+                act.startActivity(i);
+            } catch (Exception e) { openUrl(url); }
+        });
+    }
+
+    private static String safeFileName(String name, String url) {
+        String n = name == null ? "" : name.trim();
+        try {
+            if (n.isEmpty()) n = android.webkit.URLUtil.guessFileName(url, null, null);
+        } catch (Exception ignored) {}
+        if (n == null || n.isEmpty()) n = "download.bin";
+        n = n.replaceAll("[\\\\/:*?\"<>|\\x00-\\x1f]", "_");
+        if (n.length() > 90) {
+            int dot = n.lastIndexOf('.');
+            String ext = dot > 0 && n.length() - dot <= 8 ? n.substring(dot) : "";
+            n = n.substring(0, 90 - ext.length()) + ext;
+        }
+        if (n.trim().isEmpty() || n.equals(".") || n.equals("..")) n = "download.bin";
+        return n;
+    }
+
+    private void emitDownload(String id, boolean ok, String error, long got, long total, String name) {
+        JSONObject o = new JSONObject();
+        try {
+            o.put("event", "download");
+            o.put("id", id == null ? "" : id);
+            if (ok) { o.put("ok", true); o.put("name", name == null ? "" : name); }
+            else { o.put("ok", false); o.put("error", error == null ? "Falha no download" : error); }
+            o.put("downloaded", got);
+            o.put("total", total);
+        } catch (Exception ignored) {}
+        emit(o);
+    }
+
+    /** Baixa um arquivo de verdade (HttpURLConnection) para Mamute OS/Downloads. */
+    @JavascriptInterface
+    public void downloadUrl(final String id, final String url, final String name) {
+        if (url == null || !(url.startsWith("https://") || url.startsWith("http://"))) {
+            emitDownload(id, false, "Endereço inválido (só http e https)", 0, 0, null);
+            return;
+        }
+        new Thread(() -> {
+            HttpURLConnection c = null;
+            File tmp = null;
+            try {
+                String fn = safeFileName(name, url);
+                File dest = Fs.resolve(act, "/Downloads/" + fn);
+                if (dest == null) throw new Exception("Destino inválido");
+                File dir = dest.getParentFile();
+                if (dir != null && !dir.exists()) dir.mkdirs();
+                tmp = new File(dir, ".dl-" + System.currentTimeMillis() + ".part");
+                c = (HttpURLConnection) new URL(url).openConnection();
+                c.setInstanceFollowRedirects(true);
+                c.setConnectTimeout(20000);
+                c.setReadTimeout(60000);
+                c.setRequestProperty("User-Agent", "MamuteOS/2.1 (Android)");
+                int code = c.getResponseCode();
+                if (code / 100 != 2) throw new Exception("Servidor respondeu " + code);
+                long total = c.getContentLengthLong();
+                long got = 0, lastEmit = 0;
+                byte[] buf = new byte[16384];
+                try (InputStream in = c.getInputStream(); FileOutputStream fos = new FileOutputStream(tmp)) {
+                    int n;
+                    while ((n = in.read(buf)) > 0) {
+                        fos.write(buf, 0, n);
+                        got += n;
+                        if (System.currentTimeMillis() - lastEmit > 600) {
+                            lastEmit = System.currentTimeMillis();
+                            JSONObject p = new JSONObject();
+                            p.put("event", "download"); p.put("id", id == null ? "" : id);
+                            p.put("state", "progress"); p.put("downloaded", got); p.put("total", total > 0 ? total : 0);
+                            emit(p);
+                        }
+                    }
+                }
+                if (got <= 0) throw new Exception("Arquivo vazio");
+                if (dest.exists()) dest.delete();
+                if (!tmp.renameTo(dest)) throw new Exception("Não foi possível salvar em Downloads");
+                emitDownload(id, true, null, got, total > 0 ? total : got, fn);
+            } catch (Exception e) {
+                try { if (tmp != null && tmp.exists()) tmp.delete(); } catch (Exception ignored) {}
+                emitDownload(id, false, e.getMessage() == null ? "Sem conexão" : e.getMessage(), 0, 0, null);
+            } finally {
+                try { if (c != null) c.disconnect(); } catch (Exception ignored) {}
+            }
+        }).start();
+    }
+
+    /** Estado real do Wi‑Fi: {supported, enabled, connected, ssid, rssi}. */
+    @JavascriptInterface
+    public String wifiInfo() {
+        JSONObject o = new JSONObject();
+        try {
+            WifiManager wm = (WifiManager) act.getApplicationContext().getSystemService(Context.WIFI_SERVICE);
+            boolean supported = wm != null && act.getPackageManager().hasSystemFeature(PackageManager.FEATURE_WIFI);
+            o.put("supported", supported);
+            if (!supported) return o.toString();
+            boolean enabled = false;
+            try { enabled = wm.isWifiEnabled(); } catch (Exception ignored) {}
+            o.put("enabled", enabled);
+            boolean connected = false;
+            try {
+                ConnectivityManager cm = (ConnectivityManager) act.getSystemService(Context.CONNECTIVITY_SERVICE);
+                if (cm != null && Build.VERSION.SDK_INT >= 23) {
+                    android.net.Network an = cm.getActiveNetwork();
+                    NetworkCapabilities nc = an == null ? null : cm.getNetworkCapabilities(an);
+                    connected = nc != null && nc.hasTransport(NetworkCapabilities.TRANSPORT_WIFI);
+                }
+            } catch (Exception ignored) {}
+            String ssid = "";
+            int rssi = 0, level = -1;
+            try {
+                WifiInfo wi = wm.getConnectionInfo();
+                if (wi != null) {
+                    rssi = wi.getRssi();
+                    String s = wi.getSSID();
+                    if (s != null && !s.isEmpty() && !s.equals("<unknown ssid>") && !s.equals("0x")) {
+                        if (s.startsWith("\"") && s.endsWith("\"") && s.length() > 1) s = s.substring(1, s.length() - 1);
+                        ssid = s;
+                    }
+                    try { level = WifiManager.calculateSignalLevel(rssi, 4); } catch (Exception ignored) {}
+                }
+            } catch (Exception ignored) {}
+            o.put("connected", connected);
+            o.put("ssid", ssid);
+            o.put("rssi", rssi);
+            o.put("level", level);
+        } catch (Exception ignored) {}
+        return o.toString();
+    }
+
+    private BluetoothAdapter btAdapter() {
+        try {
+            BluetoothManager bm = (BluetoothManager) act.getSystemService(Context.BLUETOOTH_SERVICE);
+            return bm == null ? null : bm.getAdapter();
+        } catch (Exception e) { return null; }
+    }
+
+    private static final int REQUEST_BT = 7043;
+    private String btPending = null;
+    private BluetoothLeScanner bleScanner;
+    private ScanCallback bleCallback;
+    private Runnable bleStop;
+    private final Handler bleHandler = new Handler(Looper.getMainLooper());
+    private final java.util.LinkedHashMap<String, JSONObject> bleFound = new java.util.LinkedHashMap<>();
+
+    /** Pede (uma vez) as permissões de Bluetooth necessárias. Devolve true se já pode usar. */
+    private boolean btPerms(boolean scan, String pending) {
+        try {
+            if (Build.VERSION.SDK_INT >= 31) {
+                java.util.List<String> need = new java.util.ArrayList<>();
+                if (act.checkSelfPermission(Manifest.permission.BLUETOOTH_CONNECT) != PackageManager.PERMISSION_GRANTED) need.add(Manifest.permission.BLUETOOTH_CONNECT);
+                if (scan && act.checkSelfPermission(Manifest.permission.BLUETOOTH_SCAN) != PackageManager.PERMISSION_GRANTED) need.add(Manifest.permission.BLUETOOTH_SCAN);
+                if (!need.isEmpty()) {
+                    btPending = pending;
+                    final String[] arr = need.toArray(new String[0]);
+                    act.runOnUiThread(() -> { try { act.requestPermissions(arr, REQUEST_BT); } catch (Exception ignored) {} });
+                    return false;
+                }
+            } else if (scan && act.checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION) != PackageManager.PERMISSION_GRANTED) {
+                btPending = pending;
+                act.runOnUiThread(() -> { try { act.requestPermissions(new String[]{Manifest.permission.ACCESS_FINE_LOCATION}, REQUEST_BT); } catch (Exception ignored) {} });
+                return false;
+            }
+        } catch (Exception ignored) {}
+        return true;
+    }
+
+    public void onBluetoothPermissionResult(int requestCode, int[] grantResults) {
+        if (requestCode != REQUEST_BT) return;
+        boolean ok = grantResults != null && grantResults.length > 0;
+        if (ok) for (int g : grantResults) if (g != PackageManager.PERMISSION_GRANTED) ok = false;
+        String pend = btPending; btPending = null;
+        if (!ok) {
+            if ("scan".equals(pend)) emitBluetoothScan(false, "Permissão de Bluetooth negada. Ligue em Ajustes do Android → Apps → Mamute OS → Permissões.", null);
+            return;
+        }
+        if ("scan".equals(pend)) act.runOnUiThread(() -> { try { bluetoothScan(); } catch (Exception ignored) {} });
+        else if ("enable".equals(pend)) act.runOnUiThread(() -> { try { bluetoothEnable(); } catch (Exception ignored) {} });
+    }
+
+    /** {supported, enabled, name} */
+    @JavascriptInterface
+    public String bluetoothStatus() {
+        JSONObject o = new JSONObject();
+        try {
+            BluetoothAdapter ad = btAdapter();
+            o.put("supported", ad != null);
+            if (ad != null) {
+                boolean en = false;
+                try { en = ad.isEnabled(); } catch (Exception ignored) {}
+                o.put("enabled", en);
+                String n = "";
+                try { n = ad.getName(); } catch (Exception ignored) {}
+                o.put("name", n == null ? "" : n);
+            }
+        } catch (Exception ignored) {}
+        return o.toString();
+    }
+
+    /** Lista JSON [{name, address, type}] dos aparelhos já pareados. */
+    @JavascriptInterface
+    public String bluetoothPaired() {
+        JSONArray a = new JSONArray();
+        try {
+            BluetoothAdapter ad = btAdapter();
+            if (ad == null || !btPerms(false, "basic")) return "[]";
+            for (BluetoothDevice d : ad.getBondedDevices()) {
+                JSONObject o = new JSONObject();
+                String nm = null;
+                try { nm = d.getName(); } catch (Exception ignored) {}
+                o.put("name", nm == null ? "" : nm);
+                try { o.put("address", d.getAddress()); } catch (Exception ignored) {}
+                try { o.put("type", d.getType()); } catch (Exception ignored) {}
+                a.put(o);
+            }
+        } catch (Exception ignored) {}
+        return a.toString();
+    }
+
+    private void emitBluetoothScan(boolean ok, String error, JSONArray devices) {
+        JSONObject o = new JSONObject();
+        try {
+            o.put("event", "bluetooth");
+            o.put("type", "scan");
+            o.put("ok", ok);
+            if (error != null) o.put("error", error);
+            o.put("devices", devices == null ? new JSONArray() : devices);
+        } catch (Exception ignored) {}
+        emit(o);
+    }
+
+    private void addBle(ScanResult r) {
+        try {
+            if (r == null || r.getDevice() == null) return;
+            BluetoothDevice d = r.getDevice();
+            String addr = "";
+            try { addr = d.getAddress(); } catch (Exception ignored) {}
+            if (addr == null) addr = "";
+            String nm = null;
+            try { nm = d.getName(); } catch (Exception ignored) {}
+            JSONObject o = new JSONObject();
+            o.put("address", addr);
+            o.put("name", nm == null ? "" : nm);
+            o.put("rssi", r.getRssi());
+            synchronized (bleFound) {
+                JSONObject old = bleFound.get(addr);
+                if (old == null || (nm != null && !nm.isEmpty())) bleFound.put(addr, o);
+            }
+        } catch (Exception ignored) {}
+    }
+
+    private void stopBleScan() {
+        try { if (bleStop != null) bleHandler.removeCallbacks(bleStop); } catch (Exception ignored) {}
+        bleStop = null;
+        try { if (bleScanner != null && bleCallback != null) bleScanner.stopScan(bleCallback); } catch (Exception ignored) {}
+        bleScanner = null;
+        bleCallback = null;
+    }
+
+    /** Procura dispositivos BLE por perto durante ~8 s e devolve o evento 'bluetooth'. */
+    @JavascriptInterface
+    public void bluetoothScan() {
+        try {
+            BluetoothAdapter ad = btAdapter();
+            if (ad == null) { emitBluetoothScan(false, "Este aparelho não tem Bluetooth.", null); return; }
+            if (!btPerms(true, "scan")) return;
+            if (!ad.isEnabled()) { emitBluetoothScan(false, "Bluetooth desligado. Ligue o Bluetooth e tente de novo.", null); return; }
+            final BluetoothLeScanner sc = ad.getBluetoothLeScanner();
+            if (sc == null) { emitBluetoothScan(false, "Não foi possível iniciar a procura neste aparelho.", null); return; }
+            stopBleScan();
+            synchronized (bleFound) { bleFound.clear(); }
+            bleCallback = new ScanCallback() {
+                @Override public void onScanResult(int callbackType, ScanResult result) { addBle(result); }
+                @Override public void onBatchScanResults(java.util.List<ScanResult> results) { if (results != null) for (ScanResult r : results) addBle(r); }
+                @Override public void onScanFailed(int errorCode) { emitBluetoothScan(false, "A procura falhou (código " + errorCode + ").", null); }
+            };
+            ScanSettings settings = new ScanSettings.Builder().setScanMode(ScanSettings.SCAN_MODE_LOW_LATENCY).build();
+            bleScanner = sc;
+            sc.startScan(null, settings, bleCallback);
+            bleStop = () -> {
+                stopBleScan();
+                JSONArray arr = new JSONArray();
+                synchronized (bleFound) { for (JSONObject o : bleFound.values()) arr.put(o); }
+                emitBluetoothScan(true, null, arr);
+            };
+            bleHandler.postDelayed(bleStop, 8000);
+        } catch (SecurityException se) {
+            emitBluetoothScan(false, "Permissão de Bluetooth necessária.", null);
+        } catch (Exception e) {
+            emitBluetoothScan(false, "Não foi possível procurar dispositivos.", null);
+        }
+    }
+
+    /** Pede ao Android para ligar o Bluetooth (o usuário confirma na janela do sistema). */
+    @JavascriptInterface
+    public void bluetoothEnable() {
+        act.runOnUiThread(() -> {
+            try {
+                BluetoothAdapter ad = btAdapter();
+                if (ad == null) return;
+                if (Build.VERSION.SDK_INT >= 31 && act.checkSelfPermission(Manifest.permission.BLUETOOTH_CONNECT) != PackageManager.PERMISSION_GRANTED) {
+                    btPerms(false, "enable");
+                    return;
+                }
+                Intent i = new Intent(BluetoothAdapter.ACTION_REQUEST_ENABLE);
+                act.startActivity(i);
+            } catch (Exception e) {
+                try {
+                    Intent i = new Intent(android.provider.Settings.ACTION_BLUETOOTH_SETTINGS);
+                    i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                    act.startActivity(i);
+                } catch (Exception ignored) {}
+            }
+        });
+    }
+
+    @JavascriptInterface
+    public void openWifiSettings() {
+        act.runOnUiThread(() -> {
+            try {
+                Intent i = new Intent(android.provider.Settings.ACTION_WIFI_SETTINGS);
+                i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                act.startActivity(i);
+            } catch (Exception ignored) {}
+        });
+    }
+
+    @JavascriptInterface
+    public void openBluetoothSettings() {
+        act.runOnUiThread(() -> {
+            try {
+                Intent i = new Intent(android.provider.Settings.ACTION_BLUETOOTH_SETTINGS);
+                i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                act.startActivity(i);
+            } catch (Exception ignored) {}
         });
     }
 }

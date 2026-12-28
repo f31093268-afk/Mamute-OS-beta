@@ -33,8 +33,35 @@ const StoreApps = (() => {
     { id: 'drive', name: 'Google Drive', brand: 'drive', category: 'Produtividade', url: 'https://drive.google.com/', search: 'https://drive.google.com/drive/search?q=', pkg: 'com.google.android.apps.docs', desc: 'Arquivos na nuvem do Google. Atalho para o Drive no navegador.' },
     { id: 'duolingo', name: 'Duolingo', brand: 'duolingo', category: 'Educação', url: 'https://www.duolingo.com/', search: 'https://www.google.com/search?q=site%3Aduolingo.com+', pkg: 'com.duolingo', desc: 'Aprender idiomas jogando. Atalho para o Duolingo no navegador.' },
     { id: 'pinterest', name: 'Pinterest', brand: 'pinterest', category: 'Fotos', url: 'https://www.pinterest.com/', search: 'https://www.pinterest.com/search/pins/?q=', pkg: 'com.pinterest', desc: 'Ideias e imagens para inspirar. Pesquisa e abre o Pinterest no navegador.' },
+    /* ---- v2.1.0: Loja Mamute com IA, design, jogos e apps do dia a dia ---- */
+    { id: 'chatgpt', name: 'ChatGPT', brand: 'chatgpt', category: 'Inteligência Artificial', url: 'https://chatgpt.com/', search: 'https://chatgpt.com/?q=', pkg: 'com.openai.chatgpt', desc: 'Assistente de IA da OpenAI. Abre o ChatGPT no Navegador Mamute (ou no externo) e na Play Store.', featured: true },
+    { id: 'gemini', name: 'Gemini', brand: 'gemini', category: 'Inteligência Artificial', url: 'https://gemini.google.com/app', search: 'https://www.google.com/search?q=', pkg: 'com.google.android.apps.bard', desc: 'IA do Google. Atalho para o Gemini no Navegador Mamute e na Play Store.', featured: true },
+    { id: 'claude', name: 'Claude', brand: 'claude', category: 'Inteligência Artificial', url: 'https://claude.ai/new', search: 'https://www.google.com/search?q=site%3Aclaude.ai+', pkg: 'com.anthropic.claude', desc: 'Assistente de IA da Anthropic. Atalho para o Claude no Navegador Mamute.', featured: true },
+    { id: 'copilot', name: 'Microsoft Copilot', brand: 'copilot', category: 'Inteligência Artificial', url: 'https://copilot.microsoft.com/', search: 'https://www.bing.com/search?q=', pkg: 'com.microsoft.copilot', desc: 'IA da Microsoft com busca na web. Atalho no Navegador Mamute.', featured: true },
+    { id: 'perplexity', name: 'Perplexity', brand: 'perplexity', category: 'Inteligência Artificial', url: 'https://www.perplexity.ai/', search: 'https://www.perplexity.ai/search?q=', pkg: 'ai.perplexity.app.android', desc: 'Busca com IA e fontes citadas. Pesquisa e abre no Navegador Mamute.' },
+    { id: 'deepseek', name: 'DeepSeek', brand: 'deepseek', category: 'Inteligência Artificial', url: 'https://chat.deepseek.com/', search: 'https://www.google.com/search?q=site%3Adeepseek.com+', pkg: 'com.deepseek.chat', desc: 'Assistente de IA gratuito. Atalho no Navegador Mamute.' },
+    { id: 'grok', name: 'Grok', brand: 'grok', category: 'Inteligência Artificial', url: 'https://grok.com/', search: 'https://www.google.com/search?q=site%3Agrok.com+', pkg: 'ai.x.grok', desc: 'IA da xAI. Atalho no Navegador Mamute.' },
+    { id: 'canva', name: 'Canva', brand: 'canva', category: 'Design', url: 'https://www.canva.com/', search: 'https://www.canva.com/search?q=', pkg: 'com.canva.editor', desc: 'Design de posts, cartões e apresentações. Pesquisa e abre no Navegador Mamute.', featured: true },
+    { id: 'figma', name: 'Figma', brand: 'figma', category: 'Design', url: 'https://www.figma.com/files/', search: 'https://www.figma.com/community/search?q=', pkg: 'com.figma.mirror', desc: 'Design de interfaces e protótipos. Atalho no Navegador Mamute.' },
+    { id: 'capcut', name: 'CapCut', brand: 'capcut', category: 'Vídeo', url: 'https://www.capcut.com/', search: 'https://www.google.com/search?q=site%3Acapcut.com+', pkg: 'com.lemon.lvoverseas', desc: 'Editor de vídeo. Atalho para o CapCut no Navegador Mamute e na Play Store.' },
+    { id: 'roblox', name: 'Roblox', brand: 'roblox', category: 'Jogos', url: 'https://www.roblox.com/', search: 'https://www.roblox.com/discover', pkg: 'com.roblox.client', desc: 'Jogos criados pela comunidade. Atalho no Navegador Mamute e na Play Store.', featured: true },
+    { id: 'minecraft', name: 'Minecraft', brand: 'minecraft', category: 'Jogos', url: 'https://www.minecraft.net/pt-br', search: 'https://www.google.com/search?q=site%3Aminecraft.net+', pkg: 'com.mojang.minecraftpe', desc: 'Site oficial do Minecraft. Atalho e botão para a Play Store.' },
+    { id: 'threads', name: 'Threads', brand: 'threads', category: 'Comunicação', url: 'https://www.threads.net/', search: 'https://www.threads.net/search?q=', pkg: 'com.instagram.barcelona', desc: 'Conversas da Meta. Pesquisa e abre no Navegador Mamute.' },
+    { id: 'snapchat', name: 'Snapchat', brand: 'snapchat', category: 'Comunicação', url: 'https://web.snapchat.com/', search: 'https://www.google.com/search?q=site%3Asnapchat.com+', pkg: 'com.snapchat.android', desc: 'Mensagens e fotos que somem. Atalho para o Snapchat na web.' },
+    { id: 'kwai', name: 'Kwai', brand: 'kwai', category: 'Vídeo', url: 'https://www.kwai.com/', search: 'https://www.google.com/search?q=site%3Akwai.com+', pkg: 'com.kwai.video', desc: 'Vídeos curtos. Atalho no Navegador Mamute.' },
+    { id: 'ifood', name: 'iFood', brand: 'ifood', category: 'Compras', url: 'https://www.ifood.com.br/', search: 'https://www.ifood.com.br/busca?q=', pkg: 'br.com.brainweb.ifood', desc: 'Comida e mercado por delivery. Pesquisa e abre no Navegador Mamute.' },
+    { id: 'uber', name: 'Uber', brand: 'uber', category: 'Utilidades', url: 'https://m.uber.com/', search: 'https://www.google.com/search?q=site%3Auber.com+', pkg: 'com.ubercab', desc: 'Viagens e entregas. Atalho para o site da Uber e a Play Store.' },
+    { id: 'shopee', name: 'Shopee', brand: 'shopee', category: 'Compras', url: 'https://shopee.com.br/', search: 'https://shopee.com.br/search?keyword=', pkg: 'com.shopee.br', desc: 'Compras online. Pesquisa e abre no Navegador Mamute.' },
+    { id: 'booking', name: 'Booking.com', brand: 'booking', category: 'Viagens', url: 'https://www.booking.com/', search: 'https://www.booking.com/searchresults.pt-br.html?ss=', pkg: 'com.booking', desc: 'Hotéis e hospedagens. Pesquisa e abre no Navegador Mamute.' },
+    { id: 'notion', name: 'Notion', brand: 'notion', category: 'Produtividade', url: 'https://www.notion.so/', search: 'https://www.google.com/search?q=site%3Anotion.so+', pkg: 'notion.id', desc: 'Notas, wikis e projetos. Atalho no Navegador Mamute.' },
+    { id: 'globoplay', name: 'Globoplay', brand: 'globoplay', category: 'Vídeo', url: 'https://globoplay.globo.com/', search: 'https://globoplay.globo.com/busca/?q=', pkg: 'com.globo.globoplay', desc: 'Filmes, séries e TV ao vivo. Atalho no Navegador Mamute.' },
   ];
   const byId = (id) => CATALOG.find((a) => a.id === id) || null;
+  /* v2.1.0: abre links respeitando o Ajustes → Navegador (integrado x externo). */
+  function openSmart(url, opts) {
+    try { if (window.Desktop && typeof Desktop.openLink === 'function') return Desktop.openLink(url, opts || {}); } catch (e) {}
+    try { Native.openUrl(url); } catch (e) {}
+  }
   const appId = (id) => 'storeapp:' + id;
   const appDir = (id) => FS.join(DIR, id + '.app');
   const dataDir = (id) => FS.join(FS.home(), 'Library/Application Support', id);
@@ -84,7 +111,8 @@ const StoreApps = (() => {
       id, name: def.name, icon: 'brand:' + def.brand, w: 0.9, h: 0.86, minW: 300, minH: 280, top: 0.2, singleton: true,
       menus(win) {
         return [{ title: 'Arquivo', items: [
-          { label: 'Abrir no navegador', icon: 'globe', action: () => Native.openUrl(def.url) },
+          { label: 'Abrir no Navegador Mamute', icon: 'globe', action: () => openSmart(def.url) },
+          { label: 'Abrir no navegador externo', icon: 'share', action: () => openSmart(def.url, { external: true }) },
           { label: 'Abrir pasta do app', icon: 'folder', action: () => WM.open('finder', { path: appDir(m.id) }) },
           { sep: true },
           { label: 'Desinstalar ' + def.name + '…', icon: 'trash', danger: true, action: () => confirmUninstall(m.id, win) },
@@ -95,13 +123,14 @@ const StoreApps = (() => {
           <header class="sa-head">
             <div class="sa-ico">${Icons.brand(def.brand)}</div>
             <div class="sa-txt"><span class="sa-eyebrow">Loja Mamute · ${U.esc(def.category)}</span><h2>${U.esc(def.name)}</h2><p>${U.esc(def.desc)}</p></div>
-            <button class="btn primary sa-open" type="button">${Icons.sym('globe')} Abrir no navegador</button>
+            <button class="btn primary sa-open" type="button">${Icons.sym('globe')} Abrir no Navegador Mamute</button>
+            <button class="btn sa-openx" type="button" title="Abrir no navegador externo">${Icons.sym('share')}</button>
           </header>
           <div class="sa-body">
             <div class="sa-card sa-search">
               <label for="sa-q">Pesquisar no ${U.esc(def.name)}</label>
               <div class="sa-searchrow"><input id="sa-q" type="search" placeholder="Digite o que procura…" autocomplete="off"><button class="btn sa-go" type="button">Pesquisar</button></div>
-              <small>A pesquisa abre no navegador padrão (Chrome, Firefox ou o navegador do Android).</small>
+              <small>A pesquisa abre no Navegador Mamute (ou no navegador externo, conforme Ajustes → Navegador).</small>
             </div>
             <div class="sa-card sa-info">
               <div><span>Pasta do app</span><b>${U.esc(appDir(m.id))}</b></div>
@@ -118,8 +147,9 @@ const StoreApps = (() => {
           </div>
         </section>`;
         const q = (s) => body.querySelector(s);
-        q('.sa-open').onclick = () => Native.openUrl(def.url);
-        const go = () => { const v = q('#sa-q').value.trim(); if (v) Native.openUrl((def.search || 'https://www.google.com/search?q=') + encodeURIComponent(v)); else UI.toast('Digite algo para pesquisar'); };
+        q('.sa-open').onclick = () => openSmart(def.url);
+        if (q('.sa-openx')) q('.sa-openx').onclick = () => openSmart(def.url, { external: true });
+        const go = () => { const v = q('#sa-q').value.trim(); if (v) openSmart((def.search || 'https://www.google.com/search?q=') + encodeURIComponent(v)); else UI.toast('Digite algo para pesquisar'); };
         q('.sa-go').onclick = go;
         q('#sa-q').addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); go(); } });
         if (q('.sa-play')) q('.sa-play').onclick = () => Native.openPlayStore(def.pkg);
@@ -213,6 +243,7 @@ const StoreApps = (() => {
         </header>
         <nav class="st-tabs">
           <button data-tab="explore" class="on">Explorar</button>
+          <button data-tab="mamute">Do Mamute</button>
           <button data-tab="installed">Instalados <i class="st-count">0</i></button>
           <span class="st-spacer"></span>
           <span class="st-loc">${Icons.sym('folder')} /Aplicativos</span>
@@ -244,7 +275,7 @@ const StoreApps = (() => {
             </div>
           </div>
           <div class="st-d-info">
-            <div><span>Como funciona</span><b>Atalho local que abre ${U.esc(a.name)} no navegador padrão do aparelho</b></div>
+            <div><span>Como funciona</span><b>Atalho local que abre ${U.esc(a.name)} no Navegador Mamute (ou no externo, conforme os Ajustes)</b></div>
             <div><span>Pasta após instalar</span><b>${U.esc(appDir(a.id))}</b></div>
             <div><span>Espaço usado</span><b>${inst ? size : 'poucos KB (só o atalho e a configuração)'}</b></div>
             <div><span>Site oficial</span><b>${U.esc(a.url)}</b></div>
@@ -256,8 +287,22 @@ const StoreApps = (() => {
         const cur = st.detail ? (byId(st.detail) || installed().find((m) => m.id === st.detail)) : null;
         if (st.detail && cur) { grid.innerHTML = detailHtml(cur); grid.classList.add('st-detail-wrap'); q('.st-foot-info').textContent = 'Detalhes de ' + (cur.name || cur.id); return; }
         st.detail = null; grid.classList.remove('st-detail-wrap');
-        const list = st.tab === 'installed' ? installed().map((m) => byId(m.id) || m).filter(Boolean) : CATALOG.filter((a) => (st.cat === 'Todos' || (st.cat === 'Destaques' ? a.featured : a.category === st.cat)) && (!st.q || (a.name + ' ' + a.category + ' ' + a.desc).toLowerCase().includes(st.q)));
         q('.st-count').textContent = String(installed().length);
+        if (st.tab === 'mamute') {
+          const skip = { update: 1, setup: 1 };
+          const nat = Object.values(window.AppRegistry || {}).filter((d) => d && d.id && String(d.id).indexOf('storeapp:') !== 0 && !skip[d.id])
+            .filter((d) => !st.q || (d.name + ' ' + d.id).toLowerCase().includes(st.q))
+            .sort((a, b) => String(a.name).localeCompare(String(b.name), 'pt-BR'));
+          q('.st-foot-info').textContent = nat.length + ' apps feitos pelo Mamute OS · toque para abrir (já vêm instalados)';
+          if (!nat.length) { grid.innerHTML = `<div class="st-empty">${Icons.app('store')}<b>Nada encontrado</b><span>Tente outro nome.</span></div>`; return; }
+          grid.innerHTML = nat.map((d) => `<article class="st-card st-card-native" data-nid="${U.esc(d.id)}">
+            <div class="st-card-ico">${Icons.app(d.icon || d.id)}</div>
+            <div class="st-card-txt"><b>${U.esc(d.name)}</b><span class="st-card-cat">App nativo do Mamute OS · sem custo, sem anúncios</span><p>Feito para o Mamute OS: abre na hora, funciona sem internet e guarda os dados só neste aparelho.</p></div>
+            <div class="st-card-act"><button class="btn sm primary" data-act="native-open" data-nid="${U.esc(d.id)}">Abrir</button></div>
+          </article>`).join('');
+          return;
+        }
+        const list = st.tab === 'installed' ? installed().map((m) => byId(m.id) || m).filter(Boolean) : CATALOG.filter((a) => (st.cat === 'Todos' || (st.cat === 'Destaques' ? a.featured : a.category === st.cat)) && (!st.q || (a.name + ' ' + a.category + ' ' + a.desc).toLowerCase().includes(st.q)));
         q('.st-foot-info').textContent = st.tab === 'installed'
           ? 'Desinstalar apaga de verdade a pasta do app e os dados dentro do Mamute OS.'
           : 'Toque em Instalar para criar a pasta do app em /Aplicativos. Tudo fica dentro do Mamute OS.';
@@ -283,13 +328,15 @@ const StoreApps = (() => {
       q('.st-search input').addEventListener('input', (e) => { st.q = e.target.value.trim().toLowerCase(); render(); });
       cats.addEventListener('click', (e) => { const b = e.target.closest('.st-cat'); if (!b) return; st.cat = b.dataset.cat; refresh(); });
       grid.addEventListener('click', (e) => {
+        const nat = e.target.closest('[data-nid]');
+        if (nat) { const nid = nat.dataset.nid; WM.open(nid); U.haptic(6); return; }
         const b = e.target.closest('button[data-act]');
         if (!b) {
           const card0 = e.target.closest('.st-card');
           if (card0 && card0.dataset.id) { st.detail = card0.dataset.id; render(); U.haptic(5); }
           return;
         }
-        const card = b.closest('[data-id]'); const id = card.dataset.id;
+        const card = b.closest('.st-card[data-id], .st-detail[data-id]'); const id = card ? card.dataset.id : '';
         const act = b.dataset.act;
         if (act === 'back') { st.detail = null; render(); return; }
         if (act === 'install') {
