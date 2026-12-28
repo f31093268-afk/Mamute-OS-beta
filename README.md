@@ -133,7 +133,7 @@ A 2.2 atende ao pedido de ter o **Linux também dentro do app Android** — não
 | **Céu Mamute** | **Piano Mamute** | **Morse Mamute** |
 | ![Céu](docs/screenshots/184-ceu.jpg) | ![Piano](docs/screenshots/185-piano.jpg) | ![Morse](docs/screenshots/178-morse.jpg) |
 | **Modo leitura no Navegador** | **Lanterna Mamute** | **Força Mamute** |
-| ![Modo leitura](docs/screenshots/195-navegador-leitura.jpg) | ![Lanterna](docs/screenshots/196-lanterna.jpg) | ![Força](docs/screenshots/182-forca.jpg) |
+| ![Modo leitura](docs/screenshots/195-navegador-leitura.jpg) | ![Lanterna](docs/screenshots/191-lanterna.jpg) | ![Força](docs/screenshots/182-forca.jpg) |
 
 ## Novidades da versão 2.1.0
 
