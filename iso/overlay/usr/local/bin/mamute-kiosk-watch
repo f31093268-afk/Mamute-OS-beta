@@ -1,13 +1,18 @@
 #!/usr/bin/env python3
 # Mamute OS — vigia do quiosque (modo ISO).
 #
-# Em computadores muito fracos, ou em máquinas virtuais sem aceleração, o
-# Chromium às vezes abre a janela antes de conseguir carregar a página e fica
-# numa tela em branco (ou em "Aw, Snap!"). Este vigia confere pelo DevTools
-# (127.0.0.1:9222) se a página do Mamute carregou e está respondendo:
-#   - se não carregou, recarrega (e tenta navegar de novo para o endereço);
-#   - se o navegador travou de vez, encerra o Chromium — a sessão é reaberta
-#     sozinha pelo login automático do tty1 (no máximo 3 vezes por boot).
+# Em computadores muito fracos (ou em máquina virtual sem aceleração), o
+# Chromium demora a subir e às vezes abre a janela antes de conseguir carregar
+# a página (tela em branco ou "Aw, Snap!"). Este vigia conversa com o
+# navegador pelo DevTools (127.0.0.1:9222) e:
+#   - espera com muita paciência o navegador abrir o DevTools (até 15 min):
+#     em PC lento o Chromium pode levar vários minutos só para iniciar, e
+#     derrubá-lo nessa hora só pioraria;
+#   - confere se a página do Mamute carregou e está respondendo;
+#   - se não carregou, recarrega / navega de novo para o endereço;
+#   - só encerra o Chromium (para a sessão reabrir sozinha pelo login
+#     automático do tty1, no máximo 3 vezes por boot) quando o navegador está
+#     respondendo mas a página não volta de jeito nenhum.
 # Uso: mamute-kiosk-watch <url-do-quiosque>
 import base64, json, os, signal, socket, struct, subprocess, sys, time, urllib.request
 
@@ -15,6 +20,8 @@ PORT = 9222
 RESTARTS = "/tmp/mamute-kiosk-restarts"
 LOG = "/tmp/mamute-kiosk-watch.log"
 EXPECTED = sys.argv[1] if len(sys.argv) > 1 else "file:///usr/local/share/mamute/welcome.html"
+ESPERA_DEVTOOLS = 900   # segundos que o navegador tem para abrir o DevTools
+ESPERA_PAGINA = 300     # segundos para a primeira carga da página
 
 
 def log(msg):
@@ -107,7 +114,7 @@ class WS:
             pass
 
 
-def evaluate(ws_url, expr, timeout=10):
+def evaluate(ws_url, expr, timeout=15):
     ws = WS(ws_url, timeout=timeout)
     try:
         ws.send(json.dumps({"id": 1, "method": "Runtime.evaluate",
@@ -122,12 +129,33 @@ def evaluate(ws_url, expr, timeout=10):
         ws.close()
 
 
-def command(ws_url, method, params=None, timeout=6):
+def command(ws_url, method, params=None, timeout=8):
     ws = WS(ws_url, timeout=timeout)
     try:
         ws.send(json.dumps({"id": 1, "method": method, "params": params or {}}))
     finally:
         ws.close()
+
+
+def first_page():
+    for t in targets():
+        if t.get("type") == "page":
+            return t
+    return None
+
+
+def page_ok(page):
+    """A página do Mamute carregou e o JavaScript está respondendo?"""
+    if not page:
+        return False
+    title = page.get("title") or ""
+    url = page.get("url") or ""
+    if not (title.startswith("Mamute") and url.startswith("file://")):
+        return False
+    try:
+        return evaluate(page.get("webSocketDebuggerUrl") or "", "1+1", timeout=15) == 2
+    except Exception:
+        return False
 
 
 def chromium_pids():
@@ -149,9 +177,20 @@ def restart_browser():
     with open(RESTARTS, "w") as f:
         f.write(str(n + 1))
     log("encerrando o navegador para a sessão reabrir (tentativa %d)" % (n + 1))
-    for pid in chromium_pids():
+    pids = chromium_pids()
+    for pid in pids:
         try:
             os.kill(pid, signal.SIGTERM)
+        except Exception:
+            pass
+    # se não sair em 8 s, força
+    for _ in range(8):
+        time.sleep(1)
+        if not any(p in chromium_pids() for p in pids):
+            return True
+    for pid in chromium_pids():
+        try:
+            os.kill(pid, signal.SIGKILL)
         except Exception:
             pass
     return True
@@ -159,54 +198,56 @@ def restart_browser():
 
 def main():
     time.sleep(20)
-    fails = 0
-    for _ in range(14):          # até ~2,5 min de paciência (PC muito lento)
-        page = None
+    # 1) espera o Chromium abrir o DevTools (PC muito lento pode levar minutos)
+    up = False
+    deadline = time.time() + ESPERA_DEVTOOLS
+    while time.time() < deadline:
         try:
-            for t in targets():
-                if t.get("type") == "page":
-                    page = t
-                    break
+            targets(3)
+            up = True
+            break
+        except Exception:
+            time.sleep(5)
+    if not up:
+        log("o navegador não abriu o DevTools em %d min; deixando como está" % (ESPERA_DEVTOOLS // 60))
+        return
+    # 2) primeira carga: paciência antes de mexer em nada
+    deadline = time.time() + ESPERA_PAGINA
+    while time.time() < deadline:
+        try:
+            if page_ok(first_page()):
+                log("quiosque OK (primeira carga)")
+                return
+        except Exception:
+            pass
+        time.sleep(10)
+    # 3) recarregar / navegar de novo, até 6 vezes
+    fails = 0
+    for _ in range(8):
+        try:
+            page = first_page()
         except Exception as e:
-            log("DevTools não respondeu (%s)" % e)
+            log("DevTools parou de responder (%s)" % e)
             restart_browser()
             return
-        if page:
-            title = page.get("title") or ""
-            url = page.get("url") or ""
-            ws_url = page.get("webSocketDebuggerUrl") or ""
-            if title.startswith("Mamute") and url.startswith("file://"):
-                try:
-                    v = evaluate(ws_url, "1+1", timeout=12)
-                except Exception:
-                    v = None
-                if v == 2:
-                    log("quiosque OK: %s" % title)
-                    return
-                fails += 1
-                log("página sem resposta (%d); recarregando" % fails)
-                try:
-                    command(ws_url, "Page.reload", {"ignoreCache": True})
-                except Exception:
-                    pass
-            else:
-                fails += 1
-                log("página não carregou (url=%s título=%r); tentativa %d" % (url[:50], title[:30], fails))
-                try:
-                    if fails % 2 == 0:
-                        command(ws_url, "Page.navigate", {"url": EXPECTED})
-                    else:
-                        command(ws_url, "Page.reload", {"ignoreCache": True})
-                except Exception:
-                    pass
-        else:
-            fails += 1
-            log("nenhuma página aberta (%d)" % fails)
+        if page_ok(page):
+            log("quiosque OK depois de recarregar")
+            return
+        fails += 1
+        ws_url = (page or {}).get("webSocketDebuggerUrl") or ""
+        log("página não respondeu (tentativa %d); recarregando" % fails)
+        try:
+            if ws_url and fails % 2 == 0:
+                command(ws_url, "Page.navigate", {"url": EXPECTED})
+            elif ws_url:
+                command(ws_url, "Page.reload", {"ignoreCache": True})
+        except Exception as e:
+            log("não consegui recarregar: %s" % e)
         if fails >= 6:
-            log("muitas falhas (%d); reiniciando o navegador" % fails)
             restart_browser()
             return
-        time.sleep(12)
+        time.sleep(15)
+    log("sem sucesso; deixando o navegador como está")
 
 
 main()

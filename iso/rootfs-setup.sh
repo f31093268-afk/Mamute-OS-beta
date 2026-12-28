@@ -89,8 +89,9 @@ EOF
 # (rede no próprio processo, sem isolamento de sites, um renderizador só).
 mkdir -p /etc/chromium.d
 cat > /etc/chromium.d/99-mamute <<'EOF'
-# Mamute OS — opções do navegador do quiosque
-CHROMIUM_FLAGS="$CHROMIUM_FLAGS --enable-features=NetworkServiceInProcess --disable-site-isolation-trials --renderer-process-limit=1"
+# Mamute OS — opções do navegador do quiosque: um só processo de renderização
+# e sem isolamento de sites (menos memória e menos processos em PC fraco).
+CHROMIUM_FLAGS="$CHROMIUM_FLAGS --disable-site-isolation-trials --renderer-process-limit=1"
 EOF
 chmod 644 /etc/chromium.d/99-mamute
 
