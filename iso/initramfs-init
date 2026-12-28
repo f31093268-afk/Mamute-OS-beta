@@ -2,7 +2,7 @@
 # Mamute OS — init do initramfs.
 # Acha o ISO (CD/DVD, pendrive ou disco virtual), monta o rootfs.squashfs
 # (somente leitura) com uma camada gravável em memória (overlay) e entrega
-# o controle ao OpenRC (/sbin/init). Assim o sistema é gravável durante a
+# o controle ao systemd (/sbin/init). Assim o sistema é gravável durante a
 # sessão ao vivo e nada é alterado no pendrive/ISO.
 mkdir -p /bin /sbin /usr/bin /usr/sbin
 /bin/busybox --install -s
@@ -21,15 +21,19 @@ rescue() {
   exec /bin/sh
 }
 
-# Módulos essenciais para achar e montar a mídia (CD, pendrive USB, AHCI, virtio)
+# Módulos essenciais para achar e montar a mídia (CD, pendrive USB, AHCI,
+# NVMe, eMMC/SD, virtio, teclado/mouse USB). A lista casa com a de módulos
+# copiados para o initramfs no build-iso.sh.
 for m in squashfs overlay loop isofs cdrom sr_mod sd_mod ahci libahci libata ata_piix ata_generic \
          pata_acpi usb-storage uas xhci-pci xhci-hcd ehci-pci ehci-hcd ohci-pci ohci-hcd \
-         uhci-hcd virtio_blk virtio_scsi virtio_pci usbcore scsi_mod; do
+         uhci-hcd virtio_blk virtio_scsi virtio_pci usbcore scsi_mod \
+         nvme nvme_core mmc_block sdhci sdhci_pci sdhci_acpi hid_generic usbhid; do
   modprobe "$m" 2>/dev/null
 done
 
 find_iso() {
-  for dev in /dev/sr0 /dev/sr1 /dev/vda /dev/vda1 /dev/sda /dev/sda1 /dev/sdb /dev/sdb1 /dev/sdc1 /dev/sdd1; do
+  for dev in /dev/sr0 /dev/sr1 /dev/vda /dev/vda1 /dev/sda /dev/sda1 /dev/sdb /dev/sdb1 /dev/sdc /dev/sdc1 /dev/sdd /dev/sdd1 /dev/sde1 \
+             /dev/nvme0n1 /dev/nvme0n1p1 /dev/nvme0n1p2 /dev/mmcblk0 /dev/mmcblk0p1 /dev/mmcblk1p1; do
     [ -b "$dev" ] || continue
     if mount -t iso9660 -o ro "$dev" /media 2>/dev/null; then
       if [ -f /media/mamute/rootfs.squashfs ]; then echo "$dev"; return 0; fi
@@ -56,11 +60,26 @@ mount -t squashfs -o ro,loop /media/mamute/rootfs.squashfs /ro || rescue "falha 
 # Camada gravável em memória: ~45% da RAM (mínimo 192 MB, máximo 4 GB).
 # Com 523 MB de RAM (mínimo que o Mamute OS promete) sobram ~235 MB para o
 # sistema gravar arquivos; em notebooks com 4-8 GB dá 1,8-3,6 GB.
+# No modo PC fraco (mamute.lowram=1 no menu de boot) a camada cai para 30%
+# (mínimo 128 MB, máximo 2 GB), deixando mais RAM livre para o Chromium.
 mem_kb=$(awk '/^MemTotal:/{print $2}' /proc/meminfo)
 [ -n "$mem_kb" ] || mem_kb=2097152
-ram_mb=$((mem_kb / 1024 * 45 / 100))
-[ "$ram_mb" -lt 192 ] && ram_mb=192
-[ "$ram_mb" -gt 4096 ] && ram_mb=4096
+total_mb=$((mem_kb / 1024))
+lowram=0
+case " $(cat /proc/cmdline 2>/dev/null) " in *" mamute.lowram"*) lowram=1 ;; esac
+if [ "$lowram" = 1 ]; then
+  ram_mb=$((total_mb * 30 / 100))
+  [ "$ram_mb" -lt 128 ] && ram_mb=128
+  [ "$ram_mb" -gt 2048 ] && ram_mb=2048
+else
+  ram_mb=$((total_mb * 45 / 100))
+  [ "$ram_mb" -lt 192 ] && ram_mb=192
+  [ "$ram_mb" -gt 4096 ] && ram_mb=4096
+fi
+# Tetos de /dev/shm e /tmp proporcionais à RAM (antes fixos em 256 MB cada,
+# o que num PC de ~512 MB podia deixar o sistema sem memória se enchessem).
+shm_mb=$((total_mb / 4)); [ "$shm_mb" -lt 64 ] && shm_mb=64; [ "$shm_mb" -gt 256 ] && shm_mb=256
+tmp_mb=$shm_mb; run_mb=64; [ "$lowram" = 1 ] && run_mb=32
 log "camada em memoria: ${ram_mb} MB"
 mount -t tmpfs -o mode=0755,size=${ram_mb}M tmpfs /upper || rescue "falha ao criar a camada em memoria"
 mkdir -p /upper/upper /upper/work
@@ -75,8 +94,8 @@ mount --move /ro /newroot/mnt/ram/lower 2>/dev/null || true
 mount --move /dev /newroot/dev
 mount --move /proc /newroot/proc
 mount --move /sys /newroot/sys
-mount -t tmpfs -o mode=1777,size=256M tmpfs /newroot/dev/shm
-mount -t tmpfs -o mode=0755,size=64M tmpfs /newroot/run
-mount -t tmpfs -o mode=1777,size=256M tmpfs /newroot/tmp
+mount -t tmpfs -o mode=1777,size=${shm_mb}M tmpfs /newroot/dev/shm
+mount -t tmpfs -o mode=0755,size=${run_mb}M tmpfs /newroot/run
+mount -t tmpfs -o mode=1777,size=${tmp_mb}M tmpfs /newroot/tmp
 log "iniciando o Mamute OS"
 exec switch_root /newroot /sbin/init

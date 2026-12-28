@@ -111,12 +111,22 @@ systemctl --global enable pipewire.socket pipewire-pulse.socket wireplumber.serv
 # nada de atualizações automáticas em segundo plano num ISO ao vivo
 systemctl mask apt-daily.timer apt-daily-upgrade.timer apt-daily.service apt-daily-upgrade.service >/dev/null 2>&1 || true
 systemctl disable e2scrub_all.timer fstrim.timer >/dev/null 2>&1 || true
+# Timers "persistent" rodariam logo no boot ao vivo (a data sempre parece
+# vencida num ISO) e comem CPU de PC fraco; a documentação já foi removida.
+# O mamute-install desmascara estes no sistema instalado.
+systemctl mask man-db.timer man-db.service logrotate.timer dpkg-db-backup.timer >/dev/null 2>&1 || true
+# Bluetooth e modem 3G/4G: sem autostart no ao vivo (o ModemManager sonda
+# portas seriais e atrasa); sobem por D-Bus quando um programa pede.
+# O mamute-install reativa os dois no sistema instalado.
+systemctl disable bluetooth.service ModemManager.service >/dev/null 2>&1 || true
+# Swap comprimida em RAM (se o zram-tools entrou): PC fraco trava menos.
+systemctl enable zramswap.service >/dev/null 2>&1 || true
 # diário do systemd só na memória (o disco do ISO é temporário)
 mkdir -p /etc/systemd/journald.conf.d
 cat > /etc/systemd/journald.conf.d/mamute.conf <<'EOF'
 [Journal]
 Storage=volatile
-RuntimeMaxUse=32M
+RuntimeMaxUse=16M
 ForwardToConsole=no
 EOF
 

@@ -359,9 +359,9 @@ const Desktop = (() => {
   const DOCK_APPS = ['finder', 'launchpad', 'store', 'terminal', 'notes', 'calculator', 'settings'];
   const LP_ORDER = ['finder', 'launchpad', 'navegador', 'store', 'security', 'freefall', 'terminal', 'linux', 'notes', 'textedit', 'calculator', 'calendar', 'clock', 'system-monitor', 'disk-utility', 'video-player', 'music', 'photos', 'tempo', 'conversor', 'qr', 'camera', 'gravador', 'cofre', 'clima', 'dicionario', 'tradutor', 'rascunho', 'tarefas', 'contatos', 'desenho', 'dados', 'metronomo', 'bussola', 'nivel', 'viewer', 'settings', 'about', 'update',
     /* v2.1.0 */
-    'adesivos', 'compras', 'habitos', 'pomodoro', 'diario', 'financas', 'desconto', 'senhas', 'cores', 'paleta', 'relogio-mundial', 'feriados', 'teclado', 'ruido', 'atalhos', 'barras', 'editor', 'scanner', 'livros', 'downloads', 'lixeira', 'velha', 'campo', 'sudoku', 'jogo2048', 'cobra', 'bluetooth',
+    'adesivos', 'compras', 'habitos', 'pomodoro', 'diario', 'financas', 'desconto', 'senhas', 'cores', 'paleta', 'relogio-mundial', 'feriados', 'teclado', 'ruido', 'atalhos', 'barras', 'editor', 'scanner', 'livros', 'downloads', 'lixeira', 'bluetooth',
     /* v2.2.0 */
-    'voz', 'piano', 'morse', 'ceu', 'respiro', 'agua', 'flash', 'matematica', 'bases', 'xclock', 'lanterna', 'cifra', 'termo', 'genius', 'memoria', 'forca', 'pong'];
+    'voz', 'piano', 'morse', 'ceu', 'respiro', 'agua', 'flash', 'matematica', 'bases', 'xclock', 'lanterna', 'cifra', 'datas', 'palavras', 'conta'];
   /* Apps do sistema + apps instalados pela Loja Mamute (storeapp:<id>) */
   function lpApps() {
     const rest = Object.keys(AppRegistry).filter((id) => LP_ORDER.indexOf(id) < 0);
@@ -693,9 +693,19 @@ const Desktop = (() => {
     if (!s.lastCheck || Date.now() - s.lastCheck > 60000) UpdateManager.check(true);
   }
 
-  /* ---------------------------------------------------------------- dock */
+  /* ---------------------------------------------------------------- dock
+     Barra de tarefas: apps fixos + TODO app aberto (mesmo minimizado, em
+     segundo plano) até fechar de verdade. Toque alterna focar/minimizar;
+     toque longo abre menu com "Fechar de verdade". Sem timers/polling:
+     só reage a wm:focus/wm:change e só mexe no DOM se algo mudou. */
+  let dockSig = null;
+  let dockSuppressUntil = 0;
+  let dockCenters = null;
+  let dockMagRaf = 0;
   function buildDock() {
     const dock = qs('dock');
+    dockSig = null;
+    dockCenters = null;
     dock.innerHTML = '';
     DOCK_APPS.forEach((id) => dock.appendChild(dockItem(id)));
     const sep = document.createElement('div');
@@ -711,7 +721,9 @@ const Desktop = (() => {
       dock._lpBound = true;
       U.longPress(dock, (e) => {
         const it = e.target.closest('.dock-item');
-        if (it) { showTip(it); }
+        if (!it) return;
+        if (dockAppMenu(it)) dockSuppressUntil = Date.now() + 700;
+        else showTip(it);
       }, { delay: 360 });
     }
   }
@@ -985,7 +997,8 @@ const Desktop = (() => {
     b.className = 'dock-item';
     b.dataset.app = id;
     b.setAttribute('aria-label', def.name);
-    b.innerHTML = `${Icons.app(id)}<span class="dock-tip">${U.esc(def.name)}</span><i class="dot"></i>`;
+    const ico = def.icon && def.icon.indexOf('brand:') === 0 ? Icons.brand(def.icon.slice(6)) : Icons.app(def.icon || id);
+    b.innerHTML = `${ico}<span class="dock-tip">${U.esc(def.name)}</span><span class="dock-count hidden"></span><i class="dot"></i>`;
     return b;
   }
 
@@ -1052,7 +1065,31 @@ const Desktop = (() => {
     setTimeout(() => it.classList.remove('tip'), 1500);
   }
 
+  /* Menu do toque longo num app aberto. Retorna false se não há janela
+     (aí o toque longo só mostra a dica, como antes). */
+  function dockAppMenu(it) {
+    const id = it.dataset.app === 'trash' ? 'lixeira' : it.dataset.app;
+    const ws = WM.byApp(id).filter((w) => !w.closing);
+    if (!ws.length) return false;
+    const name = (AppRegistry[id] && AppRegistry[id].name) || id;
+    const allMin = ws.every((w) => w.minimized);
+    const r = it.getBoundingClientRect();
+    UI.menu(Math.round(r.left), Math.round(r.top - 8), [
+      { label: (allMin ? 'Restaurar ' : 'Trazer para frente: ') + name, icon: 'expand', action: () => {
+          const min = ws.filter((w) => w.minimized);
+          if (min.length) WM.restore(min[min.length - 1]);
+          else WM.focus(ws.slice().sort((a, b) => (+b.el.style.zIndex) - (+a.el.style.zIndex))[0]);
+        } },
+      { label: 'Minimizar (segundo plano)', icon: 'minus', disabled: allMin, action: () => ws.filter((w) => !w.minimized).forEach((w) => WM.minimize(w)) },
+      { sep: true },
+      { label: ws.length > 1 ? 'Fechar de verdade (' + ws.length + ' janelas)' : 'Fechar de verdade', icon: 'xmark', danger: true,
+        action: () => ws.slice().forEach((w) => WM.close(w)) },
+    ]);
+    return true;
+  }
+
   function onDockClick(e) {
+    if (Date.now() < dockSuppressUntil) return;
     const it = e.target.closest('.dock-item');
     if (!it) return;
     const id = it.dataset.app;
@@ -1061,37 +1098,104 @@ const Desktop = (() => {
     if (da && Store.get('dockAutoHide')) { clearTimeout(dockPeekTimer); da.classList.remove('peek'); }
     if (id === 'launchpad') { bounce(it); openLaunchpad(); return; }
     bounce(it);
-    if (id === 'trash') { WM.open('lixeira'); return; }
-    const ws = WM.byApp(id);
-    if (!ws.length) { WM.open(id); return; }
+    const appId = id === 'trash' ? 'lixeira' : id;
+    const ws = WM.byApp(appId).filter((w) => !w.closing);
+    if (!ws.length) { WM.open(appId); return; }
     const min = ws.filter((w) => w.minimized);
-    if (min.length) { WM.restore(min[min.length - 1]); return; }
-    const top = ws.slice().sort((a, b) => (+b.el.style.zIndex) - (+a.el.style.zIndex))[0];
-    WM.focus(top);
+    if (min.length === ws.length) { WM.restore(min[min.length - 1]); return; }
+    const top = ws.filter((w) => !w.minimized).sort((a, b) => (+b.el.style.zIndex) - (+a.el.style.zIndex))[0];
+    /* Barra de tarefas: tocar no app já em foco manda para segundo plano
+       (minimiza, sem fechar); tocar de novo restaura. */
+    if (top && WM.focused() === top) WM.minimize(top);
+    else if (top) WM.focus(top);
+    else if (min.length) WM.restore(min[min.length - 1]);
   }
 
   function syncDock() {
-    document.querySelectorAll('.dock-item').forEach((it) => {
-      const id = it.dataset.app;
-      const running = id !== 'launchpad' && WM.byApp(id).length > 0;
-      it.classList.toggle('running', running);
+    const dock = qs('dock');
+    if (!dock || !dock.children.length) return;
+    const byApp = new Map();
+    WM.list().forEach((w) => {
+      if (w.closing) return;
+      if (!byApp.has(w.appId)) byApp.set(w.appId, []);
+      byApp.get(w.appId).push(w);
     });
+    const foc = WM.focused();
+    let sig = '';
+    byApp.forEach((ws, id) => {
+      sig += id + ':' + ws.length + ':' + (ws.every((w) => w.minimized) ? 1 : 0) + ':' + (foc && foc.appId === id ? 1 : 0) + '|';
+    });
+    if (sig === dockSig) return; // wm:focus+wm:change disparam juntos: 2ª vez é grátis
+    dockSig = sig;
+    dockCenters = null;
+    /* Apps abertos fora dos fixos entram na barra (antes do separador) e
+       só saem quando a última janela fecha de verdade. */
+    const anchor = dock.querySelector('.dock-sep');
+    const wanted = [];
+    byApp.forEach((ws, id) => { if (DOCK_APPS.indexOf(id) < 0 && id !== 'lixeira') wanted.push(id); });
+    let countChanged = false;
+    dock.querySelectorAll('.dock-item.dock-task').forEach((it) => {
+      if (wanted.indexOf(it.dataset.app) < 0) { it.remove(); countChanged = true; }
+    });
+    wanted.forEach((id) => {
+      if (!dock.querySelector('.dock-item[data-app="' + id + '"]')) {
+        const it = dockItem(id);
+        it.classList.add('dock-task');
+        dock.insertBefore(it, anchor);
+        countChanged = true;
+      }
+    });
+    dock.querySelectorAll('.dock-item').forEach((it) => {
+      const id = it.dataset.app === 'trash' ? 'lixeira' : it.dataset.app;
+      const ws = byApp.get(id) || [];
+      const running = id !== 'launchpad' && ws.length > 0;
+      const allMin = running && ws.every((w) => w.minimized);
+      it.classList.toggle('running', running);
+      it.classList.toggle('minimized', allMin);
+      it.classList.toggle('active', running && !!foc && foc.appId === id);
+      const badge = it.querySelector('.dock-count');
+      if (badge) {
+        const n = ws.length > 1 ? String(ws.length) : '';
+        if (badge.textContent !== n) badge.textContent = n;
+        badge.classList.toggle('hidden', !n);
+      }
+      const base = (id === 'lixeira' ? 'Lixeira' : (AppRegistry[id] && AppRegistry[id].name) || it.dataset.app);
+      const label = running ? base + (allMin ? ' (aberto, em segundo plano)' : ' (aberto)') : base;
+      if (it.getAttribute('aria-label') !== label) it.setAttribute('aria-label', label);
+      const tip = it.querySelector('.dock-tip');
+      if (tip && tip.textContent !== label) tip.textContent = label;
+    });
+    if (countChanged) layoutDock();
   }
 
+  /* Ampliação do Dock: centros em cache (offsetLeft não muda com transform)
+     e no máximo 1 atualização por frame — antes era getBoundingClientRect
+     de cada ícone a cada pointermove (layout thrash em celular fraco). */
   function onDockMove(e) {
     if (!Store.get('dockMag')) return;
-    const dock = qs('dock');
-    const size = state.dockSize || 40;
     const cx = e.clientX;
-    dock.querySelectorAll('.dock-item').forEach((it) => {
-      const r = it.getBoundingClientRect();
-      const c = r.left + r.width / 2;
-      const d = Math.abs(cx - c) / (size * 1.85);
-      const s = 1 + 0.4 * Math.exp(-d * d);
-      it.style.transform = `translateY(${(-(s - 1) * size * 0.42).toFixed(2)}px) scale(${s.toFixed(3)})`;
+    if (dockMagRaf) return;
+    dockMagRaf = requestAnimationFrame(() => {
+      dockMagRaf = 0;
+      const dock = qs('dock');
+      if (!dock) return;
+      const size = state.dockSize || 40;
+      if (!dockCenters) {
+        const dl = dock.getBoundingClientRect().left;
+        dockCenters = Array.from(dock.querySelectorAll('.dock-item')).map((it) => ({
+          it, c: dl + it.offsetLeft + it.offsetWidth / 2,
+        }));
+      }
+      dockCenters.forEach(({ it, c }) => {
+        const d = Math.abs(cx - c) / (size * 1.85);
+        const s = 1 + 0.4 * Math.exp(-d * d);
+        it.style.transform = `translateY(${(-(s - 1) * size * 0.42).toFixed(2)}px) scale(${s.toFixed(3)})`;
+      });
     });
   }
   function resetDockMag() {
+    if (dockMagRaf) { cancelAnimationFrame(dockMagRaf); dockMagRaf = 0; }
+    dockCenters = null;
     document.querySelectorAll('.dock-item').forEach((it) => { it.style.transform = ''; });
   }
   let dockPeekTimer = null;
@@ -1284,7 +1388,7 @@ const Desktop = (() => {
       document.body.appendChild(pill);
     } else if (!on && pill) pill.remove();
   }
-  const KID_APPS = ['desenho', 'velha', 'campo', 'sudoku', 'jogo2048', 'cobra', 'adesivos', 'photos', 'camera', 'music', 'calculator', 'clock', 'piano', 'matematica', 'genius', 'memoria', 'pong'];
+  const KID_APPS = ['desenho', 'adesivos', 'photos', 'camera', 'music', 'calculator', 'clock', 'piano', 'matematica'];
   function renderKid() {
     const el = qs('kidmode');
     if (!el) return;

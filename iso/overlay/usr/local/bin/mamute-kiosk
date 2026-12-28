@@ -36,7 +36,9 @@ fi
 # --disable-gpu: renderização por software. É o que corrige a tela preta do Chromium
 # quando o X roda sobre o framebuffer do firmware UEFI (efifb/simpledrm).
 # Um único processo de renderização e sem isolamento de sites: menos memória
-# (PCs de 523 MB) e menos processos para o processador fraco.
+# (PCs de 523 MB) e menos processos para o processador fraco. Cache em disco
+# limitado (32 MB): o perfil mora na camada em RAM do ao vivo, cache sem
+# teto comeria a memória do sistema.
 chromium \
   --kiosk \
   --app="$START_PAGE" \
@@ -59,6 +61,10 @@ chromium \
   --window-position=0,0 \
   --check-for-update-interval=31536000 \
   --disable-component-update \
+  --disable-background-networking \
+  --disable-sync \
+  --disk-cache-size=33554432 \
+  --media-cache-size=16777216 \
   $CDP &
 CPID=$!
 # Vigia: garante que a página do Mamute apareça e responda (PCs muito fracos).

@@ -76,7 +76,9 @@ squashfs-tools fdisk e2fsprogs grub-pc-bin grub-efi-amd64-bin efibootmgr"
 # Programas leves do dia a dia (estilo Linux Mint / Xfce): tmux, compactadores,
 # informações do PC (lshw, hwinfo, sensores), Bluetooth, energia, discos
 # (GParted), captura de tela, notificações, monitor de tarefas, rede (nm-applet),
-# firmware de vídeo AMD, modem 3G/4G e ferramentas de diagnóstico.
+# firmware de vídeo AMD/Intel, modem 3G/4G e ferramentas de diagnóstico.
+# Extras leves (sem jogos): rsync/SSH/parted/powertop, zram (swap comprimida
+# em RAM, ajuda PC fraco a não travar) e Mesa (GL por software/hardware).
 OPTIONAL="fim xdg-utils firmware-sof-signed evince gnome-disk-utility \
 tmux unzip zip p7zip-full unrar-free zstd xz-utils bzip2 git \
 lshw lm-sensors hwinfo smartmontools hdparm usb-modeswitch \
@@ -84,7 +86,8 @@ bluez blueman upower \
 gparted xfce4-taskmanager xfce4-notifyd xfce4-screenshooter network-manager-gnome \
 gnome-calculator pavucontrol zenity xdg-user-dirs \
 modemmanager mobile-broadband-provider-info wireless-tools net-tools ethtool traceroute ncdu \
-firmware-amd-graphics"
+firmware-amd-graphics firmware-intel-misc \
+rsync openssh-client parted powertop zram-tools libgl1-mesa-dri mesa-utils"
 
 # Aplicativos do desktop Linux de verdade (conjunto do Linux Mint / Xfce):
 # navegador Firefox, LibreOffice, Thunderbird, GIMP, VLC, Nemo, editores de
@@ -354,7 +357,7 @@ cp "$HERE/initramfs-init" "$INITRD/init"
 chmod 755 "$INITRD/init"
 python3 - "$ROOTFS" "$KVER" "$INITRD" squashfs overlay loop isofs cdrom sr_mod sd_mod ahci libahci libata ata_piix ata_generic \
   pata_acpi usb-storage uas xhci-pci xhci-hcd ehci-pci ehci-hcd ohci-pci ohci-hcd uhci-hcd virtio_blk virtio_scsi \
-  virtio_pci usbcore scsi_mod nvme nvme_core hid_generic usbhid <<'PY'
+  virtio_pci usbcore scsi_mod nvme nvme_core mmc_block mmc_core sdhci sdhci_pci sdhci_acpi hid_generic usbhid <<'PY'
 import gzip, lzma, os, shutil, subprocess, sys
 root, kver, out = sys.argv[1], sys.argv[2], sys.argv[3]
 names = sys.argv[4:]

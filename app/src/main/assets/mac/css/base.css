@@ -334,3 +334,14 @@ html[data-theme="light"] .toast { background: rgba(250, 250, 252, .9); color: #1
   #toast-layer { bottom: calc(80px + var(--safe-bottom)); }
   .toast { padding: 7px 14px; font-size: 12.5px; }
 }
+
+/* Ícone real da Loja (img/store/<id>.png) sobre o SVG desenhado (fallback).
+   Só existe quando há PNG no manifesto; ver Icons.brand em js/icons.js. */
+.store-icon { position: relative; display: block; width: 100%; height: 100%; line-height: 0; flex: none; }
+.store-icon > svg { width: 100%; height: 100%; }
+.store-icon > img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; border-radius: 23%; pointer-events: none; }
+.store-icon.loaded > svg { visibility: hidden; } /* não pinta o SVG sob o PNG */
+.lp-app .store-icon { width: 60px; height: 60px; }
+@media (orientation: landscape) and (max-height: 520px) { .lp-app .store-icon { width: 48px; height: 48px; } }
+/* Loja em celular fraco: não renderiza cartão fora da tela */
+.st-card { content-visibility: auto; contain-intrinsic-size: auto 104px; }

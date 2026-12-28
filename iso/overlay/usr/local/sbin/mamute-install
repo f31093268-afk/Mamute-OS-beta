@@ -142,6 +142,9 @@ rm -f "$TARGET/etc/systemd/journald.conf.d/mamute.conf"
 rm -f "$TARGET/etc/systemd/system/apt-daily.timer" "$TARGET/etc/systemd/system/apt-daily-upgrade.timer" \
       "$TARGET/etc/systemd/system/apt-daily.service" "$TARGET/etc/systemd/system/apt-daily-upgrade.service" 2>/dev/null || true
 rm -f "$TARGET/etc/systemd/system/timers.target.wants/apt-daily"* 2>/dev/null || true
+# timers mascarados só para o boot ao vivo rápido: no instalado voltam
+rm -f "$TARGET/etc/systemd/system/man-db.timer" "$TARGET/etc/systemd/system/man-db.service" \
+      "$TARGET/etc/systemd/system/logrotate.timer" "$TARGET/etc/systemd/system/dpkg-db-backup.timer" 2>/dev/null || true
 rm -f "$TARGET/etc/mamute-iso-version"
 echo "Mamute OS ${VERSION} — instalado em $(date '+%Y-%m-%d %H:%M')" > "$TARGET/etc/mamute-installed"
 cat > "$TARGET/etc/os-release" <<EOF
@@ -239,6 +242,9 @@ for m in dev proc sys run; do
   mountpoint -q "$TARGET/$m" 2>/dev/null || mount --bind "/$m" "$TARGET/$m" 2>/dev/null || true
 done
 [ -d "$TARGET/dev/pts" ] && mount --bind /dev/pts "$TARGET/dev/pts" 2>/dev/null || true
+
+# Bluetooth/modem sem autostart só no ao vivo: no instalado sobem no boot
+chroot "$TARGET" systemctl enable bluetooth.service ModemManager.service >/dev/null 2>&1 || true
 
 # initramfs do sistema instalado (precisa existir para o kernel montar a raiz ext4)
 if ! ls "$TARGET"/boot/initrd.img-* >/dev/null 2>&1; then
