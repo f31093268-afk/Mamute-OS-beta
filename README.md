@@ -299,12 +299,12 @@ Toda versão do Mamute OS também sai como **imagem ISO inicializável para note
 | --- | --- |
 | Download | [Mamute-OS-v2.0.0-desktop.iso](https://github.com/f31093268-afk/Mamute-OS-beta/releases/download/v2.0.0/Mamute-OS-v2.0.0-desktop.iso) — 712 MB |
 | Conferir | [Mamute-OS-v2.0.0-desktop.iso.sha256](https://github.com/f31093268-afk/Mamute-OS-beta/releases/download/v2.0.0/Mamute-OS-v2.0.0-desktop.iso.sha256) (`sha256sum -c Mamute-OS-v2.0.0-desktop.iso.sha256`) |
-| SHA-256 | `8b77204fd46cf001434a513713d187af3bd8f7c8286f5280d71c05813062ffc4` |
+| SHA-256 | `f67bea9c1bf16234fd302c1e695019a2ef510cfde1a48cea0f3e762e2a16bca3` |
 | Precisa de | PC/notebook x86_64 com 2 GB de RAM; pendrive de 2 GB (ou DVD) |
 
 O que aparece na tela, na ordem:
 
-1. **Menu de boot do Mamute** (GRUB no UEFI, ISOLINUX no BIOS) com o fundo do Mamute: *Entrar no Mamute OS* ou *Modo de compatibilidade (nomodeset)*, para placas de vídeo antigas.
+1. **Menu de boot do Mamute** (GRUB no UEFI, ISOLINUX no BIOS) com o fundo do Mamute: *Mamute OS 2.0.0 (ao vivo) - iniciar*, *Modo compatibilidade (video basico)* — para placas de vídeo antigas — e *Iniciar do disco interno*. Sem tocar em nada, inicia sozinho em 5 segundos.
 2. **Abertura do Mamute OS**: logo do mamute, "Mamute OS", "Versão 2.0.0 · ao vivo", barra de progresso e "Iniciando o Mamute OS…".
 3. **A Área de Trabalho do Mamute OS** em tela cheia (Chromium em modo quiosque): papel de parede Futuro Mamute, relógio, dock, barra de menus e o botão **Atualizar**. Nada do sistema hospedeiro aparece — sem painel do Linux, sem terminal do hospedeiro, sem senha.
 
@@ -335,7 +335,7 @@ qemu-system-x86_64 -m 2048 -smp 2 -cdrom Mamute-OS-v2.0.0-desktop.iso
 ### Como toda versão nova ganha um ISO
 
 - **`iso/build-iso.sh`** monta o ISO do zero e lê a versão e o build do `build.sh` (não há número para editar): baixa o Alpine, instala os pacotes num chroot x86_64, copia o app do repositório, gera as artes de abertura da versão (`iso/make-art.py`), cria o `rootfs.squashfs`, o kernel com initramfs e empacota com `xorriso` (ISOLINUX para BIOS + GRUB para UEFI). Saída: `dist/Mamute-OS-v<versão>-desktop.iso` e o `.sha256`.
-- **`.github/workflows/build-iso.yml`**: a cada **Release publicada**, o GitHub Actions roda o `iso/build-iso.sh` na tag da Release, confere o arquivo, **anexa o ISO e o `.sha256` à Release** e acrescenta nas notas o bloco "Versão para notebooks" com link, tamanho e SHA-256. Também roda à mão em **Actions → "ISO para notebooks (Mamute OS)" → Run workflow**, informando a tag (ex.: `v2.0.0`) — foi assim que o ISO da 2.0.0 foi gerado, já que o workflow entrou depois da Release.
+- **`.github/workflows/build-iso.yml`**: a cada **Release publicada**, o GitHub Actions roda o `iso/build-iso.sh` na tag da Release, confere o arquivo, **anexa o ISO e o `.sha256` à Release** e acrescenta nas notas o bloco "Versão para notebooks" com link, tamanho e SHA-256. Também roda à mão em **Actions → "ISO para notebooks (Mamute OS)" → Run workflow**, informando a tag (ex.: `v2.0.0`) — é o caminho para gerar o ISO de uma Release que já saiu. O ISO da 2.0.0 foi montado localmente com o mesmo `iso/build-iso.sh` e anexado à Release, porque o workflow entrou depois dela.
 - **Localmente:** `./iso/build-iso.sh` (precisa de `xorriso squashfs-tools mtools isolinux syslinux-common grub-common grub-efi-amd64-bin cpio dosfstools python3-pil curl`, root/sudo e ~3 GB livres).
 
 ```
@@ -347,13 +347,18 @@ iso/overlay/usr/local/bin/mamute-splash    abertura no framebuffer (fbi)
 iso/overlay/usr/local/bin/mamute-kiosk     abertura no X + Mamute OS em tela cheia (Chromium quiosque)
 iso/overlay/usr/local/share/mamute/iso.js  complemento do app só no ISO (Atualizar → ISO da Release)
 iso/make-art.py, iso/art/                  aberturas e fundos dos menus (gerados por versão)
-iso/boot/                                  menus do GRUB (UEFI) e do ISOLINUX (BIOS)
+iso/boot/                                  menus do GRUB (UEFI, com early.cfg embutido no BOOTX64.EFI) e do ISOLINUX (BIOS)
 .github/workflows/build-iso.yml            gera e anexa o ISO a cada Release publicada
 ```
 
-**Testado:** ISO 2.0.0 inicializado no QEMU (BIOS, 1280×800, 2 GB de RAM) até a Área de Trabalho do Mamute OS em quiosque, com a abertura, o papel de parede, o dock e o botão Atualizar funcionando (inclusive a consulta ao GitHub de dentro do ISO). Conferidos a estrutura do ISO (BIOS + UEFI), o `rootfs.squashfs` e o SHA-256.
+**Testado** com o ISO 2.0.0 desta Release, no QEMU (1280×800, 2 GB de RAM):
 
-**Não testado:** boot num notebook de verdade, boot em UEFI (a imagem e o `BOOTX64.EFI` estão lá, mas só o caminho BIOS foi iniciado), Wi-Fi, som, touchpad, suspensão e placas de vídeo além da emulada (Intel/AMD reais).
+- **BIOS (ISOLINUX):** menu do Mamute com o mamute, os 3 itens e a contagem de 5 segundos → abertura ("Versão 2.0.0 · ao vivo", logo do mamute) → animação de inicialização → Área de Trabalho do Mamute OS em quiosque (tema Futuro, papel de parede Futuro Mamute, relógio, dock, barra de menus, botão Atualizar), sem nada do Linux na tela.
+- **UEFI (OVMF):** menu do GRUB com o mamute, os 3 itens e a contagem de 5 segundos → o sistema inicia (kernel, X, Chromium em quiosque com a janela do app em tela cheia), mas nesse ambiente emulado a janela ficou preta — o app não chegou a pintar a interface. Ainda não resolvido; falta ver num notebook UEFI de verdade.
+- **Atualizar no modo ISO** (verificado numa montagem anterior com exatamente o mesmo app; depois disso só mudaram os menus de boot): o botão abriu as Atualizações Mamute, consultou o GitHub de dentro do ISO e respondeu "Seu Mamute está atualizado — A versão 2.0.0 (build 8) é a mais recente publicada", com os textos trocados para ISO ("Baixar ISO", "o ISO novo é gravado por você num pendrive").
+- Conferidos a estrutura do ISO (BIOS + UEFI), o `rootfs.squashfs`, o SHA-256 do arquivo local e o digest do asset publicado no GitHub (o mesmo `f67bea9c…`).
+
+**Não testado:** boot num notebook de verdade (BIOS ou UEFI); Wi-Fi, som, touchpad, suspensão e placas de vídeo reais (Intel/AMD); o download de um ISO novo pelo botão Atualizar (a consulta ao GitHub foi testada, o download em si não — a 2.0.0 é a última). A abertura no framebuffer (`fbi`, antes do X) não apareceu na tela emulada do QEMU — entre o menu de boot e a abertura do X a tela fica preta; a abertura vista é a do X, com o logo do mamute.
 
 ## Compilar
 

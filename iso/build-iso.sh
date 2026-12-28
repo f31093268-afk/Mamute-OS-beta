@@ -299,18 +299,17 @@ fi
 [ -n "$GRUB_MODULES_DIR" ] && [ -f "$GRUB_MODULES_DIR/linux.mod" ] || {
   echo "ERRO: módulos x86_64-efi do GRUB não encontrados (instale grub-efi-amd64-bin ou use GRUB_MODULES_DIR=...)"; exit 1; }
 mkdir -p "$ISO_ROOT/boot/grub/theme"
-cp "$HERE/boot/grub/theme/theme.txt" "$ISO_ROOT/boot/grub/theme/"
+sed -e "s/@VERSION@/$VERSION/g" -e "s/@TIMEOUT@/$BOOT_TIMEOUT/g" "$HERE/boot/grub/theme/theme.txt" > "$ISO_ROOT/boot/grub/theme/theme.txt"
 cp "$HERE/boot/grub/theme"/*.png "$ISO_ROOT/boot/grub/theme/"
 cp "$HERE/boot/grub/theme"/*.pf2 "$ISO_ROOT/boot/grub/theme/"
 cp "$ART/grub-bg.png" "$ISO_ROOT/boot/grub/theme/background.png"
 sed -e "s/@VERSION@/$VERSION/g" -e "s/@TIMEOUT@/$BOOT_TIMEOUT/g" "$HERE/boot/grub/grub.cfg" > "$ISO_ROOT/boot/grub/grub.cfg"
 
+# O UEFI carrega o EFI a partir da imagem efi.img, entao o GRUB nao acha sozinho o
+# /boot/grub/grub.cfg que esta no CD. O early.cfg vai embutido no BOOTX64.EFI (-c) e
+# procura o CD pelo arquivo /boot/grub/grub.cfg, carregando o menu completo dele.
 GRUB_MODS="part_gpt part_msdos fat iso9660 normal search search_fs_file search_fs_uuid search_label configfile linux echo test all_video video video_fb efi_gop efi_uga gfxterm gfxmenu png font boot chain halt reboot serial terminal loopback minicmd ext2"
-MEMDISK="$WORK/memdisk"
-rm -rf "$MEMDISK" && mkdir -p "$MEMDISK/boot/grub"
-cp "$ISO_ROOT/boot/grub/grub.cfg" "$MEMDISK/boot/grub/grub.cfg"
-( cd "$MEMDISK" && tar -cf "$WORK/memdisk.tar" boot )
-grub-mkimage -O x86_64-efi -d "$GRUB_MODULES_DIR" -p /boot/grub -m "$WORK/memdisk.tar" \
+grub-mkimage -O x86_64-efi -d "$GRUB_MODULES_DIR" -p /boot/grub -c "$HERE/boot/grub/early.cfg" \
   -o "$ISO_ROOT/EFI/BOOT/BOOTX64.EFI" $GRUB_MODS
 EFI_IMG="$ISO_ROOT/boot/efi.img"
 rm -f "$EFI_IMG"

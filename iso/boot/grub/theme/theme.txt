@@ -31,5 +31,5 @@ terminal-border: "0"
     align = "center"
     color = "#a9bbdf"
     font = "Liberation Sans Regular 13"
-    text = "Use as setas e Enter · o Mamute OS inicia sozinho em @TIMEOUT@ segundos"
+    text = "Use as setas e Enter - o Mamute OS inicia sozinho em @TIMEOUT@ segundos"
 }
