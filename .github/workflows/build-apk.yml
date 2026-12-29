@@ -5,7 +5,7 @@ on:
   workflow_dispatch:
     inputs:
       tag:
-        description: "Tag da release para anexar o APK (ex.: v2.3.6)"
+        description: "Tag da release para anexar o APK (ex.: v2.5.1)"
         required: true
 permissions:
   contents: write
@@ -21,13 +21,25 @@ jobs:
           distribution: temurin
           java-version: "17"
       - name: Android SDK
+        shell: bash
         run: |
-          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses >/dev/null || true
-          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-36" "build-tools;36.0.0"
+          set -euxo pipefail
+          SDK="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}}"
+          echo "ANDROID_HOME=${ANDROID_HOME:-} ANDROID_SDK_ROOT=${ANDROID_SDK_ROOT:-} SDK=$SDK"
+          ls "$SDK"
+          SDKMANAGER="$(command -v sdkmanager || true)"
+          [ -n "$SDKMANAGER" ] || SDKMANAGER="$SDK/cmdline-tools/latest/bin/sdkmanager"
+          yes | "$SDKMANAGER" --licenses >/dev/null || true
+          "$SDKMANAGER" "platforms;android-36" "build-tools;36.0.0" || \
+            "$SDKMANAGER" "platforms;android-35" "build-tools;35.0.0"
+          ls "$SDK/build-tools" "$SDK/platforms"
       - name: Compilar APK assinado
-        env:
-          ANDROID_SDK: ${{ env.ANDROID_HOME }}
-        run: bash build.sh
+        shell: bash
+        run: |
+          set -euxo pipefail
+          export ANDROID_SDK="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}}"
+          java -version
+          bash build.sh
       - name: Conferir APK
         run: ls -lh dist/*.apk
       - name: Anexar APK na release
