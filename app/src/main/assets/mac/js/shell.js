@@ -71,6 +71,9 @@ const Shell = (() => {
 
   /* Dados reais do aparelho (Android/WebView) expostos pelo Bridge. */
   function devInfo() { try { return Native.deviceInfo() || {}; } catch (e) { return {}; } }
+  /* Versão real do app (Android/ISO), nunca fixa no código: evita a tela
+     mostrar versão antiga depois de atualizar (bug da 2.5.1). */
+  function mamuteVer() { try { const a = Native.appInfo() || {}; if (a.versionName) return { name: String(a.versionName), code: a.versionCode || '' }; } catch (e) {} return { name: '2.5.2', code: 22 }; }
   function gb(n, digits) {
     n = Number(n) || 0;
     const v = n / 1024 ** 3;
@@ -524,11 +527,18 @@ const Shell = (() => {
   def('uname', 'Informações do sistema', 'uname [-a] [-m] [-r]', (args, stdin, sess, io) => {
     const a = args.join(' ');
     const d = devInfo();
-    const real = `Mamute OS 2.5.0; Android ${d.android || '?'} (kernel ${d.kernel || '?'})`;
+    const real = `Mamute OS ${mamuteVer().name}; Android ${d.android || '?'} (kernel ${d.kernel || '?'})`;
     if (a.includes('a')) io.out(`Darwin ${sess.host} 24.4.0 Darwin Kernel Version 24.4.0: ${real} ${arch()}\n`);
     else if (a.includes('m')) io.out(arch() + '\n');
     else if (a.includes('r')) io.out('24.4.0\n');
     else io.out('Darwin\n');
+    return 0;
+  });
+
+  def('mamute', 'Versão e base do Mamute OS', 'mamute [--version]', (args, stdin, sess, io) => {
+    const v = mamuteVer();
+    io.out(`Mamute OS ${v.name}${v.code ? ' (' + v.code + ')' : ''} — mesma base Linux no Android e no PC\n`);
+    if (!args.length) io.out('Dicas: neofetch · sysinfo · getprop mamute.version · help\n');
     return 0;
   });
 
@@ -669,7 +679,7 @@ const Shell = (() => {
       ['WebView', String(d.webview || '—').slice(0, 64)],
       ['Pasta Mamute OS', d.mamutePath || FS.home()],
       ['Tamanho da pasta', humanSize(Number(d.mamuteSize) || 0)],
-      ['Versão do app', 'Mamute OS 2.5.0 (20)'],
+      ['Versão do app', `Mamute OS ${mamuteVer().name}${mamuteVer().code ? ' (' + mamuteVer().code + ')' : ''}`],
     ];
     io.out(`${B}Sistema Mamute OS — dados reais do aparelho${R}\n`);
     rows.forEach(([k, v]) => io.out(`${BYEL}${pad(k, 22)}${R}${v}\n`));
@@ -684,7 +694,7 @@ const Shell = (() => {
       'ro.build.version.release': d.android || '', 'ro.build.version.sdk': String(d.sdk || ''),
       'ro.build.version.security_patch': d.patch || '', 'ro.product.cpu.abi': d.abi || '',
       'persist.sys.locale': d.locale || '', 'ro.kernel.version': d.kernel || '',
-      'mamute.version': '2.5.0', 'mamute.path': d.mamutePath || FS.home(),
+      'mamute.version': mamuteVer().name, 'mamute.path': d.mamutePath || FS.home(),
     };
     if (args[0]) {
       const v = props[args[0]];
@@ -991,7 +1001,7 @@ const Shell = (() => {
     const info = [
       `${BGRN}${B}${sess.user}${R}@${BGRN}${B}${sess.host}${R}`,
       `${GRY}-----------------------${R}`,
-      `${BYEL}SO${R}: Mamute OS 2.5.0 · Android ${dev.android || '?'}`,
+      `${BYEL}SO${R}: Mamute OS ${mamuteVer().name} · Android ${dev.android || '?'}`,
       `${BYEL}Host${R}: ${host}`,
       `${BYEL}Kernel${R}: ${dev.kernel || '?'} ${arch()}`,
       `${BYEL}Uptime${R}: ${upStr(bootMs(sess))}`,
