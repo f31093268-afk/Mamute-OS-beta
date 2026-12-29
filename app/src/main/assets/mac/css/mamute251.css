@@ -1,0 +1,25 @@
+/* Mamute OS 2.5.1 — Android mais liso, mesma base Linux do PC.
+   Sem blur novo, sem animacao pesada: so toque, leitura e bateria. */
+html { -webkit-tap-highlight-color: transparent; overscroll-behavior: none; }
+body { overscroll-behavior: none; touch-action: manipulation; }
+button, .btn, .dock-item, .lp-app, .menu-item, .row {
+  min-height: 44px;
+}
+input, textarea, select { font-size: max(16px, 1em); } /* sem zoom forcado no Android */
+.win, .sheet, .menu-panel, .notif {
+  max-height: calc(100dvh - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px));
+}
+#dock { margin-bottom: env(safe-area-inset-bottom, 0px); }
+#menubar { padding-top: env(safe-area-inset-top, 0px); }
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: .01ms !important;
+    transition-duration: .01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+@media (max-width: 700px) {
+  .win { border-radius: 14px; }
+  .btn.primary, .sec-btn.primary { min-height: 48px; font-weight: 600; }
+}
+html.eco * { backdrop-filter: none !important; -webkit-backdrop-filter: none !important; }

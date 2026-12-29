@@ -14,15 +14,29 @@
 set -euo pipefail
 cd "$(dirname "$0")"
 
-VERSION_NAME="${VERSION_NAME:-2.5.0}"
-VERSION_CODE="${VERSION_CODE:-20}"
+VERSION_NAME="${VERSION_NAME:-2.5.1}"
+VERSION_CODE="${VERSION_CODE:-21}"
 GITHUB_REPO="${GITHUB_REPO:-f31093268-afk/Mamute-OS-beta}"
 MIN_SDK=24
 TARGET_SDK=34
 
-SDK="${ANDROID_SDK:-/workspace/android-sdk}"
+# No GitHub Actions, ANDROID_HOME/ANDROID_SDK_ROOT apontam pro SDK do runner;
+# ANDROID_SDK vazio (env context) nao pode derrubar o build.
+SDK="${ANDROID_SDK:-${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/workspace/android-sdk}}}"
 BT="$SDK/build-tools/36.0.0"
 PLATFORM="$SDK/platforms/android-36/android.jar"
+# Fallback: usa a maior build-tools/plataforma instalada se a 36 nao existir.
+if [ ! -x "$BT/aapt2" ]; then
+  for d in $(ls -d "$SDK"/build-tools/*/ 2>/dev/null | sort -V -r); do
+    [ -x "${d}aapt2" ] && { BT="${d%/}"; break; }
+  done
+fi
+if [ ! -f "$PLATFORM" ]; then
+  for d in $(ls -d "$SDK"/platforms/android-*/ 2>/dev/null | sort -V -r); do
+    [ -f "${d}android.jar" ] && { PLATFORM="${d}android.jar"; break; }
+  done
+fi
+echo "==> SDK=$SDK BT=$BT PLATFORM=$PLATFORM"
 
 KS="keystore/abc-release.jks"
 KS_PASS="abc-macos-2026"
